@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "SXS",
+    "XYX",
+    "SXS"
+  ],
+  "key": {
+    "S": {
+      "tag": "forge:screws/iron"
+    },
+    "X": {
+      "item": "stellar_quantum_steam:galvanized_ceramic_tile"
+    },
+    "Y": {
+      "item": "gtceu:firebricks"
+    }
+  },
+  "result": {
+    "item": "stellar_quantum_steam:galvanized_porcelain_tiles",
+    "count": 4
+  }
+}

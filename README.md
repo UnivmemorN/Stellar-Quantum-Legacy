@@ -4,7 +4,7 @@ Stellar Quantum Legacy 的蒸汽科技附属模组。模组 ID 为 `stellar_quan
 
 ## 蒸汽加工设备
 
-本模组提供四种消耗蒸汽的多方块。控制器使用 GTSteam 1.9 的工作台配方，加工时读取 GTM 的对应配方类型。以下蓝图 ID 也可用于 `/place template stellar_quantum_steam:<蓝图 ID> ~2 ~ ~2`。请预留足够的空地，使用 EMI 的多方块结构页查看搭建方式。
+本模组提供五种消耗蒸汽的多方块。控制器使用 GTSteam 1.9 的工作台配方，加工时读取 GTM 的对应配方类型。以下蓝图 ID 也可用于 `/place template stellar_quantum_steam:<蓝图 ID> ~2 ~ ~2`。请预留足够的空地，使用 EMI 的多方块结构页查看搭建方式。
 
 | 机器 | 蓝图 ID | 最大并行 | 试机方式 |
 | --- | --- | ---: | --- |
@@ -12,10 +12,30 @@ Stellar Quantum Legacy 的蒸汽科技附属模组。模组 ID 为 `stellar_quan
 | 蒸汽线材轧机 | `steam_wire_mill` | 4 | 物品总线放入铅锭和设置为 1 的编程电路，每个铅锭产出两根单股铅导线，可用于 ULV 马达。 |
 | 大型蒸汽压缩机 | `steam_compressor` | 8 | 每 8 个马铃薯压成 1 个植物球。投入 72 个，可连续观察 8 份和 1 份两批。 |
 | 蒸汽洗矿厂 | `steam_ore_washer` | 8 | 物品总线放入粉碎的铁矿石和设置为 2 的编程电路，给工艺输入仓供水。每份消耗 100 mB 水。结构水池和蒸汽仓各有独立用途。 |
+| 蒸汽搅拌机 | `steam_mixer` | 4 | 物品总线放入 2 石粉、2 粘土粉、1 骨粉，产出 5 骨陶瓷粘土粉。 |
 
-这三种新增控制器的工作台配方都在四角使用蒸汽机械方块，上下使用 ULV 电路。线材轧机中心为 ULV 电动马达，两侧为钢框架，搭建结构时使用青铜框架。压缩机中心为 GTM 青铜蒸汽压缩机，洗矿厂中心为 ULV 电动泵，这两种控制器的两侧均为青铜框架。[1.9 控制器配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/MachineRecipes.java#L50-L140)
+五种控制器的工作台配方都在四角使用蒸汽机械方块，上下使用 ULV 电路。线材轧机中心为 ULV 电动马达，两侧为钢框架，搭建结构时使用青铜框架。离心机、压缩机、洗矿厂和搅拌机两侧均为青铜框架，中心依次放 ULV 电动马达、GTM 青铜蒸汽压缩机、ULV 电动泵和 ULV 传送带。[1.9 控制器配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/MachineRecipes.java#L50-L140)
 
 ULV 电动泵在工作台用锻铁螺丝、锻铁转子、两块羊毛、普通铜流体管、微型青铜流体管和 ULV 电动马达制作，需要螺丝刀和扳手。模组通过 GTM 的材料注册事件启用锻铁转子。[1.9 电动泵配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/ULVAge.java#L116-L124)
+
+ULV 传送带的工作台配方上下两排各放 3 块任意颜色的羊毛，中排依次放 ULV 电动马达、微型青铜流体管和 ULV 电动马达。传送带也可装在 GTM 的物品接口侧面，最高每秒搬运 8 件。[1.9 传送带配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/ULVAge.java#L91-L96) · [1.9 覆盖板](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/common/covers/GTSCoverBehavior.java#L18-L24)
+
+## 蒸汽搅拌机与镀锌瓷瓦砖
+
+搅拌机的结构长宽各 5 格、高 3 格。使用 `/place template stellar_quantum_steam:steam_mixer ~2 ~ ~2` 可放置带仓口的完整蓝图。生存制作按下表顺序进行，搅拌、烧制和镀锌三条机器配方的基础参数均为 100 tick、8 EU/t。[GTSteam 1.9 陶瓷配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/chain/CeramicChain.java#L20-L56)
+
+| 设备 | 每次投入 | 每次产出 |
+| --- | --- | --- |
+| 蒸汽搅拌机 | 2 石粉、2 粘土粉、1 骨粉 | 5 骨陶瓷粘土粉 |
+| 工作台 | 中央放木制砖模，外围放 8 骨陶瓷粘土粉 | 3 未烧制的陶瓷瓦，返还砖模 |
+| 青铜蒸汽合金炉 | 1 未烧制的陶瓷瓦、1 小撮石英砂粉 | 1 已烧制的陶瓷瓦 |
+| 青铜蒸汽合金炉 | 1 已烧制的陶瓷瓦、1 小撮锌粉 | 1 镀锌的陶瓷瓦 |
+| 工作台 | 四角放铁螺丝，四边各放 1 镀锌的陶瓷瓦，中央放耐火砖机壳 | 4 镀锌瓷瓦砖 |
+| 工作台 | 同样摆法，中央放焦炉砖机壳 | 1 镀锌瓷瓦砖 |
+
+在 GTM 默认工具配置下，使用格雷扳手可回收已放置的镀锌瓷瓦砖。
+
+搅拌机每批最多处理 4 份。投入 10 石粉、10 粘土粉和 5 骨粉可依次观察满批和尾批。两批分别产出 20 粉和 5 粉，各用 37 个工作 tick。若投入 5 石粉、8 粘土粉和 4 骨粉，石粉仅够 2 并行，这一批产出 10 粉，仓内剩下 1 石粉、4 粘土粉和 2 骨粉。
 
 ## 蒸汽离心机
 
@@ -87,7 +107,7 @@ ULV 电动泵在工作台用锻铁螺丝、锻铁转子、两块羊毛、普通�
 
 GTM 7.5.3 用多方块控制器的注册 ID 创建 EMI 结构页。无客户端测试会将本模组启用结构预览的控制器与服务器已加载的配方比对。两者共用 ID 时，构建失败并列出冲突。例如离心机的结构页使用 `stellar_quantum_steam:steam_centrifuge`，工作台配方使用 `stellar_quantum_steam:crafting/steam_centrifuge`。
 
-修改 EMI 插件或升级依赖后，可在有图形环境的机器上执行 `.\gradlew.bat checkEmiClient`。它使用独立测试世界，等待真实 EMI 客户端完成索引，检查本模组命名空间中的重复页面 ID，并逐个打开四台机器的工作台页和结构预览页，以及 ULV 电动泵的工作台页。测试客户端隐藏窗口，完成后自动退出。
+修改 EMI 插件或升级依赖后，可在有图形环境的机器上执行 `.\gradlew.bat checkEmiClient`。它使用独立测试世界，等待真实 EMI 客户端完成索引，检查本模组命名空间中的重复页面 ID，逐个打开五台机器的工作台页和结构预览页、三个 ULV 部件的合成页及陶瓷链的六张配方页。测试客户端隐藏窗口，完成后自动退出。
 
 ### 专服重启与区块同步
 

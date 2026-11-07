@@ -11,6 +11,8 @@ import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
 import com.gregtechceu.gtceu.common.machine.multiblock.steam.SteamParallelMultiblockMachine;
 
+import java.util.List;
+
 import static com.gregtechceu.gtceu.api.pattern.Predicates.abilities;
 import static com.gregtechceu.gtceu.api.pattern.Predicates.blocks;
 
@@ -48,6 +50,9 @@ public final class SteamMachines {
     public static final MultiblockMachineDefinition STEAM_WIRE_MILL = SteamWireMill.DEFINITION;
     public static final MultiblockMachineDefinition STEAM_COMPRESSOR = SteamCompressor.DEFINITION;
     public static final MultiblockMachineDefinition STEAM_ORE_WASHER = SteamOreWasher.DEFINITION;
+    public static final MultiblockMachineDefinition STEAM_MIXER = SteamMixer.DEFINITION;
+    public static final List<MultiblockMachineDefinition> CONTROLLERS = List.of(
+            STEAM_CENTRIFUGE, STEAM_WIRE_MILL, STEAM_COMPRESSOR, STEAM_ORE_WASHER, STEAM_MIXER);
 
     private SteamMachines() {}
 

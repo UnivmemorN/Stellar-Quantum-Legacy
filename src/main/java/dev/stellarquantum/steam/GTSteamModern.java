@@ -1,6 +1,8 @@
 package dev.stellarquantum.steam;
 
 import com.gregtechceu.gtceu.api.GTCEuAPI;
+import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
+import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
 import com.gregtechceu.gtceu.api.machine.MachineDefinition;
 import com.gregtechceu.gtceu.api.registry.registrate.GTRegistrate;
 import com.gregtechceu.gtceu.common.data.GTCreativeModeTabs;
@@ -17,6 +19,7 @@ public final class GTSteamModern {
     public GTSteamModern(FMLJavaModLoadingContext context) {
         var bus = context.getModEventBus();
         SteamItems.init();
+        SteamCeramics.init();
         bus.addGenericListener(MachineDefinition.class, this::registerMachines);
         bus.addListener(this::addCreativeItems);
         REGISTRATE.registerEventListeners(bus);
@@ -28,14 +31,21 @@ public final class GTSteamModern {
 
     private void addCreativeItems(BuildCreativeModeTabContentsEvent event) {
         if (event.getTab() == GTCreativeModeTabs.MACHINE.get()) {
-            event.accept(SteamMachines.STEAM_CENTRIFUGE.asStack());
-            event.accept(SteamMachines.STEAM_WIRE_MILL.asStack());
-            event.accept(SteamMachines.STEAM_COMPRESSOR.asStack());
-            event.accept(SteamMachines.STEAM_ORE_WASHER.asStack());
+            SteamMachines.CONTROLLERS.forEach(machine -> event.accept(machine.asStack()));
         }
         if (event.getTab() == GTCreativeModeTabs.ITEM.get()) {
             event.accept(SteamItems.ULV_ELECTRIC_MOTOR.asStack());
             event.accept(SteamItems.ULV_ELECTRIC_PUMP.asStack());
+            event.accept(SteamItems.ULV_CONVEYOR_MODULE.asStack());
+            event.accept(SteamCeramics.UNBURNED_CERAMIC_TILES.asStack());
+            event.accept(SteamCeramics.BURNED_CERAMIC_TILES.asStack());
+            event.accept(SteamCeramics.GALVANIZED_CERAMIC_TILE.asStack());
+            event.accept(SteamCeramics.GALVANIZED_PORCELAIN_TILES.asStack());
+        }
+        if (event.getTab() == GTCreativeModeTabs.MATERIAL_ITEM.get()) {
+            event.accept(ChemicalHelper.get(TagPrefix.dust, SteamCeramics.BONE_CERAMIC_CLAY));
+            event.accept(ChemicalHelper.get(TagPrefix.dustSmall, SteamCeramics.BONE_CERAMIC_CLAY));
+            event.accept(ChemicalHelper.get(TagPrefix.dustTiny, SteamCeramics.BONE_CERAMIC_CLAY));
         }
     }
 }

@@ -3,6 +3,9 @@ package dev.stellarquantum.steam;
 import com.gregtechceu.gtceu.api.addon.GTAddon;
 import com.gregtechceu.gtceu.api.addon.IGTAddon;
 import com.gregtechceu.gtceu.api.registry.registrate.GTRegistrate;
+import net.minecraft.data.recipes.FinishedRecipe;
+
+import java.util.function.Consumer;
 
 @GTAddon
 public final class GTSteamAddon implements IGTAddon {
@@ -18,4 +21,14 @@ public final class GTSteamAddon implements IGTAddon {
 
     @Override
     public void initializeAddon() {}
+
+    @Override
+    public void registerCovers() {
+        SteamConveyor.register();
+    }
+
+    @Override
+    public void addRecipes(Consumer<FinishedRecipe> provider) {
+        SteamCeramics.addRecipes(provider);
+    }
 }

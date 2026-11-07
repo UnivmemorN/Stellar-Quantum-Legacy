@@ -1,6 +1,10 @@
 package dev.stellarquantum.steam;
 
+import com.gregtechceu.gtceu.api.item.ComponentItem;
+import com.gregtechceu.gtceu.common.item.CoverPlaceBehavior;
+import com.gregtechceu.gtceu.common.item.TooltipBehavior;
 import com.tterrag.registrate.util.entry.ItemEntry;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 
 public final class SteamItems {
@@ -11,6 +15,16 @@ public final class SteamItems {
     public static final ItemEntry<Item> ULV_ELECTRIC_PUMP = GTSteamModern.REGISTRATE
             .item("ulv_electric_pump", Item::new)
             .lang("ULV Electric Pump")
+            .register();
+    public static final ItemEntry<ComponentItem> ULV_CONVEYOR_MODULE = GTSteamModern.REGISTRATE
+            .item("ulv_conveyor_module", ComponentItem::create)
+            .lang("ULV Conveyor Module")
+            .onRegister(item -> item.attachComponents(new CoverPlaceBehavior(SteamConveyor.DEFINITION),
+                    new TooltipBehavior(lines -> {
+                        lines.add(Component.translatable("item.gtceu.conveyor.module.tooltip"));
+                        lines.add(Component.translatable("gtceu.universal.tooltip.item_transfer_rate",
+                                SteamConveyor.ITEMS_PER_SECOND));
+                    })))
             .register();
 
     private SteamItems() {}

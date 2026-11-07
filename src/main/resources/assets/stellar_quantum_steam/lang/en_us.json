@@ -8,5 +8,13 @@
   "stellar_quantum_steam.machine.steam_compressor.tooltip": "Accepts recipes up to LV. Up to 8 in parallel. Requires one steam hatch.",
   "block.stellar_quantum_steam.steam_ore_washer": "Steam Ore Washing Plant",
   "stellar_quantum_steam.machine.steam_ore_washer.tooltip": "Accepts recipes up to LV. Up to 8 in parallel. Requires one steam hatch.",
-  "item.stellar_quantum_steam.ulv_electric_pump": "ULV Electric Pump"
+  "item.stellar_quantum_steam.ulv_electric_pump": "ULV Electric Pump",
+  "block.stellar_quantum_steam.steam_mixer": "Steam Mixer",
+  "stellar_quantum_steam.machine.steam_mixer.tooltip": "Accepts recipes up to LV. Up to 4 in parallel. Requires one steam hatch.",
+  "item.stellar_quantum_steam.ulv_conveyor_module": "ULV Conveyor Module",
+  "material.stellar_quantum_steam.bone_ceramic_clay": "Bone Ceramic Clay",
+  "item.stellar_quantum_steam.unburned_ceramic_tiles": "Unfired Ceramic Tiles",
+  "item.stellar_quantum_steam.burned_ceramic_tiles": "Fired Ceramic Tiles",
+  "item.stellar_quantum_steam.galvanized_ceramic_tile": "Galvanized Ceramic Tile",
+  "block.stellar_quantum_steam.galvanized_porcelain_tiles": "Galvanized Porcelain Tiles"
 }

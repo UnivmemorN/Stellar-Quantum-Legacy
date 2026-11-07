@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["RRR", "MCM", "RRR"],
+  "key": {
+    "R": {"tag": "minecraft:wool"},
+    "M": {"item": "stellar_quantum_steam:ulv_electric_motor"},
+    "C": {"item": "gtceu:bronze_tiny_fluid_pipe"}
+  },
+  "result": {"item": "stellar_quantum_steam:ulv_conveyor_module"}
+}

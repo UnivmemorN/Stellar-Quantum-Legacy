@@ -3,6 +3,7 @@ package dev.stellarquantum.steam.clienttest;
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
+import dev.stellarquantum.steam.SteamMachines;
 import dev.emi.emi.api.EmiApi;
 import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.recipe.VanillaEmiRecipeCategories;
@@ -81,8 +82,9 @@ public final class EmiClientTest {
             }
             if (duplicate) throw new AssertionError(diagnostics.toString());
 
-            for (var machine : List.of("steam_centrifuge", "steam_wire_mill", "steam_compressor", "steam_ore_washer")) {
-                assertItemModel(minecraft, new ItemStack(ForgeRegistries.ITEMS.getValue(id(machine))));
+            for (var definition : SteamMachines.CONTROLLERS) {
+                String machine = definition.getId().getPath();
+                assertItemModel(minecraft, definition.asStack());
                 var crafting = manager.getRecipe(id("crafting/" + machine));
                 var structure = manager.getRecipe(id(machine));
                 if (crafting == null || crafting.getCategory() != VanillaEmiRecipeCategories.CRAFTING) {
@@ -95,14 +97,20 @@ public final class EmiClientTest {
                 openPage(minecraft, structure);
                 diagnostics.append(machine).append(" crafting and structure pages opened\n");
             }
-            var pump = manager.getRecipe(id("ulv_electric_pump"));
-            if (pump == null || pump.getCategory() != VanillaEmiRecipeCategories.CRAFTING) {
-                throw new AssertionError("Missing ULV pump crafting page");
+            checkPages(minecraft, diagnostics, "minecraft:crafting",
+                    "ulv_electric_motor", "ulv_electric_pump", "ulv_conveyor_module",
+                    "crafting/unburned_ceramic_tiles", "crafting/galvanized_porcelain_tiles_a",
+                    "crafting/galvanized_porcelain_tiles_b");
+            checkPages(minecraft, diagnostics, "gtceu:mixer", "mixer/bone_ceramic_clay");
+            checkPages(minecraft, diagnostics, "gtceu:alloy_smelter",
+                    "alloy_smelter/burned_ceramic_tiles", "alloy_smelter/galvanized_ceramic_tile");
+            for (String item : List.of("ulv_electric_pump", "ulv_conveyor_module", "bone_ceramic_clay_dust",
+                    "unburned_ceramic_tiles", "burned_ceramic_tiles", "galvanized_ceramic_tile",
+                    "galvanized_porcelain_tiles")) {
+                assertItemModel(minecraft, new ItemStack(ForgeRegistries.ITEMS.getValue(id(item))));
             }
-            openPage(minecraft, pump);
-            assertItemModel(minecraft, new ItemStack(ForgeRegistries.ITEMS.getValue(id("ulv_electric_pump"))));
             assertItemModel(minecraft, ChemicalHelper.get(TagPrefix.rotor, GTMaterials.WroughtIron));
-            complete(minecraft, diagnostics + "ULV pump crafting page opened\nPASS\n");
+            complete(minecraft, diagnostics + "PASS\n");
         } catch (Throwable failure) {
             complete(minecraft, "FAIL\n" + failure + "\n");
         }
@@ -112,6 +120,18 @@ public final class EmiClientTest {
         var model = minecraft.getItemRenderer().getModel(item, minecraft.level, minecraft.player, 0);
         if (item.isEmpty() || model == minecraft.getModelManager().getMissingModel()) {
             throw new AssertionError("Missing inventory model for " + item);
+        }
+    }
+
+    private static void checkPages(Minecraft minecraft, StringBuilder diagnostics, String category, String... paths) {
+        for (String path : paths) {
+            var recipe = EmiApi.getRecipeManager().getRecipe(id(path));
+            if (recipe == null) throw new AssertionError("Missing EMI recipe " + id(path));
+            if (!recipe.getCategory().getId().toString().equals(category)) {
+                throw new AssertionError(id(path) + " expected " + category + ", found " + recipe.getCategory().getId());
+            }
+            openPage(minecraft, recipe);
+            diagnostics.append(path).append(" opened\n");
         }
     }
 

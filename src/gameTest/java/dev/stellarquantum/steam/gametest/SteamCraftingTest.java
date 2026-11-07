@@ -50,7 +50,22 @@ public class SteamCraftingTest {
             assertController(helper, circuit, steel, item("ulv_electric_motor"), "steam_wire_mill");
             assertController(helper, circuit, bronze, GTMachines.STEAM_COMPRESSOR.left().asStack(), "steam_compressor");
             assertController(helper, circuit, bronze, item("ulv_electric_pump"), "steam_ore_washer");
+            assertController(helper, circuit, bronze, item("ulv_conveyor_module"), "steam_mixer");
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void craftsUlvConveyorWithMixedWool(GameTestHelper helper) {
+        var grid = grid();
+        var white = new ItemStack(Items.WHITE_WOOL);
+        var blue = new ItemStack(Items.BLUE_WOOL);
+        var motor = item("ulv_electric_motor");
+        fill(grid, white, blue, white, motor, ChemicalHelper.get(TagPrefix.pipeTinyFluid, GTMaterials.Bronze),
+                motor, blue, white, blue);
+        assertCraft(helper, grid, "ulv_conveyor_module", "ulv_conveyor_module");
+        grid.setItem(5, GTItems.ELECTRIC_MOTOR_LV.asStack());
+        assertRejected(helper, grid, "ulv_conveyor_module", "The conveyor requires two ULV motors");
         helper.succeed();
     }
 

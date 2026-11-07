@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "XXX",
+    "XYX",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "tag": "forge:dusts/bone_ceramic_clay"
+    },
+    "Y": {
+      "item": "gtceu:brick_wooden_form"
+    }
+  },
+  "result": {
+    "item": "stellar_quantum_steam:unburned_ceramic_tiles",
+    "count": 3
+  }
+}

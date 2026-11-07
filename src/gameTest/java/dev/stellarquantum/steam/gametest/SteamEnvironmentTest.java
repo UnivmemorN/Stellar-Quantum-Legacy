@@ -15,15 +15,12 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.minecraftforge.registries.ForgeRegistries;
 
-import java.util.List;
-
 @GameTestHolder("stellar_quantum_steam")
 @PrefixGameTestTemplate(false)
 public class SteamEnvironmentTest {
     @GameTest(template = "empty")
     public static void showsEachControllerDescriptionOnce(GameTestHelper helper) {
-        for (var machine : List.of(SteamMachines.STEAM_CENTRIFUGE, SteamMachines.STEAM_WIRE_MILL,
-                SteamMachines.STEAM_COMPRESSOR, SteamMachines.STEAM_ORE_WASHER)) {
+        for (var machine : SteamMachines.CONTROLLERS) {
             String key = "stellar_quantum_steam.machine." + machine.getId().getPath() + ".tooltip";
             String description = Component.translatable(key).getString();
             helper.assertFalse(description.equals(key), "Missing translation " + key);
@@ -43,8 +40,7 @@ public class SteamEnvironmentTest {
         var position = new BlockPos(0, 1, 0);
         var level = helper.getLevel();
         var tool = new ItemStack(Items.IRON_PICKAXE);
-        for (var controller : List.of(SteamMachines.STEAM_CENTRIFUGE, SteamMachines.STEAM_WIRE_MILL,
-                SteamMachines.STEAM_COMPRESSOR, SteamMachines.STEAM_ORE_WASHER)) {
+        for (var controller : SteamMachines.CONTROLLERS) {
             helper.setBlock(position, controller.getBlock());
             var absolute = helper.absolutePos(position);
             var drops = Block.getDrops(level.getBlockState(absolute), level, absolute,
