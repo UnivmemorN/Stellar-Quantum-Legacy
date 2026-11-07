@@ -33,7 +33,9 @@ final class SteamSifter {
                     .where('X', blocks(GTBlocks.CASING_BRONZE_BRICKS.get())
                             .or(abilities(PartAbility.STEAM).setExactLimit(1))
                             .or(abilities(PartAbility.STEAM_IMPORT_ITEMS).setMaxGlobalLimited(4, 1))
-                            .or(abilities(PartAbility.STEAM_EXPORT_ITEMS).setMaxGlobalLimited(4, 1)))
+                            // The shipped blueprint holds two output buses (4 slots each), enough for
+                            // the six distinct items a sifter recipe can produce; the limit stays 4.
+                            .or(abilities(PartAbility.STEAM_EXPORT_ITEMS).setMaxGlobalLimited(4, 2)))
                     .where('T', blocks(GTBlocks.CASING_BRONZE_PIPE.get()))
                     .where('F', Predicates.frames(GTMaterials.Bronze))
                     .where(' ', Predicates.any())

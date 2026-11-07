@@ -13,11 +13,11 @@ Stellar Quantum Legacy 的蒸汽科技附属模组。模组 ID 为 `stellar_quan
 | 大型蒸汽压缩机 | `steam_compressor` | 8 | 每 8 个马铃薯压成 1 个植物球。投入 72 个，可连续观察 8 份和 1 份两批。 |
 | 蒸汽洗矿厂 | `steam_ore_washer` | 8 | 物品总线放入粉碎的铁矿石和设置为 2 的编程电路，给工艺输入仓供水。每份消耗 100 mB 水。结构水池和蒸汽仓各有独立用途。 |
 | 蒸汽搅拌机 | `steam_mixer` | 4 | 物品总线放入 2 石粉、2 粘土粉、1 骨粉，产出 5 骨陶瓷粘土粉。 |
-| 蒸汽筛选机 | `steam_sifter` | 8 | 物品总线放入沙砾，经 GTM 筛选配方筛出燧石；结构没有工艺流体仓。 |
+| 蒸汽筛选机 | `steam_sifter` | 8 | 物品总线放入沙砾，经 GTM 筛选配方筛出燧石；模板带两只蒸汽物品输出总线，结构没有工艺流体仓。 |
 
 六种控制器的工作台配方都在四角使用蒸汽机械方块，上下使用 ULV 电路。线材轧机中心为 ULV 电动马达，两侧为钢框架，搭建结构时使用青铜框架。离心机、压缩机、洗矿厂、搅拌机和筛选机两侧均为青铜框架，中心依次放 ULV 电动马达、GTM 青铜蒸汽压缩机、ULV 电动泵、ULV 传送带和 ULV 机械臂。[1.9 控制器配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/MachineRecipes.java#L50-L140)
 
-筛选机沿用 1.9 的 5×5×5 结构，用青铜砖机壳、青铜框架和青铜管道机壳搭建，青铜砖机壳位中必须有 1 个蒸汽仓，蒸汽物品输入和输出总线各允许 0 至 4 个，不使用工艺流体。[1.9 筛选机结构](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/common/metatileentities/multi/steam/MetaTileEntitySteamSifter.java#L39-L57)
+筛选机沿用 1.9 的 5×5×5 结构，用青铜砖机壳、青铜框架和青铜管道机壳搭建：青铜砖机壳位中恰好 1 个蒸汽仓，蒸汽物品输入总线和输出总线各允许 0 至 4 个，不使用工艺流体。蓝图和 EMI 结构页都按 2 只蒸汽物品输出总线预览，每仓 4 个物品槽，共 8 槽；这只是默认摆法，不是结构上限。GTM 7.5.3 默认 `generateLowQualityGems=false`，此时红宝石筛选只有 4 种互相独立的概率产物（含粉，不是六种等级）；开启该配置、额外产出瑕疵和破碎宝石后才为 6 种。这些是潜在产物种类，不保证一次全部掉落，8 槽只是为种类上限留出空间。[1.9 筛选机结构](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/common/metatileentities/multi/steam/MetaTileEntitySteamSifter.java#L39-L57)
 
 ULV 电动泵在工作台用锻铁螺丝、锻铁转子、两块羊毛、普通铜流体管、微型青铜流体管和 ULV 电动马达制作，需要螺丝刀和扳手。此物品也可作为 ULV 泵覆盖板安装在可处理流体的 GTM 方块表面，在供液充足、接收端有空间时每 20 tick 最多传输 640 mB，平均 32 mB/t。模组通过 GTM 的材料注册事件启用锻铁转子。[1.9 电动泵配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/ULVAge.java#L116-L124)
 
