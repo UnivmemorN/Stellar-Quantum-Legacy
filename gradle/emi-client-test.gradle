@@ -13,6 +13,7 @@ dependencies {
 def emiTestDirectory = file('run/emiTestClient')
 def emiTestResult = new File(emiTestDirectory, 'emi-test-result.txt')
 def emiTestWorld = new File(emiTestDirectory, 'saves/emi-test-world')
+def gameTestWorld = project.property('game_test_world')
 
 minecraft.runs.create('emiTestClient') {
     // Inherit Forge's client bootstrap (forgeclientuserdev), assets, and JVM arguments.
@@ -28,7 +29,7 @@ minecraft.runs.create('emiTestClient') {
 def prepareEmiTestWorld = tasks.register('prepareEmiTestWorld') {
     dependsOn 'runGameTestServer'
     doLast {
-        def seed = file('run/gameTestServer/world/level.dat')
+        def seed = file("run/gameTestServer/${gameTestWorld}/level.dat")
         if (!seed.isFile()) throw new GradleException("GameTest did not produce ${seed}")
         def allowedDirectory = project.projectDir.toPath().toAbsolutePath().normalize().resolve('run/emiTestClient')
         if (![emiTestWorld, emiTestResult].every { it.canonicalFile.toPath().startsWith(allowedDirectory) }) {

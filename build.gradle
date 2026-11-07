@@ -9,6 +9,10 @@ version = mod_version
 base.archivesName = 'gtsteam-modern'
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
+def gameTestWorld = project.property('game_test_world')
+def gameTestServerDirectory = file('run/gameTestServer')
+def gameTestServerProperties = file('gradle/game-test-server.properties')
+
 sourceSets {
     gameTest {
         compileClasspath += main.output + main.compileClasspath
@@ -36,6 +40,28 @@ minecraft {
                 "${mod_id}" { source sourceSets.gameTest }
             }
         }
+    }
+}
+
+// The dedicated server rewrites server.properties with its loaded settings. Overlay only the
+// fixed GameTest worldgen keys on every launch (no outputs, so never up to date) so a write-back
+// can never pin an old world or seed, while the existing properties keep every other setting.
+def prepareGameTestWorld = tasks.register('prepareGameTestWorld') {
+    def controlledKeys = ['level-name', 'level-type', 'level-seed', 'generate-structures', 'generator-settings']
+    def serverProperties = new File(gameTestServerDirectory, 'server.properties')
+    doLast {
+        def controlled = new Properties()
+        gameTestServerProperties.withInputStream { controlled.load(it) }
+        controlled.setProperty('level-name', gameTestWorld)
+
+        def properties = new Properties()
+        if (serverProperties.isFile()) {
+            serverProperties.withInputStream { properties.load(it) }
+        }
+        controlledKeys.each { key -> properties.setProperty(key, controlled.getProperty(key)) }
+
+        serverProperties.parentFile.mkdirs()
+        serverProperties.withOutputStream { properties.store(it, 'Minecraft server properties') }
     }
 }
 
@@ -98,6 +124,7 @@ tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 tasks.named('jar') { finalizedBy 'reobfJar' }
 tasks.named('check') { dependsOn 'runGameTestServer' }
 tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    dependsOn prepareGameTestWorld
     // Forge 47 can exit with status 0 on a mod-loading error, before starting any tests.
     def launchOutput = new ByteArrayOutputStream()
     doFirst {
