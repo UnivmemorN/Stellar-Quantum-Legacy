@@ -114,6 +114,8 @@ public final class EmiClientTest {
             checkPages(minecraft, diagnostics, "gtceu:sifter", "gtceu:sifter/gravel_sifting");
             checkPages(minecraft, diagnostics, "gtceu:lathe", "gtceu:lathe/lathe_planks");
             checkPages(minecraft, diagnostics, "gtceu:bender", "gtceu:bender/bucket");
+            checkPages(minecraft, diagnostics, "gtceu:forge_hammer", "gtceu:forge_hammer/cobblestone_to_gravel");
+            checkPages(minecraft, diagnostics, "gtceu:extractor", "gtceu:extractor/extract_coke_oven_bricks");
             checkPages(minecraft, diagnostics, "gtceu:alloy_smelter",
                     "alloy_smelter/burned_ceramic_tiles", "alloy_smelter/galvanized_ceramic_tile");
             for (String item : List.of("ulv_electric_pump", "ulv_electric_piston", "ulv_conveyor_module",

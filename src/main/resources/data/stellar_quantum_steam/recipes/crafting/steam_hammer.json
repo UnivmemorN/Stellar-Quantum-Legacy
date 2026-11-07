@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["CGC", "FMF", "CGC"],
+  "key": {
+    "C": {"item": "gtceu:steam_machine_casing"},
+    "G": {"tag": "gtceu:circuits/ulv"},
+    "F": {"tag": "forge:frames/bronze"},
+    "M": {"item": "gtceu:lp_steam_forge_hammer"}
+  },
+  "result": {
+    "item": "stellar_quantum_steam:steam_hammer",
+    "count": 1
+  }
+}
