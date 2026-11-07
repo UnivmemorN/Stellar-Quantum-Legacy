@@ -25,6 +25,7 @@ public final class GTSteamAddon implements IGTAddon {
     @Override
     public void registerCovers() {
         SteamConveyor.register();
+        SteamPump.register();
     }
 
     @Override

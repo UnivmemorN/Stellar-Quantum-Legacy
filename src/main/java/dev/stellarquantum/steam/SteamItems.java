@@ -12,9 +12,15 @@ public final class SteamItems {
             .item("ulv_electric_motor", Item::new)
             .lang("ULV Electric Motor")
             .register();
-    public static final ItemEntry<Item> ULV_ELECTRIC_PUMP = GTSteamModern.REGISTRATE
-            .item("ulv_electric_pump", Item::new)
+    public static final ItemEntry<ComponentItem> ULV_ELECTRIC_PUMP = GTSteamModern.REGISTRATE
+            .item("ulv_electric_pump", ComponentItem::create)
             .lang("ULV Electric Pump")
+            .onRegister(item -> item.attachComponents(new CoverPlaceBehavior(SteamPump.DEFINITION),
+                    new TooltipBehavior(lines -> {
+                        lines.add(Component.translatable("item.gtceu.electric.pump.tooltip"));
+                        lines.add(Component.translatable("stellar_quantum_steam.ulv_electric_pump.rate",
+                                SteamPump.TRANSFER_RATE));
+                    })))
             .register();
     public static final ItemEntry<Item> ULV_ELECTRIC_PISTON = GTSteamModern.REGISTRATE
             .item("ulv_electric_piston", Item::new)

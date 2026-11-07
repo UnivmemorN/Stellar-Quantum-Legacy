@@ -16,7 +16,7 @@ Stellar Quantum Legacy 的蒸汽科技附属模组。模组 ID 为 `stellar_quan
 
 五种控制器的工作台配方都在四角使用蒸汽机械方块，上下使用 ULV 电路。线材轧机中心为 ULV 电动马达，两侧为钢框架，搭建结构时使用青铜框架。离心机、压缩机、洗矿厂和搅拌机两侧均为青铜框架，中心依次放 ULV 电动马达、GTM 青铜蒸汽压缩机、ULV 电动泵和 ULV 传送带。[1.9 控制器配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/MachineRecipes.java#L50-L140)
 
-ULV 电动泵在工作台用锻铁螺丝、锻铁转子、两块羊毛、普通铜流体管、微型青铜流体管和 ULV 电动马达制作，需要螺丝刀和扳手。模组通过 GTM 的材料注册事件启用锻铁转子。[1.9 电动泵配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/ULVAge.java#L116-L124)
+ULV 电动泵在工作台用锻铁螺丝、锻铁转子、两块羊毛、普通铜流体管、微型青铜流体管和 ULV 电动马达制作，需要螺丝刀和扳手。此物品也可作为 ULV 泵覆盖板安装在可处理流体的 GTM 方块表面，在供液充足、接收端有空间时每 20 tick 最多传输 640 mB，平均 32 mB/t。模组通过 GTM 的材料注册事件启用锻铁转子。[1.9 电动泵配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/ULVAge.java#L116-L124)
 
 ULV 传送带的工作台配方上下两排各放 3 块任意颜色的羊毛，中排依次放 ULV 电动马达、微型青铜流体管和 ULV 电动马达。传送带也可装在 GTM 的物品接口侧面，最高每秒搬运 8 件。[1.9 传送带配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/ULVAge.java#L91-L96) · [1.9 覆盖板](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/common/covers/GTSCoverBehavior.java#L18-L24)
 
