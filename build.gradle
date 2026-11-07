@@ -1,0 +1,83 @@
+plugins {
+    id 'idea'
+    id 'eclipse'
+    id 'net.minecraftforge.gradle' version '6.0.54'
+}
+
+group = 'dev.stellarquantum.steam'
+version = mod_version
+base.archivesName = 'gtsteam-modern'
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+sourceSets {
+    gameTest {
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.output + main.runtimeClasspath
+    }
+}
+
+minecraft {
+    mappings channel: 'official', version: minecraft_version
+    copyIdeResources = true
+    runs {
+        configureEach {
+            workingDirectory project.file("run/${name}")
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', layout.buildDirectory.file('createSrgToMcp/output.srg').get().asFile.absolutePath
+            mods {
+                "${mod_id}" { source sourceSets.main }
+            }
+        }
+        client {}
+        server { args '--nogui' }
+        gameTestServer {
+            property 'forge.enabledGameTestNamespaces', mod_id
+            mods {
+                "${mod_id}" { source sourceSets.gameTest }
+            }
+        }
+    }
+}
+
+repositories {
+    maven {
+        url = 'https://maven.gtceu.com'
+        content { includeGroup 'com.gregtechceu.gtceu' }
+    }
+    maven {
+        url = 'https://maven.firstdark.dev/snapshots'
+        content {
+            includeGroup 'com.lowdragmc.ldlib'
+            includeGroup 'dev.toma.configuration'
+        }
+    }
+    maven {
+        url = 'https://maven.tterrag.com'
+        content { includeGroup 'com.tterrag.registrate' }
+    }
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+
+    // The slim development artifact uses the same libraries embedded in the full GTM release.
+    implementation fg.deobf("com.gregtechceu.gtceu:gtceu-${minecraft_version}:${gtm_version}:slim")
+    implementation fg.deobf('com.lowdragmc.ldlib:ldlib-forge-1.20.1:1.0.40.b') { transitive = false }
+    implementation fg.deobf('com.tterrag.registrate:Registrate:MC1.20-1.3.11') { transitive = false }
+    implementation fg.deobf('dev.toma.configuration:configuration-forge-1.20.1:2.2.0') { transitive = false }
+    runtimeOnly 'io.github.llamalad7:mixinextras-forge:0.5.3'
+}
+
+tasks.named('processResources', ProcessResources) {
+    def metadata = [mod_id: mod_id, mod_version: mod_version, minecraft_version: minecraft_version,
+                    forge_version: forge_version, gtm_version: gtm_version]
+    inputs.properties(metadata)
+    filesMatching('META-INF/mods.toml') { expand(metadata) }
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+tasks.named('jar') { finalizedBy 'reobfJar' }
+tasks.matching { it.name in ['prepareRunClient', 'prepareRunServer', 'prepareRunGameTestServer'] }.configureEach {
+    dependsOn 'createSrgToMcp'
+}
