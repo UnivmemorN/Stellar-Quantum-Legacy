@@ -1,0 +1,34 @@
+{
+  "type": "gtceu:extractor",
+  "inputs": {
+    "item": [
+      {
+        "content": {
+          "type": "gtceu:sized",
+          "count": 1,
+          "ingredient": {
+            "item": "minecraft:barrier"
+          }
+        }
+      }
+    ]
+  },
+  "tickInputs": {
+    "eu": [
+      {
+        "content": 4
+      }
+    ]
+  },
+  "tickOutputs": {
+    "fluid": [
+      {
+        "content": {
+          "amount": 5,
+          "value": "minecraft:water"
+        }
+      }
+    ]
+  },
+  "duration": 60
+}

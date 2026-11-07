@@ -44,59 +44,33 @@ public class SteamExtractorTest {
 
     @GameTest(template = "steam_extractor", timeoutTicks = 600)
     public static void runsResinAndCokeBricksAsSeparateBatches(GameTestHelper helper) {
-        var rig = SteamTestRig.extractor(helper);
-        var logic = rig.machine().getRecipeLogic();
-        var resin = GTItems.STICKY_RESIN.get();
-        var casing = GTBlocks.CASING_COKE_BRICKS.get().asItem();
         var rubber = ChemicalHelper.get(TagPrefix.dust, GTMaterials.RawRubber).getItem();
-        var brick = GTItems.COKE_OVEN_BRICK.get();
-        var first = new ResourceLocation[1];
-        rig.start(helper)
-                .thenExecute(() -> {
-                    rig.load(helper, 0, new ItemStack(resin));
-                    rig.load(helper, 1, new ItemStack(casing));
-                })
-                .thenWaitUntil(() -> helper.assertTrue(logic.isWorking(), "Waiting for the first mixed input"))
-                .thenExecute(() -> {
-                    first[0] = logic.getLastRecipe().id;
-                    boolean resinFirst = RESIN.equals(first[0]);
-                    helper.assertTrue(resinFirst || BRICKS.equals(first[0]), "Unexpected recipe " + first[0]);
-                    rig.batchStarted(helper, first[0], 1);
-                    helper.assertTrue(count(rig.input(), resin) == (resinFirst ? 0 : 1) &&
-                                    count(rig.input(), casing) == (resinFirst ? 1 : 0),
-                            "Starting one recipe must leave the unrelated material in the same bus");
-                })
-                .thenWaitUntil(() -> helper.assertTrue(logic.isWorking() &&
-                                !logic.getLastRecipe().id.equals(first[0]), "Waiting for the other recipe"))
-                .thenExecute(() -> {
-                    boolean resinFirst = RESIN.equals(first[0]);
-                    rig.batchStarted(helper, resinFirst ? BRICKS : RESIN, 1);
-                    helper.assertTrue(count(rig.output(), rubber) == (resinFirst ? 3 : 0) &&
-                                    count(rig.output(), brick) == (resinFirst ? 0 : 4),
-                            "Only the finished recipe's products may be in the bus");
-                    helper.assertTrue(count(rig.input(), casing) == 0 && count(rig.input(), resin) == 0,
-                            "The second batch must consume the remaining material");
-                })
-                .thenWaitUntil(() -> helper.assertTrue(count(rig.output(), rubber) == 3 &&
-                        count(rig.output(), brick) == 4, "Both recipes must yield their complete output"))
-                .thenSucceed();
+        SteamTestRig.extractor(helper).checkMixedInputs(helper,
+                new SteamTestRig.Portion(RESIN, GTItems.STICKY_RESIN.get(), rubber, 3),
+                new SteamTestRig.Portion(BRICKS, GTBlocks.CASING_COKE_BRICKS.get().asItem(), GTItems.COKE_OVEN_BRICK.get(), 4));
     }
 
     @GameTest(template = "steam_extractor", timeoutTicks = 600)
     public static void rejectsNativeGlassExtractionWithoutAFluidOutlet(GameTestHelper helper) {
         var lens = ForgeRegistries.ITEMS.getValue(GTCEu.id("red_glass_lens"));
-        assertBlocked(helper, GTCEu.id("extractor/extract_red_glass_lens"), lens, GTMaterials.Glass.getFluid(108), ItemStack.EMPTY);
+        assertBlocked(helper, GTCEu.id("extractor/extract_red_glass_lens"), lens, GTMaterials.Glass.getFluid(108), ItemStack.EMPTY, false);
     }
 
     @GameTest(template = "steam_extractor", timeoutTicks = 600)
     public static void rejectsItemAndFluidOutputsWithoutAFluidOutlet(GameTestHelper helper) {
         var recipe = ResourceLocation.fromNamespaceAndPath(GTSteamModern.MOD_ID, "extractor/item_fluid_output_probe");
         assertBlocked(helper, recipe, Items.STRUCTURE_VOID,
-                new FluidStack(Fluids.LAVA, 100), new ItemStack(Items.GLOWSTONE_DUST));
+                new FluidStack(Fluids.LAVA, 100), new ItemStack(Items.GLOWSTONE_DUST), false);
+    }
+
+    @GameTest(template = "steam_extractor", timeoutTicks = 600)
+    public static void rejectsOnlyPerTickFluidOutputWithoutAFluidOutlet(GameTestHelper helper) {
+        var recipe = ResourceLocation.fromNamespaceAndPath(GTSteamModern.MOD_ID, "extractor/tick_fluid_output_probe");
+        assertBlocked(helper, recipe, Items.BARRIER, new FluidStack(Fluids.WATER, 5), ItemStack.EMPTY, true);
     }
 
     private static void assertBlocked(GameTestHelper h, ResourceLocation id, Item input, FluidStack expectedFluid,
-                                      ItemStack expectedItem) {
+                                      ItemStack expectedItem, boolean perTick) {
         var loaded = h.getLevel().getRecipeManager().byKey(id).orElse(null);
         h.assertTrue(loaded instanceof GTRecipe recipe && recipe.getType() == GTRecipeTypes.EXTRACTOR_RECIPES,
                 "Missing extractor recipe " + id);
@@ -105,7 +79,12 @@ public class SteamExtractorTest {
         h.assertTrue(input != null && itemInputs.size() == 1 &&
                         ItemRecipeCapability.CAP.of(itemInputs.get(0).content).test(new ItemStack(input)),
                 id + " must accept the item selected for the outlet test");
-        var fluids = recipe.getOutputContents(FluidRecipeCapability.CAP);
+        var fluids = perTick ? recipe.getTickOutputContents(FluidRecipeCapability.CAP) :
+                recipe.getOutputContents(FluidRecipeCapability.CAP);
+        if (perTick) {
+            h.assertTrue(recipe.getOutputContents(FluidRecipeCapability.CAP).isEmpty(),
+                    "The per-tick probe needs an empty completion-output list");
+        }
         h.assertTrue(fluids.size() == 1, "Expected one fluid product in " + id);
         var fluid = FluidRecipeCapability.CAP.of(fluids.get(0).content);
         h.assertTrue(fluid.test(expectedFluid) && fluid.getAmount() == expectedFluid.getAmount(),

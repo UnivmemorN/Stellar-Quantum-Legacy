@@ -27,9 +27,19 @@ public class SteamHammerTest {
     }
 
     @GameTest(template = "steam_hammer", timeoutTicks = 600)
+    public static void hammersMixedRawBlocksInSeparateBatches(GameTestHelper helper) {
+        SteamTestRig.hammer(helper).checkMixedInputs(helper,
+                new SteamTestRig.Portion(GTCEu.id("forge_hammer/decompress_iron_to_raw_ore"),
+                        Items.RAW_IRON_BLOCK, Items.RAW_IRON, 9),
+                new SteamTestRig.Portion(GTCEu.id("forge_hammer/decompress_copper_to_raw_ore"),
+                        Items.RAW_COPPER_BLOCK, Items.RAW_COPPER, 9));
+    }
+
+    @GameTest(template = "steam_hammer", timeoutTicks = 600)
     public static void hammersCobblestoneThenSiftsTheGravelInPlace(GameTestHelper helper) {
         var hammer = SteamTestRig.hammer(helper);
         var gravel = new ItemStack[1];
+        var firstFlint = new int[1];
         var flint = ChemicalHelper.get(TagPrefix.gem, GTMaterials.Flint).getItem();
         hammer.runFullThenTail(helper, GTCEu.id("forge_hammer/cobblestone_to_gravel"),
                         Items.COBBLESTONE, Items.GRAVEL, 2, 1, 1)
@@ -67,16 +77,27 @@ public class SteamHammerTest {
                             "The sifter must start the native gravel recipe");
                 })
                 .thenWaitUntil(() -> {
-                    var input = SteamSifterTest.inputInventory(helper);
                     var logic = SteamSifterTest.controller(helper).getRecipeLogic();
-                    helper.assertTrue(SteamTestRig.count(input, Items.GRAVEL) == 0 && !logic.isWorking(),
-                            "Waiting for all three gravel to finish sifting");
+                    helper.assertTrue(logic.isWorking() && logic.getLastRecipe().parallels == 1,
+                            "Waiting for the final gravel batch");
                 })
                 .thenExecute(() -> {
+                    firstFlint[0] = SteamTestRig.count(SteamSifterTest.outputInventory(helper), flint);
+                    helper.assertTrue(firstFlint[0] >= 5 && firstFlint[0] <= 10,
+                            "Two gravel must produce between five and ten flint");
+                    helper.assertTrue(SteamTestRig.count(SteamSifterTest.inputInventory(helper), Items.GRAVEL) == 0,
+                            "The tail must consume the final gravel");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(!SteamSifterTest.controller(helper).getRecipeLogic().isWorking(),
+                        "Waiting for the final gravel batch to finish"))
+                .thenExecute(() -> {
                     var output = SteamSifterTest.outputInventory(helper);
-                    int flintCount = SteamTestRig.count(output, flint);
-                    // Each of the three portions yields one flint plus up to five chanced flint.
-                    helper.assertTrue(flintCount >= 3 && flintCount <= 18, "Unexpected flint count: " + flintCount);
+                    int tail = SteamTestRig.count(output, flint) - firstFlint[0];
+                    helper.assertTrue(tail >= 1 && tail <= 6, "One gravel must add one to six flint, found " + tail);
+                    for (int slot = 0; slot < output.getSlots(); slot++) {
+                        var stack = output.getStackInSlot(slot);
+                        helper.assertTrue(stack.isEmpty() || stack.is(flint), "Unexpected sifter output " + stack);
+                    }
                 }).thenSucceed();
     }
 }

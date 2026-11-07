@@ -78,6 +78,40 @@ record SteamTestRig(SteamParallelMultiblockMachine machine, NotifiableFluidTank 
         return h.getLevel().getGameTime();
     }
 
+    record Portion(ResourceLocation recipe, Item input, Item output, int outputCount) {}
+
+    void checkMixedInputs(GameTestHelper h, Portion a, Portion b) {
+        var logic = machine.getRecipeLogic();
+        var first = new Portion[1];
+        var second = new Portion[1];
+        start(h)
+                .thenExecute(() -> {
+                    load(h, 0, new ItemStack(a.input()));
+                    load(h, 1, new ItemStack(b.input()));
+                })
+                .thenWaitUntil(() -> h.assertTrue(logic.isWorking(), "Waiting for mixed inputs to start"))
+                .thenExecute(() -> {
+                    boolean startsWithA = a.recipe().equals(logic.getLastRecipe().id);
+                    first[0] = startsWithA ? a : b;
+                    second[0] = startsWithA ? b : a;
+                    batchStarted(h, first[0].recipe(), 1);
+                    h.assertTrue(count(input, first[0].input()) == 0 && count(input, second[0].input()) == 1,
+                            "Starting one recipe must leave the unrelated ingredient in the same bus");
+                })
+                .thenWaitUntil(() -> h.assertTrue(logic.isWorking() &&
+                        second[0].recipe().equals(logic.getLastRecipe().id), "Waiting for the other recipe"))
+                .thenExecute(() -> {
+                    batchStarted(h, second[0].recipe(), 1);
+                    h.assertTrue(count(output, first[0].output()) == first[0].outputCount() &&
+                                    count(output, second[0].output()) == 0,
+                            "Only the first recipe may have emitted its products");
+                    h.assertTrue(count(input, second[0].input()) == 0, "The second recipe must consume its feed");
+                })
+                .thenWaitUntil(() -> h.assertTrue(count(output, a.output()) == a.outputCount() &&
+                                count(output, b.output()) == b.outputCount(), "Both recipes must yield their full output"))
+                .thenSucceed();
+    }
+
     // Measure from the server tick that debits the bus to the tick that deposits the products.
     GameTestSequence runFullThenTail(GameTestHelper h, ResourceLocation id, Item feed, Item product,
                                      int full, int yieldPerItem, int workTicks) {
