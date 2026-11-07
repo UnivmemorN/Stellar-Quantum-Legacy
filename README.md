@@ -32,7 +32,7 @@ Stellar Quantum Legacy 的蒸汽科技附属模组。模组 ID 为 `stellar_quan
 .\gradlew.bat runClient
 ```
 
-在 Linux 或 macOS 上使用 `./gradlew`。构建后的模组位于 `build/libs/`。安装到普通 Forge 实例时，另行安装对应版本的 GTCEu Modern 完整发行 JAR。
+在 Linux 或 macOS 上使用 `./gradlew`。开发环境会自动加载与 GTSW 1.0.6 相同的 EMI 1.1.24。进入世界后打开物品栏，可在右侧列表搜索物品，鼠标悬停时按 `R` 查看配方、按 `U` 查看用途。构建后的模组位于 `build/libs/`。安装到普通 Forge 实例时需要对应版本的 GTCEu Modern 完整发行 JAR，EMI 为可选辅助模组。
 
 ## 无客户端测试
 
