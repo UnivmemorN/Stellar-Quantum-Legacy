@@ -1,3 +1,8 @@
+import java.io.StringReader
+import java.nio.ByteBuffer
+import java.nio.charset.CharacterCodingException
+import java.nio.charset.StandardCharsets
+
 plugins {
     id 'idea'
     id 'eclipse'
@@ -56,12 +61,19 @@ def prepareGameTestWorld = tasks.register('prepareGameTestWorld') {
 
         def properties = new Properties()
         if (serverProperties.isFile()) {
-            serverProperties.withInputStream { properties.load(it) }
+            def bytes = serverProperties.bytes
+            String text
+            try {
+                text = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString()
+            } catch (CharacterCodingException ignored) {
+                text = new String(bytes, StandardCharsets.ISO_8859_1)
+            }
+            properties.load(new StringReader(text))
         }
         controlledKeys.each { key -> properties.setProperty(key, controlled.getProperty(key)) }
 
         serverProperties.parentFile.mkdirs()
-        serverProperties.withOutputStream { properties.store(it, 'Minecraft server properties') }
+        serverProperties.withWriter('UTF-8') { properties.store(it, 'Minecraft server properties') }
     }
 }
 
