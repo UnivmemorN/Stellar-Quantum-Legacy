@@ -49,6 +49,7 @@ public final class GTSteamModern {
             event.accept(SteamItems.ULV_ELECTRIC_MOTOR.asStack());
             event.accept(SteamItems.ULV_ELECTRIC_PUMP.asStack());
             event.accept(SteamItems.ULV_ELECTRIC_PISTON.asStack());
+            event.accept(SteamItems.ULV_ROBOT_ARM.asStack());
             event.accept(SteamItems.ULV_CONVEYOR_MODULE.asStack());
             event.accept(SteamCeramics.UNBURNED_CERAMIC_TILES.asStack());
             event.accept(SteamCeramics.BURNED_CERAMIC_TILES.asStack());

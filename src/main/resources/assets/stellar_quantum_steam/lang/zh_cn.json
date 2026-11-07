@@ -14,6 +14,7 @@
   "block.stellar_quantum_steam.steam_mixer": "蒸汽搅拌机",
   "stellar_quantum_steam.machine.steam_mixer.tooltip": "支持 LV 及以下配方，最多 4 并行，需要 1 个蒸汽仓。",
   "item.stellar_quantum_steam.ulv_conveyor_module": "ULV 传送带",
+  "item.stellar_quantum_steam.ulv_robot_arm": "ULV 机械臂",
   "material.stellar_quantum_steam.bone_ceramic_clay": "骨陶瓷粘土",
   "item.stellar_quantum_steam.unburned_ceramic_tiles": "未烧制的陶瓷瓦",
   "item.stellar_quantum_steam.burned_ceramic_tiles": "已烧制的陶瓷瓦",

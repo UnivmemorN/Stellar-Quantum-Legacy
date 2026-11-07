@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["CCC", "MRM", "PXR"],
+  "key": {
+    "C": {"item": "gtceu:bronze_tiny_fluid_pipe"},
+    "M": {"item": "stellar_quantum_steam:ulv_electric_motor"},
+    "R": {"tag": "forge:rods/wrought_iron"},
+    "P": {"item": "stellar_quantum_steam:ulv_electric_piston"},
+    "X": {"tag": "gtceu:circuits/ulv"}
+  },
+  "result": {
+    "item": "stellar_quantum_steam:ulv_robot_arm",
+    "count": 1
+  }
+}

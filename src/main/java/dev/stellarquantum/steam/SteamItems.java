@@ -26,6 +26,16 @@ public final class SteamItems {
             .item("ulv_electric_piston", Item::new)
             .lang("ULV Electric Piston")
             .register();
+    public static final ItemEntry<ComponentItem> ULV_ROBOT_ARM = GTSteamModern.REGISTRATE
+            .item("ulv_robot_arm", ComponentItem::create)
+            .lang("ULV Robot Arm")
+            .onRegister(item -> item.attachComponents(new CoverPlaceBehavior(SteamRobotArm.DEFINITION),
+                    new TooltipBehavior(lines -> {
+                        lines.add(Component.translatable("item.gtceu.robot.arm.tooltip"));
+                        lines.add(Component.translatable("gtceu.universal.tooltip.item_transfer_rate",
+                                SteamRobotArm.ITEMS_PER_SECOND));
+                    })))
+            .register();
     public static final ItemEntry<ComponentItem> ULV_CONVEYOR_MODULE = GTSteamModern.REGISTRATE
             .item("ulv_conveyor_module", ComponentItem::create)
             .lang("ULV Conveyor Module")
