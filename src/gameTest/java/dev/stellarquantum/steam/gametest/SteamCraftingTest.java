@@ -97,19 +97,40 @@ public class SteamCraftingTest {
                 ChemicalHelper.get(TagPrefix.gearSmall, GTMaterials.WroughtIron));
         assertCraft(helper, grid, "ulv_electric_piston", "ulv_electric_piston");
         grid.setItem(8, ItemStack.EMPTY);
-        assertNotUlvPiston(helper, grid, "A ULV piston must not be craftable without the wrought iron small gear");
+        assertNotCrafted(helper, grid, "ulv_electric_piston",
+                "A ULV piston must not be craftable without the wrought iron small gear");
         grid.setItem(8, ChemicalHelper.get(TagPrefix.gearSmall, GTMaterials.Steel));
-        assertNotUlvPiston(helper, grid, "A steel small gear cannot replace the wrought iron small gear");
+        assertNotCrafted(helper, grid, "ulv_electric_piston",
+                "A steel small gear cannot replace the wrought iron small gear");
         helper.succeed();
     }
 
-    // Either no recipe matches, or the matched recipe must produce something other than our ULV piston.
-    private static void assertNotUlvPiston(GameTestHelper helper, TransientCraftingContainer grid, String message) {
+    @GameTest(template = "empty")
+    public static void craftsUlvRobotArmAndRejectsMissingPiston(GameTestHelper helper) {
+        var pipe = ChemicalHelper.get(TagPrefix.pipeTinyFluid, GTMaterials.Bronze);
+        var motor = item("ulv_electric_motor");
+        var rod = ChemicalHelper.get(TagPrefix.rod, GTMaterials.WroughtIron);
+        var grid = grid();
+        // Independent bill of materials: CCC / MRM / PXR; the vacuum tube occupies the ULV circuit slot.
+        fill(grid, pipe, pipe, pipe, motor, rod, motor, item("ulv_electric_piston"),
+                GTItems.VACUUM_TUBE.asStack(), rod);
+        assertCraft(helper, grid, "ulv_robot_arm", "ulv_robot_arm");
+        grid.setItem(6, ItemStack.EMPTY);
+        assertNotCrafted(helper, grid, "ulv_robot_arm",
+                "A ULV robot arm must not be craftable without the ULV piston");
+        grid.setItem(6, GTItems.ELECTRIC_PISTON_LV.asStack());
+        assertNotCrafted(helper, grid, "ulv_robot_arm", "An LV piston cannot replace the ULV piston");
+        helper.succeed();
+    }
+
+    // Either no recipe matches, or the matched recipe must produce something other than the forbidden product.
+    private static void assertNotCrafted(GameTestHelper helper, TransientCraftingContainer grid, String product,
+                                         String message) {
         ItemStack output = helper.getLevel().getRecipeManager()
                 .getRecipeFor(RecipeType.CRAFTING, grid, helper.getLevel())
                 .map(recipe -> recipe.assemble(grid, helper.getLevel().registryAccess()))
                 .orElse(ItemStack.EMPTY);
-        helper.assertFalse(output.is(item("ulv_electric_piston").getItem()), message);
+        helper.assertFalse(output.is(item(product).getItem()), message);
     }
 
     @GameTest(template = "empty")
