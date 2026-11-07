@@ -51,6 +51,7 @@ public class SteamCraftingTest {
             assertController(helper, circuit, bronze, GTMachines.STEAM_COMPRESSOR.left().asStack(), "steam_compressor");
             assertController(helper, circuit, bronze, item("ulv_electric_pump"), "steam_ore_washer");
             assertController(helper, circuit, bronze, item("ulv_conveyor_module"), "steam_mixer");
+            assertController(helper, circuit, bronze, item("ulv_robot_arm"), "steam_sifter");
         }
         helper.succeed();
     }

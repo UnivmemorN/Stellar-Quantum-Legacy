@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["CGC", "FMF", "CGC"],
+  "key": {
+    "C": {"item": "gtceu:steam_machine_casing"},
+    "G": {"tag": "gtceu:circuits/ulv"},
+    "F": {"tag": "forge:frames/bronze"},
+    "M": {"item": "stellar_quantum_steam:ulv_robot_arm"}
+  },
+  "result": {"item": "stellar_quantum_steam:steam_sifter"}
+}

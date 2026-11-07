@@ -111,6 +111,7 @@ public final class EmiClientTest {
             checkPages(minecraft, diagnostics, "gtceu:primitive_blast_furnace",
                     "primitive_blast_furnace/steel_ingot_from_sugar_coal");
             checkPages(minecraft, diagnostics, "gtceu:mixer", "mixer/bone_ceramic_clay");
+            checkPages(minecraft, diagnostics, "gtceu:sifter", "gtceu:sifter/gravel_sifting");
             checkPages(minecraft, diagnostics, "gtceu:alloy_smelter",
                     "alloy_smelter/burned_ceramic_tiles", "alloy_smelter/galvanized_ceramic_tile");
             for (String item : List.of("ulv_electric_pump", "ulv_electric_piston", "ulv_conveyor_module",
@@ -137,10 +138,11 @@ public final class EmiClientTest {
 
     private static void checkPages(Minecraft minecraft, StringBuilder diagnostics, String category, String... paths) {
         for (String path : paths) {
-            var recipe = EmiApi.getRecipeManager().getRecipe(id(path));
-            if (recipe == null) throw new AssertionError("Missing EMI recipe " + id(path));
+            var page = path.indexOf(':') >= 0 ? ResourceLocation.parse(path) : id(path);
+            var recipe = EmiApi.getRecipeManager().getRecipe(page);
+            if (recipe == null) throw new AssertionError("Missing EMI recipe " + page);
             if (!recipe.getCategory().getId().toString().equals(category)) {
-                throw new AssertionError(id(path) + " expected " + category + ", found " + recipe.getCategory().getId());
+                throw new AssertionError(page + " expected " + category + ", found " + recipe.getCategory().getId());
             }
             openPage(minecraft, recipe);
             diagnostics.append(path).append(" opened\n");

@@ -13,6 +13,8 @@
   "stellar_quantum_steam.ulv_electric_pump.rate": "Average transfer rate: %s mB/t",
   "block.stellar_quantum_steam.steam_mixer": "Steam Mixer",
   "stellar_quantum_steam.machine.steam_mixer.tooltip": "Accepts recipes up to LV. Up to 4 in parallel. Requires one steam hatch.",
+  "block.stellar_quantum_steam.steam_sifter": "Steam Sifter",
+  "stellar_quantum_steam.machine.steam_sifter.tooltip": "Accepts recipes up to LV. Up to 8 in parallel. Requires one steam hatch.",
   "item.stellar_quantum_steam.ulv_conveyor_module": "ULV Conveyor Module",
   "item.stellar_quantum_steam.ulv_robot_arm": "ULV Robot Arm",
   "material.stellar_quantum_steam.bone_ceramic_clay": "Bone Ceramic Clay",
