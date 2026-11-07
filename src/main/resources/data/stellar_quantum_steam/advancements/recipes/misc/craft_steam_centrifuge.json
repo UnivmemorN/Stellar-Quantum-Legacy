@@ -9,11 +9,11 @@
     },
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
-      "conditions": {"recipe": "stellar_quantum_steam:steam_centrifuge"}
+      "conditions": {"recipe": "stellar_quantum_steam:crafting/steam_centrifuge"}
     }
   },
   "requirements": [["has_ulv_electric_motor", "has_the_recipe"]],
   "rewards": {
-    "recipes": ["stellar_quantum_steam:steam_centrifuge"]
+    "recipes": ["stellar_quantum_steam:crafting/steam_centrifuge"]
   }
 }

@@ -20,6 +20,9 @@ import net.minecraftforge.registries.ForgeRegistries;
 @GameTestHolder("stellar_quantum_steam")
 @PrefixGameTestTemplate(false)
 public class SteamCraftingTest {
+    // GTM publishes the multiblock preview under the controller's item ID in EMI.
+    private static final String CONTROLLER_RECIPE = "crafting/steam_centrifuge";
+
     @GameTest(template = "empty")
     public static void craftsUlvMotor(GameTestHelper helper) {
         var grid = grid();
@@ -29,7 +32,7 @@ public class SteamCraftingTest {
         ItemStack rod = ChemicalHelper.get(TagPrefix.rod, GTMaterials.WroughtIron);
         ItemStack magnet = ChemicalHelper.get(TagPrefix.rod, GTMaterials.IronMagnetic);
         fill(grid, pipe, wire, rod, wire, magnet, wire, rod, wire, pipe);
-        assertCraft(helper, grid, "ulv_electric_motor");
+        assertCraft(helper, grid, "ulv_electric_motor", "ulv_electric_motor");
         grid.setItem(4, rod.copy());
         assertRejected(helper, grid, "ulv_electric_motor", "An ordinary wrought iron rod cannot replace the magnet");
         helper.succeed();
@@ -38,7 +41,7 @@ public class SteamCraftingTest {
     @GameTest(template = "empty")
     public static void craftsControllerWithEitherUlvCircuit(GameTestHelper helper) {
         for (ItemStack circuit : new ItemStack[]{GTItems.VACUUM_TUBE.asStack(), GTItems.NAND_CHIP_ULV.asStack()}) {
-            assertCraft(helper, controllerGrid(circuit), "steam_centrifuge");
+            assertCraft(helper, controllerGrid(circuit), CONTROLLER_RECIPE, "steam_centrifuge");
         }
         helper.succeed();
     }
@@ -47,9 +50,9 @@ public class SteamCraftingTest {
     public static void rejectsWrongControllerTier(GameTestHelper helper) {
         var grid = controllerGrid(GTItems.VACUUM_TUBE.asStack());
         grid.setItem(4, GTItems.ELECTRIC_MOTOR_LV.asStack());
-        assertRejected(helper, grid, "steam_centrifuge", "An LV motor cannot replace the ULV motor");
+        assertRejected(helper, grid, CONTROLLER_RECIPE, "An LV motor cannot replace the ULV motor");
         grid = controllerGrid(GTItems.ELECTRONIC_CIRCUIT_LV.asStack());
-        assertRejected(helper, grid, "steam_centrifuge", "LV circuits cannot replace ULV circuits");
+        assertRejected(helper, grid, CONTROLLER_RECIPE, "LV circuits cannot replace ULV circuits");
         helper.succeed();
     }
 
@@ -62,14 +65,15 @@ public class SteamCraftingTest {
         return grid;
     }
 
-    private static void assertCraft(GameTestHelper helper, TransientCraftingContainer grid, String path) {
+    private static void assertCraft(GameTestHelper helper, TransientCraftingContainer grid, String recipePath,
+                                    String outputPath) {
         var recipe = helper.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, helper.getLevel());
-        helper.assertTrue(recipe.isPresent(), "The 3x3 grid must find " + path + " through normal crafting lookup");
+        helper.assertTrue(recipe.isPresent(), "The 3x3 grid must find " + recipePath + " through normal crafting lookup");
         var found = recipe.orElseThrow();
-        helper.assertTrue(found.getId().equals(id(path)), "Unexpected recipe: " + found.getId());
+        helper.assertTrue(found.getId().equals(id(recipePath)), "Unexpected recipe: " + found.getId());
         ItemStack result = found.assemble(grid, helper.getLevel().registryAccess());
-        helper.assertTrue(result.is(item(path).getItem()) && result.getCount() == 1,
-                "Expected exactly one " + path + ", found " + result);
+        helper.assertTrue(result.is(item(outputPath).getItem()) && result.getCount() == 1,
+                "Expected exactly one " + outputPath + ", found " + result);
         helper.assertTrue(found.getRemainingItems(grid).stream().allMatch(ItemStack::isEmpty),
                 "These ingredients must not return tools or containers");
         assertInputsIntact(helper, grid);
