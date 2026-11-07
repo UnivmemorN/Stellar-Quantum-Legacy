@@ -52,6 +52,8 @@ public class SteamCraftingTest {
             assertController(helper, circuit, bronze, item("ulv_electric_pump"), "steam_ore_washer");
             assertController(helper, circuit, bronze, item("ulv_conveyor_module"), "steam_mixer");
             assertController(helper, circuit, bronze, item("ulv_robot_arm"), "steam_sifter");
+            assertController(helper, circuit, bronze, item("ulv_electric_piston"), "steam_lathe");
+            assertController(helper, circuit, steel, item("ulv_electric_piston"), "steam_bender");
         }
         helper.succeed();
     }
@@ -235,6 +237,20 @@ public class SteamCraftingTest {
         assertRejected(helper, grid, CONTROLLER_RECIPE, "An LV motor cannot replace the ULV motor");
         grid = controllerGrid(GTItems.ELECTRONIC_CIRCUIT_LV.asStack());
         assertRejected(helper, grid, CONTROLLER_RECIPE, "LV circuits cannot replace ULV circuits");
+        // The lathe controller needs bronze frames and the bender controller needs steel frames;
+        // both take the ULV electric piston in the centre slot.
+        ItemStack bronze = ChemicalHelper.get(TagPrefix.frameGt, GTMaterials.Bronze);
+        ItemStack steel = ChemicalHelper.get(TagPrefix.frameGt, GTMaterials.Steel);
+        ItemStack piston = item("ulv_electric_piston");
+        ItemStack tube = GTItems.VACUUM_TUBE.asStack();
+        assertRejected(helper, controllerGrid(tube, steel, piston), "crafting/steam_lathe",
+                "Steel frames cannot replace the bronze frames of the lathe controller");
+        assertRejected(helper, controllerGrid(tube, bronze, piston), "crafting/steam_bender",
+                "Bronze frames cannot replace the steel frames of the bender controller");
+        assertRejected(helper, controllerGrid(tube, bronze, GTItems.ELECTRIC_PISTON_LV.asStack()),
+                "crafting/steam_lathe", "An LV piston cannot replace the ULV piston of the lathe controller");
+        assertRejected(helper, controllerGrid(tube, steel, GTItems.ELECTRIC_PISTON_LV.asStack()),
+                "crafting/steam_bender", "An LV piston cannot replace the ULV piston of the bender controller");
         helper.succeed();
     }
 

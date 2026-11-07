@@ -112,6 +112,8 @@ public final class EmiClientTest {
                     "primitive_blast_furnace/steel_ingot_from_sugar_coal");
             checkPages(minecraft, diagnostics, "gtceu:mixer", "mixer/bone_ceramic_clay");
             checkPages(minecraft, diagnostics, "gtceu:sifter", "gtceu:sifter/gravel_sifting");
+            checkPages(minecraft, diagnostics, "gtceu:lathe", "gtceu:lathe/lathe_planks");
+            checkPages(minecraft, diagnostics, "gtceu:bender", "gtceu:bender/bucket");
             checkPages(minecraft, diagnostics, "gtceu:alloy_smelter",
                     "alloy_smelter/burned_ceramic_tiles", "alloy_smelter/galvanized_ceramic_tile");
             for (String item : List.of("ulv_electric_pump", "ulv_electric_piston", "ulv_conveyor_module",
