@@ -16,6 +16,7 @@ public final class GTSteamModern {
 
     public GTSteamModern(FMLJavaModLoadingContext context) {
         var bus = context.getModEventBus();
+        SteamItems.init();
         bus.addGenericListener(MachineDefinition.class, this::registerMachines);
         bus.addListener(this::addCreativeItems);
         REGISTRATE.registerEventListeners(bus);
@@ -28,6 +29,9 @@ public final class GTSteamModern {
     private void addCreativeItems(BuildCreativeModeTabContentsEvent event) {
         if (event.getTab() == GTCreativeModeTabs.MACHINE.get()) {
             event.accept(SteamMachines.STEAM_CENTRIFUGE.asStack());
+        }
+        if (event.getTab() == GTCreativeModeTabs.ITEM.get()) {
+            event.accept(SteamItems.ULV_ELECTRIC_MOTOR.asStack());
         }
     }
 }

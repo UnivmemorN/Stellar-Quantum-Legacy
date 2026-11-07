@@ -4,9 +4,23 @@ Stellar Quantum Legacy 的蒸汽科技附属模组。模组 ID 为 `stellar_quan
 
 ## 蒸汽离心机
 
-蒸汽离心机沿用 GTSteam 1.9 的 5×5×5 结构，使用 GTM 离心配方。控制器位于 GTM 的机器创造栏，可用 `/give @s stellar_quantum_steam:steam_centrifuge` 获取。当前生存进度尚未加入控制器合成配方。[GTSteam 1.9 原图](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/common/metatileentities/multi/steam/MetaTileEntitySteamCentrifuge.java#L37-L64)
+蒸汽离心机沿用 GTSteam 1.9 的 5×5×5 结构，使用 GTM 离心配方。生存模式下可以用工作台合成控制器。创造模式下可以在 GTM 的机器栏找到它，也可以执行 `/give @s stellar_quantum_steam:steam_centrifuge`。[GTSteam 1.9 原图](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/common/metatileentities/multi/steam/MetaTileEntitySteamCentrifuge.java#L37-L64)
 
 ![蒸汽离心机实机，正面可见控制器、蒸汽仓和四个工艺仓口](docs/steam-centrifuge.png)
+
+### 工作台合成
+
+两张配方均产出 1 件。表中各行对应工作台从左到右的三格。[GTSteam 马达原配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/ULVAge.java#L84-L89) · [GTSteam 控制器原配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/MachineRecipes.java#L79-L84)
+
+| 工作台 | ULV 电动马达 | 蒸汽离心机控制器 |
+| --- | --- | --- |
+| 上排 | 微型青铜流体管道 · 1x铅导线 · 锻铁杆 | 蒸汽机械方块 · ULV 电路 · 蒸汽机械方块 |
+| 中排 | 1x铅导线 · 磁化铁杆 · 1x铅导线 | 青铜框架 · ULV 电动马达 · 青铜框架 |
+| 下排 | 锻铁杆 · 1x铅导线 · 微型青铜流体管道 | 蒸汽机械方块 · ULV 电路 · 蒸汽机械方块 |
+
+获得磁化铁杆后，原版配方书解锁马达配方。获得马达后，配方书解锁控制器配方。蒸汽机械方块就是结构使用的青铜砖机壳。两个电路槽都接受 `#gtceu:circuits/ulv`，初期可以使用 GTM 自带的真空管。
+
+### 搭建与试机
 
 在启用命令的世界，站在平地上，选择一块空地并执行以下命令。蓝图会从玩家东边两格、南边两格处开始放置，控制器朝北。
 

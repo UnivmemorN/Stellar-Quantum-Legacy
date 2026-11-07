@@ -1,0 +1,19 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_magnetic_iron_rod": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [{"tag": "forge:rods/magnetic_iron"}]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {"recipe": "stellar_quantum_steam:ulv_electric_motor"}
+    }
+  },
+  "requirements": [["has_magnetic_iron_rod", "has_the_recipe"]],
+  "rewards": {
+    "recipes": ["stellar_quantum_steam:ulv_electric_motor"]
+  }
+}

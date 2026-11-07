@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["CWR", "WMW", "RWC"],
+  "key": {
+    "C": {"item": "gtceu:bronze_tiny_fluid_pipe"},
+    "W": {"item": "gtceu:lead_single_wire"},
+    "M": {"tag": "forge:rods/magnetic_iron"},
+    "R": {"tag": "forge:rods/wrought_iron"}
+  },
+  "result": {
+    "item": "stellar_quantum_steam:ulv_electric_motor",
+    "count": 1
+  }
+}
