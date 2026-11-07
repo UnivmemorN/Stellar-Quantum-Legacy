@@ -4,7 +4,7 @@ Stellar Quantum Legacy 的蒸汽科技附属模组。模组 ID 为 `stellar_quan
 
 ## 蒸汽加工设备
 
-本模组提供六种消耗蒸汽的多方块。控制器使用 GTSteam 1.9 的工作台配方，加工时读取 GTM 的对应配方类型。以下蓝图 ID 也可用于 `/place template stellar_quantum_steam:<蓝图 ID> ~2 ~ ~2`。请预留足够的空地，使用 EMI 的多方块结构页查看搭建方式。
+本模组提供十种消耗蒸汽的多方块。控制器使用 GTSteam 1.9 的工作台配方，加工时读取 GTM 的对应配方类型。以下蓝图 ID 也可用于 `/place template stellar_quantum_steam:<蓝图 ID> ~2 ~ ~2`。请预留足够的空地，使用 EMI 的多方块结构页查看搭建方式。
 
 电路 1 普通水洗每份粉碎铁矿必出 1 份净化粉碎铁矿和 1 份石粉，另有 1/3 概率产出 1 份镍粉。电路 2 快速水洗只产出净化矿。蒸汽机器额定 LV（32 EU/t），不超频。GTM 的概率档等于配方档加实际超频档数，蒸汽仓容量、补汽量和并行数均不给单份概率加成。默认 OR 逻辑保留全部原配方产物，按批次发放概率乘以并行数的整数部分，余数由 GTM 的概率缓存处理。例如 8 并行加工 25% 产物时必出 2 份。[GTM 7.5.3 概率档](https://github.com/GregTechCEu/GregTech-Modern/blob/91a79b8a7a2b62ec6277423e6c0ded4af89a831e/src/main/java/com/gregtechceu/gtceu/api/recipe/RecipeRunner.java#L77-L117) · [默认 OR 算法](https://github.com/GregTechCEu/GregTech-Modern/blob/91a79b8a7a2b62ec6277423e6c0ded4af89a831e/src/main/java/com/gregtechceu/gtceu/api/recipe/chance/logic/ChanceLogic.java#L39-L68)
 
@@ -16,8 +16,14 @@ Stellar Quantum Legacy 的蒸汽科技附属模组。模组 ID 为 `stellar_quan
 | 蒸汽洗矿厂 | `steam_ore_washer` | 8 | 物品总线放入粉碎的铁矿石和设置为 2 的编程电路，给工艺输入仓供水。每份消耗 100 mB 水。结构水池和蒸汽仓各有独立用途。 |
 | 蒸汽搅拌机 | `steam_mixer` | 4 | 物品总线放入 2 石粉、2 粘土粉、1 骨粉，产出 5 骨陶瓷粘土粉。 |
 | 蒸汽筛选机 | `steam_sifter` | 8 | 物品总线放入沙砾，经 GTM 筛选配方筛出燧石；模板带两只蒸汽物品输出总线，结构没有工艺流体仓。 |
+| 蒸汽车床 | `steam_lathe` | 4 | 投入锻铁锭车杆。当前 `harderRods=true` 时，每锭产 1 根锻铁杆和 2 小堆锻铁粉。关闭该选项后每锭产 2 根杆。16 EU/t 的配方最多 2 并行。 |
+| 蒸汽卷板机 | `steam_bender` | 4 | 编程电路设为 1，投入锻铁锭，每锭产 1 块锻铁板。24 EU/t 的配方一次处理 1 锭。 |
+| 蒸汽锻造锤 | `steam_hammer` | 8 | 3 块圆石分成 2+1 两批，产出的 3 块沙砾可直接交给筛选机。低功率的粗铁块拆分配方可跑满 8 并行。 |
+| 大型蒸汽提取机 | `steam_extractor` | 4 | 放入 5 份黏性树脂，4+1 两批分别产出 12 和 3 份生橡胶粉。结构只有蒸汽仓和物品总线。即使开启流体销毁，带流体产物的配方也会保留原料和蒸汽。 |
 
-六种控制器的工作台配方都在四角使用蒸汽机械方块，上下使用 ULV 电路。线材轧机中心为 ULV 电动马达，两侧为钢框架，搭建结构时使用青铜框架。离心机、压缩机、洗矿厂、搅拌机和筛选机两侧均为青铜框架，中心依次放 ULV 电动马达、GTM 青铜蒸汽压缩机、ULV 电动泵、ULV 传送带和 ULV 机械臂。[1.9 控制器配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/MachineRecipes.java#L50-L140)
+十种控制器的工作台配方都在四角放蒸汽机械方块，上下放 ULV 电路。中心部件可在 EMI 的工作台页查看。车床和卷板机的中心都是 ULV 电动活塞，车床两侧放青铜框架，卷板机两侧放钢框架。两台机身都用青铜框架。锻造锤和提取机的中心分别是 GTM 青铜蒸汽锻造锤和青铜蒸汽提取机，两侧放青铜框架。线材轧机中心放 ULV 电动马达，两侧放钢框架，机身用青铜框架。离心机、压缩机、洗矿厂、搅拌机和筛选机两侧用青铜框架，中心依次放 ULV 电动马达、GTM 青铜蒸汽压缩机、ULV 电动泵、ULV 传送带和 ULV 机械臂。[1.9 控制器配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/MachineRecipes.java#L50-L140)
+
+同一物品总线可以混放不同原料。蒸汽机器一次运行一条配方，能用于这一配方的原料合计并行，其他配方的原料留待后续批次。GTSteam 1.9 的锻锤、提取机和筛选机声明 `APPEND_ITEMS`，但版本为 1.9.0 的公开核心在蒸汽逻辑中返回 `CROSS_RECIPE`。普通蒸汽控制器沿单配方路径加工，该路径把 `CROSS_RECIPE` 分派到当前配方的并行计算。这里以作者源码为依据，GTSteam 构建引用的本地依赖文件没有记录哈希。[GTSteam 的依赖](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/gradle/scripts/dependencies.gradle#L68) · [同期 1.9.0 蒸汽逻辑](https://github.com/GTQT/GregTech/blob/0ebe16af83a59d95c013c70dc3299b6f69b891b8/src/main/java/gregtech/api/capability/impl/SteamMultiWorkable.java#L17-L32) · [核心的配方分派](https://github.com/GTQT/GregTech/blob/0ebe16af83a59d95c013c70dc3299b6f69b891b8/src/main/java/gregtech/api/recipes/logic/IParallelableRecipeLogic.java#L113-L122)
 
 筛选机沿用 1.9 的 5×5×5 结构，用青铜砖机壳、青铜框架和青铜管道机壳搭建。青铜砖机壳位置可安装恰好 1 个蒸汽仓，蒸汽物品输入总线和输出总线各允许 0 至 4 个。蓝图和 EMI 预览各装 2 个输出总线，每个 4 槽，共 8 槽。GTM 7.5.3 正式安装默认关闭 `generateLowQualityGems`，红宝石筛选有 4 种候选产物。启用低品质宝石后有 6 种，ForgeGradle 开发环境会强制启用该项。[GTM 7.5.3 CommonProxy](https://github.com/GregTechCEu/GregTech-Modern/blob/91a79b8a7a2b62ec6277423e6c0ded4af89a831e/src/main/java/com/gregtechceu/gtceu/common/CommonProxy.java#L103-L108) · [1.9 筛选机结构](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/common/metatileentities/multi/steam/MetaTileEntitySteamSifter.java#L39-L57)
 
@@ -134,7 +140,7 @@ GTSteam 1.9 中有五种多方块用镀锌瓷瓦砖砌炉体，全部属于原�
 
 GTM 7.5.3 用多方块控制器的注册 ID 创建 EMI 结构页。无客户端测试会将本模组启用结构预览的控制器与服务器已加载的配方比对。两者共用 ID 时，构建失败并列出冲突。例如离心机的结构页使用 `stellar_quantum_steam:steam_centrifuge`，工作台配方使用 `stellar_quantum_steam:crafting/steam_centrifuge`。
 
-修改 EMI 插件或升级依赖后，可在有图形环境的机器上执行 `.\gradlew.bat checkEmiClient`。它使用独立测试世界，等待真实 EMI 客户端完成索引，检查本模组命名空间中的重复页面 ID，逐个打开十一台控制器的工作台页和结构预览页，并抽查 ULV 部件、两种原始仓、陶瓷链、窑炉、焦化、炼钢和筛选的配方页。测试客户端隐藏窗口，完成后自动退出。
+修改 EMI 插件或升级依赖后，可在有图形环境的机器上执行 `.\gradlew.bat checkEmiClient`。它使用独立测试世界，等待真实 EMI 客户端完成索引，检查本模组命名空间中的重复页面 ID，逐个打开十五台控制器的工作台页和结构预览页，并抽查 ULV 部件、两种原始仓、陶瓷链、窑炉、焦化、炼钢和筛选的配方页。测试客户端隐藏窗口，完成后自动退出。
 
 ### 专服重启与区块同步
 
