@@ -1,0 +1,54 @@
+package dev.stellarquantum.steam;
+
+import com.gregtechceu.gtceu.GTCEu;
+import com.gregtechceu.gtceu.api.data.RotationState;
+import com.gregtechceu.gtceu.api.machine.MultiblockMachineDefinition;
+import com.gregtechceu.gtceu.api.machine.multiblock.PartAbility;
+import com.gregtechceu.gtceu.api.pattern.FactoryBlockPattern;
+import com.gregtechceu.gtceu.api.pattern.Predicates;
+import com.gregtechceu.gtceu.common.data.GTBlocks;
+import com.gregtechceu.gtceu.common.data.GTMaterials;
+import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
+import com.gregtechceu.gtceu.common.machine.multiblock.steam.SteamParallelMultiblockMachine;
+import net.minecraft.network.chat.Component;
+
+import static com.gregtechceu.gtceu.api.pattern.Predicates.abilities;
+import static com.gregtechceu.gtceu.api.pattern.Predicates.blocks;
+
+public final class SteamMachines {
+    public static final MultiblockMachineDefinition STEAM_CENTRIFUGE = GTSteamModern.REGISTRATE
+            .multiblock("steam_centrifuge", holder ->
+                    new SteamParallelMultiblockMachine(holder, SteamCentrifugeLogic.MAX_PARALLELS))
+            .rotationState(RotationState.ALL)
+            .appearanceBlock(GTBlocks.CASING_BRONZE_BRICKS)
+            .tooltips(Component.translatable("stellar_quantum_steam.machine.steam_centrifuge.tooltip"))
+            .recipeType(GTRecipeTypes.CENTRIFUGE_RECIPES)
+            .recipeModifier(SteamCentrifugeLogic::recipeModifier, true)
+            .pattern(definition -> FactoryBlockPattern.start()
+                    .aisle(" XXX ", " XXX ", "  X  ", "     ", " XXX ")
+                    .aisle("XXXXX", "XFTFX", " X X ", "  X  ", "XXXXX")
+                    .aisle("XXXXX", "XTGTX", "X G X", " XGX ", "XXXXX")
+                    .aisle("XXXXX", "XFTFX", " X X ", "  X  ", "XXXXX")
+                    .aisle(" XXX ", " XSX ", "  X  ", "     ", " XXX ")
+                    .where('S', Predicates.controller(blocks(definition.getBlock())))
+                    .where('X', blocks(GTBlocks.CASING_BRONZE_BRICKS.get())
+                            .or(abilities(PartAbility.STEAM).setExactLimit(1))
+                            .or(abilities(PartAbility.STEAM_IMPORT_ITEMS).setMaxGlobalLimited(4, 1))
+                            .or(abilities(PartAbility.STEAM_EXPORT_ITEMS).setMaxGlobalLimited(4, 1))
+                            .or(abilities(PartAbility.IMPORT_FLUIDS).setMaxGlobalLimited(4, 1))
+                            .or(abilities(PartAbility.EXPORT_FLUIDS).setMaxGlobalLimited(4, 1)))
+                    .where('T', blocks(GTBlocks.CASING_BRONZE_PIPE.get()))
+                    .where('F', Predicates.frames(GTMaterials.Bronze))
+                    .where('G', blocks(GTBlocks.CASING_BRONZE_GEARBOX.get()))
+                    .where(' ', Predicates.any())
+                    .build())
+            .workableCasingModel(GTCEu.id("block/casings/solid/machine_casing_bronze_plated_bricks"),
+                    GTCEu.id("block/machines/electric_furnace"))
+            .register();
+
+    private SteamMachines() {}
+
+    public static void init() {
+        // Loading this class registers its definitions during GTM's machine registry event.
+    }
+}

@@ -2,6 +2,24 @@
 
 Stellar Quantum Legacy 的蒸汽科技附属模组。模组 ID 为 `stellar_quantum_steam`。
 
+## 蒸汽离心机
+
+蒸汽离心机沿用 GTSteam 1.9 的 5×5×5 结构，使用 GTM 离心配方。控制器位于 GTM 的机器创造栏，可用 `/give @s stellar_quantum_steam:steam_centrifuge` 获取。当前生存进度尚未加入控制器合成配方。[GTSteam 1.9 原图](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/common/metatileentities/multi/steam/MetaTileEntitySteamCentrifuge.java#L37-L64)
+
+![蒸汽离心机实机，正面可见控制器、蒸汽仓和四个工艺仓口](docs/steam-centrifuge.png)
+
+在启用命令的世界，站在平地上，选择一块空地并执行以下命令。蓝图会从玩家东边两格、南边两格处开始放置，控制器朝北。
+
+```mcfunction
+/place template stellar_quantum_steam:steam_centrifuge ~2 ~ ~2
+```
+
+这份蓝图使用 1 个控制器、60 个青铜砖机壳、4 个青铜框架、4 个青铜管道机壳和 3 个青铜齿轮箱。正面装有 1 个蒸汽仓、1 对蒸汽物品输入输出总线和 1 对普通流体输入输出仓。手工搭建时，必须保留恰好 1 个蒸汽仓，其余四种仓口各允许 0 至 4 个，替换青铜砖机壳的位置。
+
+向蒸汽仓供汽，将原料送入对应的物品或工艺流体输入端。机器的总功率预算为 32 EU/t，单批最多 4 并行。实际并行数还受配方功率、输入数量和输出空间限制。例如基础功率为 30 EU/t 的配方一次只能处理一份。
+
+可以用 GTM 自带的丁烷分离配方试机。向蒸汽仓注入 378 mB 蒸汽，向工艺流体输入仓注入 1600 mB 丁烷。四份同时加工需要 7 个工作 tick，产出 1480 mB 液化石油气，剩余 320 mB 丁烷。[GTSteam 1.9 并行与工时计算](https://github.com/GTQT/GregTech/blob/86ab9c882a73124cabaa3b3ae57d180bc93e8574/src/main/java/gregtech/api/capability/impl/SteamMultiWorkable.java#L27-L32)
+
 ## 开发环境
 
 安装 64 位 JDK 17，将 `JAVA_HOME` 指向 JDK 根目录。在仓库根目录使用自带的 Gradle Wrapper。Minecraft、Forge 和 GTM 的依赖版本固定在 `gradle.properties`。Gradle 首次运行会下载依赖并准备官方映射。
@@ -11,10 +29,11 @@ Stellar Quantum Legacy 的蒸汽科技附属模组。模组 ID 为 `stellar_quan
 ```powershell
 .\gradlew.bat clean build
 .\gradlew.bat runGameTestServer
+.\gradlew.bat runClient
 ```
 
 在 Linux 或 macOS 上使用 `./gradlew`。构建后的模组位于 `build/libs/`。安装到普通 Forge 实例时，另行安装对应版本的 GTCEu Modern 完整发行 JAR。
 
 ## 无客户端测试
 
-`runGameTestServer` 启动 Forge 测试服务器并在用例执行后退出。`loadsGregTech` 检查本模组与 GTM 的加载状态和 GTM 版本，再将 GTM 注册的青铜管道机壳放入测试世界并读回。通过时控制台会报告一个必需用例成功。测试类和 NBT 场景保存在 `src/gameTest/`，只加载到 GameTest 实例中。
+`runGameTestServer` 启动 Forge 测试服务器并在用例执行后退出。测试代码位于 `src/gameTest/`。离心机测试使用随模组发布的结构蓝图，测试运行结束后可在控制台查看必需用例的通过数。

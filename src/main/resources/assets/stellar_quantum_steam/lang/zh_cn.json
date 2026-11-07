@@ -1,0 +1,4 @@
+{
+  "block.stellar_quantum_steam.steam_centrifuge": "蒸汽离心机",
+  "stellar_quantum_steam.machine.steam_centrifuge.tooltip": "支持 LV 及以下配方，最多 4 并行，需要 1 个蒸汽仓。"
+}
