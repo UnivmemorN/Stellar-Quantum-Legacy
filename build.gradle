@@ -41,6 +41,13 @@ minecraft {
 
 repositories {
     maven {
+        url = 'https://api.modrinth.com/maven'
+        content {
+            includeModule 'maven.modrinth', 'jade'
+            includeModule 'maven.modrinth', 'justenoughcharacters'
+        }
+    }
+    maven {
         url = 'https://maven.terraformersmc.com/releases/'
         content { includeGroup 'dev.emi' }
     }
@@ -62,6 +69,10 @@ repositories {
     mavenCentral()
 }
 
+configurations {
+    clientPinyin { canBeConsumed = false }
+}
+
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 
@@ -72,6 +83,8 @@ dependencies {
     implementation fg.deobf('dev.toma.configuration:configuration-forge-1.20.1:2.2.0') { transitive = false }
     runtimeOnly 'io.github.llamalad7:mixinextras-forge:0.5.3'
     runtimeOnly fg.deobf("dev.emi:emi-forge:${emi_version}")
+    runtimeOnly fg.deobf("maven.modrinth:jade:${jade_file_id}")
+    clientPinyin fg.deobf("maven.modrinth:justenoughcharacters:${jecharacters_file_id}") { transitive = false }
 }
 
 tasks.named('processResources', ProcessResources) {
@@ -83,6 +96,33 @@ tasks.named('processResources', ProcessResources) {
 
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 tasks.named('jar') { finalizedBy 'reobfJar' }
+tasks.named('check') { dependsOn 'runGameTestServer' }
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    // Forge 47 can exit with status 0 on a mod-loading error, before starting any tests.
+    def launchOutput = new ByteArrayOutputStream()
+    doFirst {
+        standardOutput = new org.apache.commons.io.output.TeeOutputStream(System.out, launchOutput)
+    }
+    doLast {
+        if (!(launchOutput.toString('UTF-8') =~ /All [1-9]\d* required tests passed/).find()) {
+            throw new GradleException('No successful GameTest summary in this launch. See run/gameTestServer/logs/latest.log')
+        }
+    }
+}
 tasks.matching { it.name in ['prepareRunClient', 'prepareRunServer', 'prepareRunGameTestServer'] }.configureEach {
     dependsOn 'createSrgToMcp'
+}
+
+apply from: 'gradle/emi-client-test.gradle'
+
+// JECh transforms the client search index and cannot be loaded by a dedicated server.
+['client', 'emiTestClient'].each { runName ->
+    def installPinyin = tasks.register("install${runName.capitalize()}Pinyin", Copy) {
+        from { configurations.clientPinyin.singleFile }
+        into layout.projectDirectory.dir("run/${runName}/mods")
+        rename { 'gtsteam-dev-jecharacters.jar' }
+    }
+    tasks.matching { it.name == "prepareRun${runName.capitalize()}" }.configureEach {
+        dependsOn installPinyin
+    }
 }

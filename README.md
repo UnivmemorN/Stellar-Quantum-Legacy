@@ -40,16 +40,25 @@ Stellar Quantum Legacy 的蒸汽科技附属模组。模组 ID 为 `stellar_quan
 
 安装 64 位 JDK 17，将 `JAVA_HOME` 指向 JDK 根目录。在仓库根目录使用自带的 Gradle Wrapper。Minecraft、Forge 和 GTM 的依赖版本固定在 `gradle.properties`。Gradle 首次运行会下载依赖并准备官方映射。
 
-如果此工作区使用放在 `.tools/jdk-17` 的便携 JDK，可以在 PowerShell 中执行 `$env:JAVA_HOME = (Resolve-Path '.\.tools\jdk-17').Path`。然后运行：
+如果此工作区使用放在 `.tools/jdk-17` 的便携 JDK，可以在 PowerShell 中执行 `$env:JAVA_HOME = (Resolve-Path '.\.tools\jdk-17').Path`。在仓库根目录运行以下命令。
 
 ```powershell
 .\gradlew.bat clean build
-.\gradlew.bat runGameTestServer
 .\gradlew.bat runClient
 ```
 
-在 Linux 或 macOS 上使用 `./gradlew`。开发环境会自动加载与 GTSW 1.0.6 相同的 EMI 1.1.24。进入世界后打开物品栏，可在右侧列表搜索物品，鼠标悬停时按 `R` 查看配方、按 `U` 查看用途。构建后的模组位于 `build/libs/`。安装到普通 Forge 实例时需要对应版本的 GTCEu Modern 完整发行 JAR，EMI 为可选辅助模组。
+在 Linux 或 macOS 上使用 `./gradlew`。构建后的模组位于 `build/libs/`，普通 Forge 实例需要对应版本的 GTCEu Modern 完整发行 JAR。开发实例会自动加载以下辅助模组，普通实例可按需安装。
 
-## 无客户端测试
+| 模组 | 游戏内用法 |
+| --- | --- |
+| EMI 1.1.24 | 打开物品栏，悬停物品按 `R` 查看配方、按 `U` 查看用途。 |
+| [Jade 11.13.2](https://modrinth.com/mod/jade/version/LecuGude) | 将准星对准方块或机器即可查看目标信息。 |
+| [通用拼音搜索 4.6.3](https://modrinth.com/mod/justenoughcharacters/version/nD9L5E2v) | 游戏语言设为简体中文，在 EMI 搜索框输入全拼 `zhengqilixinji` 或首字母 `zqlxj` 查找蒸汽离心机。仅在客户端安装。 |
 
-`runGameTestServer` 启动 Forge 测试服务器并在用例执行后退出。测试代码位于 `src/gameTest/`。离心机测试使用随模组发布的结构蓝图，测试运行结束后可在控制台查看必需用例的通过数。
+## 回归测试
+
+`build` 和 `check` 会自动启动无客户端 Forge GameTest。也可以单独执行 `.\gradlew.bat runGameTestServer`。测试使用随模组发布的结构蓝图，并检查合成、加工及普通和高级物品提示中的重复描述。若服务端加载失败、未输出本轮必需测试通过的汇总，Gradle 会判为失败。
+
+GTM 7.5.3 用多方块控制器的注册 ID 创建 EMI 结构页。无客户端测试会将本模组启用结构预览的控制器与服务器已加载的配方比对。两者共用 ID 时，构建失败并列出冲突。例如离心机的结构页使用 `stellar_quantum_steam:steam_centrifuge`，工作台配方使用 `stellar_quantum_steam:crafting/steam_centrifuge`。
+
+修改 EMI 插件或升级依赖后，可在有图形环境的机器上执行 `.\gradlew.bat checkEmiClient`。它使用独立测试世界，等待真实 EMI 客户端完成索引，检查本模组命名空间中的重复页面 ID，并验证离心机的工作台和结构预览页。测试完成后自动退出。

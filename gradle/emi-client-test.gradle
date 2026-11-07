@@ -1,0 +1,66 @@
+// Explicit graphical integration test; deliberately outside build/check and the release jar.
+sourceSets {
+    clientTest {
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.output + main.runtimeClasspath
+    }
+}
+
+dependencies {
+    clientTestCompileOnly fg.deobf("dev.emi:emi-forge:${emi_version}")
+}
+
+def emiTestDirectory = file('run/emiTestClient')
+def emiTestResult = new File(emiTestDirectory, 'emi-test-result.txt')
+def emiTestWorld = new File(emiTestDirectory, 'saves/emi-test-world')
+
+minecraft.runs.create('emiTestClient') {
+    // Inherit Forge's client bootstrap (forgeclientuserdev), assets, and JVM arguments.
+    parent minecraft.runs.client
+    client true
+    workingDirectory emiTestDirectory
+    args '--quickPlaySingleplayer', 'emi-test-world', '--width', '1100', '--height', '700'
+    mods {
+        "${mod_id}" { source sourceSets.clientTest }
+    }
+}
+
+def prepareEmiTestWorld = tasks.register('prepareEmiTestWorld') {
+    dependsOn 'runGameTestServer'
+    doLast {
+        def seed = file('run/gameTestServer/world/level.dat')
+        if (!seed.isFile()) throw new GradleException("GameTest did not produce ${seed}")
+        def allowedDirectory = project.projectDir.toPath().toAbsolutePath().normalize().resolve('run/emiTestClient')
+        if (![emiTestWorld, emiTestResult].every { it.canonicalFile.toPath().startsWith(allowedDirectory) }) {
+            throw new GradleException('EMI test cleanup must stay inside run/emiTestClient (no external symlinks)')
+        }
+        // Only copy generated world metadata, never player saves or an open world's lock.
+        delete emiTestWorld, emiTestResult
+        copy { from seed; into emiTestWorld }
+    }
+}
+
+tasks.matching { it.name == 'prepareRunEmiTestClient' }.configureEach {
+    dependsOn 'createSrgToMcp', prepareEmiTestWorld
+}
+tasks.matching { it.name == 'runEmiTestClient' }.configureEach {
+    dependsOn prepareEmiTestWorld
+    // Also covers startup failures before the client test class can receive ticks.
+    timeout = java.time.Duration.ofMinutes(5)
+}
+
+tasks.register('checkEmiClient') {
+    group = 'verification'
+    description = 'Run GameTests, then a real EMI client and require its explicit PASS result.'
+    dependsOn 'runEmiTestClient'
+    doLast {
+        if (!emiTestResult.isFile()) {
+            throw new GradleException("EMI client produced no result; inspect ${emiTestDirectory}/logs/latest.log")
+        }
+        def result = emiTestResult.getText('UTF-8')
+        if (!result.readLines().contains('PASS')) {
+            throw new GradleException("EMI client did not pass:\n${result}\nLog: ${emiTestDirectory}/logs/latest.log")
+        }
+        logger.lifecycle("EMI client PASS: ${emiTestResult}")
+    }
+}
