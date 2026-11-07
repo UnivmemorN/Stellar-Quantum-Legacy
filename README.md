@@ -34,6 +34,15 @@ Stellar Quantum Legacy 的蒸汽科技附属模组。模组 ID 为 `stellar_quan
 
 向蒸汽仓供汽，将原料送入对应的物品或工艺流体输入端。机器的总功率预算为 32 EU/t，单批最多 4 并行。实际并行数还受配方功率、输入数量和输出空间限制。例如基础功率为 30 EU/t 的配方一次只能处理一份。
 
+同一配方在机器可承受的并行范围内，1 份和满并行的单批工时相同，多投料只增加本批处理量和耗汽。以下是蒸汽充足、输出仓有空间时，丁烷分离配方的服务端实测值。
+
+| 投入的配方份数 | 丁烷输入 | 实际加工时间 | LPG 产出 | 蒸汽消耗 |
+| --- | --- | --- | --- | --- |
+| 1 | 320 mB | 7 tick | 370 mB | 98 mB |
+| 2 | 640 mB | 7 tick | 740 mB | 196 mB |
+| 3 | 960 mB | 7 tick | 1110 mB | 280 mB |
+| 4 | 1280 mB | 7 tick | 1480 mB | 378 mB |
+
 可以用 GTM 自带的丁烷分离配方试机。向蒸汽仓注入 378 mB 蒸汽，向工艺流体输入仓注入 1600 mB 丁烷。四份同时加工需要 7 个工作 tick，产出 1480 mB 液化石油气，剩余 320 mB 丁烷。[GTSteam 1.9 并行与工时计算](https://github.com/GTQT/GregTech/blob/86ab9c882a73124cabaa3b3ae57d180bc93e8574/src/main/java/gregtech/api/capability/impl/SteamMultiWorkable.java#L27-L32)
 
 ## 开发环境
@@ -59,6 +68,25 @@ Stellar Quantum Legacy 的蒸汽科技附属模组。模组 ID 为 `stellar_quan
 
 `build` 和 `check` 会自动启动无客户端 Forge GameTest。也可以单独执行 `.\gradlew.bat runGameTestServer`。测试使用随模组发布的结构蓝图，并检查合成、加工及普通和高级物品提示中的重复描述。若服务端加载失败、未输出本轮必需测试通过的汇总，Gradle 会判为失败。
 
+新增并行机器时，用同一条确定性配方分别投入 1 份、部分并行和满并行的原料，保持供能和输出空间充足。逐批测量从工作进度 0 到首次产出的服务端 tick，同时断言实际并行数、输入扣除和最终产量。这样可以发现把闲置并行数用于缩短工时的回归。
+
 GTM 7.5.3 用多方块控制器的注册 ID 创建 EMI 结构页。无客户端测试会将本模组启用结构预览的控制器与服务器已加载的配方比对。两者共用 ID 时，构建失败并列出冲突。例如离心机的结构页使用 `stellar_quantum_steam:steam_centrifuge`，工作台配方使用 `stellar_quantum_steam:crafting/steam_centrifuge`。
 
 修改 EMI 插件或升级依赖后，可在有图形环境的机器上执行 `.\gradlew.bat checkEmiClient`。它使用独立测试世界，等待真实 EMI 客户端完成索引，检查本模组命名空间中的重复页面 ID，并验证离心机的工作台和结构预览页。测试完成后自动退出。
+
+### 专服重启与区块同步
+
+使用 Python 3，在设置了 JDK 17 的开发环境中运行以下命令。脚本以 Gradle 离线模式运行，首次使用前请先通过普通构建和客户端启动准备依赖及游戏资源。
+
+```powershell
+python scripts/check_dedicated.py restart
+python scripts/check_dedicated.py tracking
+python scripts/check_dedicated.py all
+```
+
+默认专用测试服目录为 `run/dedicatedTestServer`。首次运行会生成 `eula.txt`，请阅读文件指向的 Minecraft EULA，同意后在该测试服目录中将 `eula` 设为 `true`。使用已有的专用测试实例时可以传 `--server-dir <目录>`。该目录需要使用回环地址和单玩家测试白名单。
+
+- `restart` 启动两个先后运行的专服进程。第一轮在离心机正在加工时正常关服，第二轮加载同一存档，检查首次机器 tick 前的进度、配方和仓内物料，再等待自然完工并核对总账。全程无需图形环境。
+- `tracking` 用独立专服和带图形上下文的测试客户端。脚本使用同一台机器的回环 TCP 连接，等待客户端实际卸载控制器所在区块后，才让专服拆下齿轮箱。玩家返回时，从新加载的方块实体和 Jade 的真实服务端响应分别验证结构状态。客户端不需要点击或截图。Linux 安装 `xvfb-run` 后会自动使用独立虚拟显示。
+
+每轮的世界、客户端选项、双方断言和进程日志保存在新建的 `run/dedicatedChecks/check-*`。启动器要求各进程正常退出并写出本轮的 `PASS`，超时会终止该轮进程。常规 `build` 继续运行无客户端 GameTest，包括并行计时、输出仓堵塞后恢复和缺汽后补汽。

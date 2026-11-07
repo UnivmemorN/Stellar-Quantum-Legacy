@@ -114,6 +114,7 @@ tasks.matching { it.name in ['prepareRunClient', 'prepareRunServer', 'prepareRun
 }
 
 apply from: 'gradle/emi-client-test.gradle'
+apply from: 'gradle/dedicated-test.gradle'
 
 // JECh transforms the client search index and cannot be loaded by a dedicated server.
 ['client', 'emiTestClient'].each { runName ->
@@ -123,6 +124,6 @@ apply from: 'gradle/emi-client-test.gradle'
         rename { 'gtsteam-dev-jecharacters.jar' }
     }
     tasks.matching { it.name == "prepareRun${runName.capitalize()}" }.configureEach {
-        dependsOn installPinyin
+        if (!project.hasProperty('dedicatedScenario')) dependsOn installPinyin
     }
 }

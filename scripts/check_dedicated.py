@@ -1,0 +1,168 @@
+"""Run Forge restart and multiplayer tracking checks with isolated test worlds."""
+
+import argparse
+from contextlib import contextmanager, ExitStack
+import json
+import os
+from pathlib import Path
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+
+
+ROOT = Path(__file__).resolve().parents[1]
+PLAYER = {"name": "SQDedicatedTest", "uuid": "209574a5-f078-3586-87ee-bccf0b898a3c"}
+TIMEOUT = 360
+
+
+@contextmanager
+def exclusive_server(directory):
+    """Two runners must not share the same Forge instance's configuration and logs."""
+    directory.mkdir(parents=True, exist_ok=True)
+    with (directory / ".gtsteam-test.lock").open("a+b") as lock:
+        lock.seek(0)
+        try:
+            if os.name == "nt":
+                import msvcrt
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as error:
+            raise RuntimeError(f"Another test is using {directory}") from error
+        yield
+
+
+def prepare_server(directory):
+    eula = directory / "eula.txt"
+    if not eula.exists():
+        eula.write_text("# https://aka.ms/MinecraftEULA\neula=false\n", encoding="utf-8")
+    if "eula=true" not in eula.read_text(encoding="utf-8").splitlines():
+        raise RuntimeError(f"Read the Minecraft EULA. If you accept it for this test server, set eula=true in {eula}")
+
+    required = {"server-ip": "127.0.0.1", "online-mode": "false", "white-list": "true",
+                "max-players": "1", "enable-rcon": "false", "enable-query": "false"}
+    properties = directory / "server.properties"
+    if not properties.exists():
+        defaults = dict(required, **{"level-type": "minecraft:flat", "generate-structures": "false",
+                                     "view-distance": "3", "simulation-distance": "3", "spawn-protection": "0"})
+        properties.write_text("".join(f"{k}={v}\n" for k, v in defaults.items()), encoding="ascii")
+    actual = dict(line.split("=", 1) for line in properties.read_text(encoding="latin-1").splitlines()
+                  if "=" in line and not line.startswith(("#", "!")))
+    if any(actual.get(k) != v for k, v in required.items()):
+        raise RuntimeError(f"Expected a loopback-only, single-player whitelisted test server in {properties}")
+    whitelist = directory / "whitelist.json"
+    if not whitelist.exists():
+        whitelist.write_text(json.dumps([PLAYER]), encoding="utf-8")
+    if json.loads(whitelist.read_text(encoding="utf-8-sig")) != [PLAYER]:
+        raise RuntimeError(f"Expected only {PLAYER['name']} in the test server whitelist: {whitelist}")
+
+
+def stop_tree(process):
+    if process.poll() is not None:
+        return
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+    else:
+        os.killpg(process.pid, signal.SIGKILL)
+    process.wait(timeout=30)
+
+
+def launch(stack, java, session, server_dir, port, scenario):
+    task = "runClient" if scenario == "tracking-client" else "runServer"
+    log = stack.enter_context((session / f"{scenario}.log").open("wb"))
+    args = [java, "-cp", str(ROOT / "gradle/wrapper/gradle-wrapper.jar"),
+            "org.gradle.wrapper.GradleWrapperMain", "--offline", "--no-daemon", "--console=plain", task,
+            f"-PdedicatedScenario={scenario}", f"-PdedicatedRun={session}",
+            f"-PdedicatedPort={port}", f"-PdedicatedServerDir={server_dir}"]
+    if scenario == "tracking-client" and sys.platform.startswith("linux") and shutil.which("xvfb-run"):
+        args = ["xvfb-run", "-a", *args]
+    process = subprocess.Popen(args, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=log,
+                               stderr=subprocess.STDOUT, start_new_session=os.name != "nt")
+    stack.callback(stop_tree, process)
+    print(f"Started {scenario}, log {log.name}", flush=True)
+    return process
+
+
+def finished(process, session, scenario):
+    code = process.poll()
+    if code is None:
+        return False
+    report = session / f"{scenario}.txt"
+    text = report.read_text(encoding="utf-8").strip() if report.exists() else "(no test result)"
+    if code != 0 or not text or text.splitlines()[-1] != "PASS":
+        raise RuntimeError(f"{scenario} exited with {code}: {text}\nSee {session / (scenario + '.log')}")
+    return True
+
+
+def wait_for(description, predicate):
+    deadline = time.monotonic() + TIMEOUT
+    while not predicate():
+        if time.monotonic() > deadline:
+            raise RuntimeError(f"Timed out waiting for {description}")
+        time.sleep(0.25)
+
+
+def run_suite(suite, server_dir):
+    java = Path(os.environ["JAVA_HOME"], "bin", "java") if "JAVA_HOME" in os.environ else shutil.which("java")
+    if not java:
+        raise RuntimeError("Set JAVA_HOME to a JDK 17 installation")
+    results = ROOT / "run/dedicatedChecks"
+    results.mkdir(parents=True, exist_ok=True)
+    session = Path(tempfile.mkdtemp(prefix="check-", dir=results))
+    (session / "exchange").mkdir()
+    for world in ("restart", "tracking"):
+        server_config = session / "worlds" / world / "serverconfig"
+        server_config.mkdir(parents=True)
+        (server_config / "forge-server.toml").write_text(
+            "[server]\nadvertiseDedicatedServerToLan = false\n", encoding="utf-8")
+    (session / "client/config").mkdir(parents=True)
+    (session / "client/config/fml.toml").write_text(
+        "versionCheck = false\nearlyWindowControl = false\n", encoding="utf-8")
+    (session / "client/options.txt").write_text("pauseOnLostFocus:false\n", encoding="utf-8")
+    print(f"Isolated run: {session}", flush=True)
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    if suite in ("restart", "all"):
+        for scenario in ("restart-save", "restart-resume"):
+            with ExitStack() as stack:
+                server = launch(stack, java, session, server_dir, port, scenario)
+                wait_for(scenario, lambda: finished(server, session, scenario))
+                if not (session / "worlds/restart/level.dat").is_file():
+                    raise RuntimeError("Dedicated server did not save the restart fixture in this run's world")
+    if suite in ("tracking", "all"):
+        with ExitStack() as stack:
+            server = launch(stack, java, session, server_dir, port, "tracking-server")
+            def ready():
+                if finished(server, session, "tracking-server"):
+                    raise RuntimeError("Tracking server stopped before the client joined")
+                return (session / "exchange/server-ready").is_file()
+            wait_for("the tracking server to form its machine", ready)
+            client = launch(stack, java, session, server_dir, port, "tracking-client")
+            def both_finished():
+                server_done = finished(server, session, "tracking-server")
+                client_done = finished(client, session, "tracking-client")
+                return server_done and client_done
+            wait_for("both tracking results and process exits", both_finished)
+    print(f"PASS: {suite} ({session})")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("suite", choices=["restart", "tracking", "all"], default="all", nargs="?")
+    parser.add_argument("--server-dir", type=Path, default=ROOT / "run/dedicatedTestServer",
+                        help="dedicated test instance with its own EULA, whitelist and configuration")
+    args = parser.parse_args()
+    try:
+        server_dir = args.server_dir.resolve()
+        with exclusive_server(server_dir):
+            prepare_server(server_dir)
+            run_suite(args.suite, server_dir)
+    except (OSError, ValueError, RuntimeError) as error:
+        sys.exit(str(error))
