@@ -16,6 +16,10 @@ public final class SteamItems {
             .item("ulv_electric_pump", Item::new)
             .lang("ULV Electric Pump")
             .register();
+    public static final ItemEntry<Item> ULV_ELECTRIC_PISTON = GTSteamModern.REGISTRATE
+            .item("ulv_electric_piston", Item::new)
+            .lang("ULV Electric Piston")
+            .register();
     public static final ItemEntry<ComponentItem> ULV_CONVEYOR_MODULE = GTSteamModern.REGISTRATE
             .item("ulv_conveyor_module", ComponentItem::create)
             .lang("ULV Conveyor Module")

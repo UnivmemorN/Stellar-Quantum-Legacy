@@ -20,6 +20,8 @@ ULV 电动泵在工作台用锻铁螺丝、锻铁转子、两块羊毛、普通�
 
 ULV 传送带的工作台配方上下两排各放 3 块任意颜色的羊毛，中排依次放 ULV 电动马达、微型青铜流体管和 ULV 电动马达。传送带也可装在 GTM 的物品接口侧面，最高每秒搬运 8 件。[1.9 传送带配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/ULVAge.java#L91-L96) · [1.9 覆盖板](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/common/covers/GTSCoverBehavior.java#L18-L24)
 
+ULV 电动活塞的旧版工作台配方上排放 3 块锻铁板，中排依次放微型青铜流体管、锻铁杆和锻铁杆，下排依次放微型青铜流体管、ULV 电动马达和锻铁小齿轮。小齿轮的配方由 GTM 7.5.3 生成，用 2 根锻铁杆和 1 块锻铁板制作，需要锤子和剪线钳。[1.9 电动活塞配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/ULVAge.java#L99-L105) · [GTM 7.5.3 小齿轮配方](https://github.com/GregTechCEu/GregTech-Modern/blob/91a79b8a7a2b62ec6277423e6c0ded4af89a831e/src/main/java/com/gregtechceu/gtceu/data/recipe/generated/PartsRecipeHandler.java#L242-L247)
+
 ## 蒸汽搅拌机与镀锌瓷瓦砖
 
 搅拌机的结构长宽各 5 格、高 3 格。使用 `/place template stellar_quantum_steam:steam_mixer ~2 ~ ~2` 可放置带仓口的完整蓝图。生存制作按下表顺序进行，搅拌、烧制和镀锌三条机器配方的基础参数均为 100 tick、8 EU/t。[GTSteam 1.9 陶瓷配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/chain/CeramicChain.java#L20-L56)

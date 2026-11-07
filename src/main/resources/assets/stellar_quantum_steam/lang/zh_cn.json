@@ -9,6 +9,7 @@
   "block.stellar_quantum_steam.steam_ore_washer": "蒸汽洗矿厂",
   "stellar_quantum_steam.machine.steam_ore_washer.tooltip": "支持 LV 及以下配方，最多 8 并行，需要 1 个蒸汽仓。",
   "item.stellar_quantum_steam.ulv_electric_pump": "ULV 电动泵",
+  "item.stellar_quantum_steam.ulv_electric_piston": "ULV 电动活塞",
   "block.stellar_quantum_steam.steam_mixer": "蒸汽搅拌机",
   "stellar_quantum_steam.machine.steam_mixer.tooltip": "支持 LV 及以下配方，最多 4 并行，需要 1 个蒸汽仓。",
   "item.stellar_quantum_steam.ulv_conveyor_module": "ULV 传送带",

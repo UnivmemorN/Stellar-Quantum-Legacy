@@ -11,9 +11,12 @@ public final class SteamMaterialParts {
     private SteamMaterialParts() {}
 
     @SubscribeEvent
-    public static void enablePumpParts(PostMaterialEvent event) {
+    public static void enableWroughtIronParts(PostMaterialEvent event) {
         if (!GTMaterials.WroughtIron.hasFlag(MaterialFlags.GENERATE_ROTOR)) {
             GTMaterials.WroughtIron.addFlags(MaterialFlags.GENERATE_ROTOR);
+        }
+        if (!GTMaterials.WroughtIron.hasFlag(MaterialFlags.GENERATE_SMALL_GEAR)) {
+            GTMaterials.WroughtIron.addFlags(MaterialFlags.GENERATE_SMALL_GEAR);
         }
     }
 }

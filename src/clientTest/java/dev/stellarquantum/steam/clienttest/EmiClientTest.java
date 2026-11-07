@@ -98,7 +98,7 @@ public final class EmiClientTest {
                 diagnostics.append(machine).append(" crafting and structure pages opened\n");
             }
             checkPages(minecraft, diagnostics, "minecraft:crafting",
-                    "ulv_electric_motor", "ulv_electric_pump", "ulv_conveyor_module",
+                    "ulv_electric_motor", "ulv_electric_pump", "ulv_electric_piston", "ulv_conveyor_module",
                     "crafting/unburned_ceramic_tiles", "crafting/galvanized_porcelain_tiles_a",
                     "crafting/galvanized_porcelain_tiles_b", "crafting/primitive_import_hatch",
                     "crafting/primitive_export_hatch");
@@ -112,7 +112,8 @@ public final class EmiClientTest {
             checkPages(minecraft, diagnostics, "gtceu:mixer", "mixer/bone_ceramic_clay");
             checkPages(minecraft, diagnostics, "gtceu:alloy_smelter",
                     "alloy_smelter/burned_ceramic_tiles", "alloy_smelter/galvanized_ceramic_tile");
-            for (String item : List.of("ulv_electric_pump", "ulv_conveyor_module", "bone_ceramic_clay_dust",
+            for (String item : List.of("ulv_electric_pump", "ulv_electric_piston", "ulv_conveyor_module",
+                    "bone_ceramic_clay_dust",
                     "unburned_ceramic_tiles", "burned_ceramic_tiles", "galvanized_ceramic_tile",
                     "galvanized_porcelain_tiles", "primitive_import_hatch", "primitive_export_hatch",
                     "cactus_charcoal", "cactus_coal", "sugar_charcoal", "sugar_coal")) {

@@ -9,6 +9,7 @@
   "block.stellar_quantum_steam.steam_ore_washer": "Steam Ore Washing Plant",
   "stellar_quantum_steam.machine.steam_ore_washer.tooltip": "Accepts recipes up to LV. Up to 8 in parallel. Requires one steam hatch.",
   "item.stellar_quantum_steam.ulv_electric_pump": "ULV Electric Pump",
+  "item.stellar_quantum_steam.ulv_electric_piston": "ULV Electric Piston",
   "block.stellar_quantum_steam.steam_mixer": "Steam Mixer",
   "stellar_quantum_steam.machine.steam_mixer.tooltip": "Accepts recipes up to LV. Up to 4 in parallel. Requires one steam hatch.",
   "item.stellar_quantum_steam.ulv_conveyor_module": "ULV Conveyor Module",

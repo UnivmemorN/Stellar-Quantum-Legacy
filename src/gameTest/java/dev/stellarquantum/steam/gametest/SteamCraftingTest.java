@@ -56,6 +56,62 @@ public class SteamCraftingTest {
     }
 
     @GameTest(template = "empty")
+    public static void craftsWroughtIronSmallGearForUlvPiston(GameTestHelper helper) {
+        ItemStack gear = ChemicalHelper.get(TagPrefix.gearSmall, GTMaterials.WroughtIron);
+        helper.assertFalse(gear.isEmpty(), "The wrought iron small gear must be registered through GTM's gearSmall prefix");
+        helper.assertTrue(gear.is(gtItem("small_wrought_iron_gear").getItem()), "Unexpected small gear item " + gear);
+        var grid = grid();
+        // Independent placement of GTM's own small-gear pattern: rod / hammer, plate, wire cutter / rod.
+        grid.setItem(1, ChemicalHelper.get(TagPrefix.rod, GTMaterials.WroughtIron));
+        grid.setItem(3, gtItem("steel_hammer"));
+        grid.setItem(4, ChemicalHelper.get(TagPrefix.plate, GTMaterials.WroughtIron));
+        grid.setItem(5, gtItem("steel_wire_cutter"));
+        grid.setItem(7, ChemicalHelper.get(TagPrefix.rod, GTMaterials.WroughtIron));
+        var recipe = helper.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, helper.getLevel());
+        helper.assertTrue(recipe.isPresent(),
+                "A wrought iron small gear must be craftable through the real recipe manager, not only registered");
+        var found = recipe.orElseThrow();
+        helper.assertTrue(found.getId().getNamespace().equals("gtceu"),
+                "Expected GTM's own wrought iron small gear recipe, found " + found.getId());
+        ItemStack result = found.assemble(grid, helper.getLevel().registryAccess());
+        helper.assertTrue(result.is(gear.getItem()) && result.getCount() == 1,
+                "Expected exactly one wrought iron small gear, found " + result);
+        var remains = found.getRemainingItems(grid);
+        helper.assertTrue(remains.get(3).is(grid.getItem(3).getItem())
+                        && remains.get(5).is(grid.getItem(5).getItem()),
+                "The small gear recipe must return both crafting tools");
+        helper.assertTrue(remains.get(1).isEmpty() && remains.get(4).isEmpty() && remains.get(7).isEmpty(),
+                "The small gear recipe must consume the plate and rods");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void craftsUlvPistonAndRejectsMissingGear(GameTestHelper helper) {
+        var plate = ChemicalHelper.get(TagPrefix.plate, GTMaterials.WroughtIron);
+        var pipe = ChemicalHelper.get(TagPrefix.pipeTinyFluid, GTMaterials.Bronze);
+        var rod = ChemicalHelper.get(TagPrefix.rod, GTMaterials.WroughtIron);
+        var grid = grid();
+        // Independent bill of materials: PPP / CRR / CMG.
+        fill(grid, plate, plate, plate, pipe, rod, rod, pipe, item("ulv_electric_motor"),
+                ChemicalHelper.get(TagPrefix.gearSmall, GTMaterials.WroughtIron));
+        assertCraft(helper, grid, "ulv_electric_piston", "ulv_electric_piston");
+        grid.setItem(8, ItemStack.EMPTY);
+        assertNotUlvPiston(helper, grid, "A ULV piston must not be craftable without the wrought iron small gear");
+        grid.setItem(8, ChemicalHelper.get(TagPrefix.gearSmall, GTMaterials.Steel));
+        assertNotUlvPiston(helper, grid, "A steel small gear cannot replace the wrought iron small gear");
+        helper.succeed();
+    }
+
+    // Either no recipe matches, or the matched recipe must produce something other than our ULV piston.
+    private static void assertNotUlvPiston(GameTestHelper helper, TransientCraftingContainer grid, String message) {
+        ItemStack output = helper.getLevel().getRecipeManager()
+                .getRecipeFor(RecipeType.CRAFTING, grid, helper.getLevel())
+                .map(recipe -> recipe.assemble(grid, helper.getLevel().registryAccess()))
+                .orElse(ItemStack.EMPTY);
+        helper.assertFalse(output.is(item("ulv_electric_piston").getItem()), message);
+    }
+
+    @GameTest(template = "empty")
     public static void craftsUlvConveyorWithMixedWool(GameTestHelper helper) {
         var grid = grid();
         var white = new ItemStack(Items.WHITE_WOOL);

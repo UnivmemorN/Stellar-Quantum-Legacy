@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["PPP", "CRR", "CMG"],
+  "key": {
+    "P": {"tag": "forge:plates/wrought_iron"},
+    "C": {"item": "gtceu:bronze_tiny_fluid_pipe"},
+    "R": {"tag": "forge:rods/wrought_iron"},
+    "M": {"item": "stellar_quantum_steam:ulv_electric_motor"},
+    "G": {"tag": "forge:small_gears/wrought_iron"}
+  },
+  "result": {
+    "item": "stellar_quantum_steam:ulv_electric_piston",
+    "count": 1
+  }
+}
