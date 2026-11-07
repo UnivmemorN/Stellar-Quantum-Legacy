@@ -54,6 +54,8 @@ public class SteamCraftingTest {
             assertController(helper, circuit, bronze, item("ulv_robot_arm"), "steam_sifter");
             assertController(helper, circuit, bronze, item("ulv_electric_piston"), "steam_lathe");
             assertController(helper, circuit, steel, item("ulv_electric_piston"), "steam_bender");
+            assertController(helper, circuit, bronze, GTMachines.STEAM_HAMMER.left().asStack(), "steam_hammer");
+            assertController(helper, circuit, bronze, GTMachines.STEAM_EXTRACTOR.left().asStack(), "steam_extractor");
         }
         helper.succeed();
     }
