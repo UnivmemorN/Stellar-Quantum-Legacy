@@ -4,19 +4,13 @@ import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.api.capability.recipe.ItemRecipeCapability;
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
-import com.gregtechceu.gtceu.api.machine.MetaMachine;
-import com.gregtechceu.gtceu.api.machine.trait.NotifiableFluidTank;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gregtechceu.gtceu.api.recipe.chance.logic.ChanceLogic;
 import com.gregtechceu.gtceu.api.recipe.content.Content;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
-import com.gregtechceu.gtceu.common.machine.multiblock.part.FluidHatchPartMachine;
-import com.gregtechceu.gtceu.common.machine.multiblock.part.ItemBusPartMachine;
-import com.gregtechceu.gtceu.common.machine.multiblock.steam.SteamParallelMultiblockMachine;
 import com.gregtechceu.gtceu.config.ConfigHolder;
 import dev.stellarquantum.steam.GTSteamModern;
-import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -25,11 +19,15 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import net.minecraftforge.items.IItemHandler;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import static dev.stellarquantum.steam.gametest.SteamSifterTest.controller;
+import static dev.stellarquantum.steam.gametest.SteamSifterTest.inputInventory;
+import static dev.stellarquantum.steam.gametest.SteamSifterTest.outputInventory;
+import static dev.stellarquantum.steam.gametest.SteamSifterTest.steamTank;
 
 @GameTestHolder(GTSteamModern.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -37,12 +35,6 @@ public class SteamSifterGemTest {
     private static final String TEMPLATE = "steam_sifter";
     private static final ResourceLocation RUBY_GEMS = ResourceLocation.fromNamespaceAndPath("gtceu",
             "sifter/sift_ruby_purified_ore_to_gems");
-    // GameTest positions are the shipped blueprint shifted one block up from the structure block.
-    private static final BlockPos CONTROLLER = new BlockPos(2, 2, 0);
-    private static final BlockPos STEAM = new BlockPos(2, 1, 0);
-    private static final BlockPos INPUT = new BlockPos(1, 1, 0);
-    private static final BlockPos OUTPUT = new BlockPos(3, 1, 0);
-    private static final BlockPos SECOND_OUTPUT = new BlockPos(4, 1, 0);
     private static final int STEAM_FIXTURE = 16000;
 
     @GameTest(template = TEMPLATE, timeoutTicks = 400)
@@ -70,21 +62,15 @@ public class SteamSifterGemTest {
                             output.chance + "/" + output.maxChance);
         }
 
-        SteamParallelMultiblockMachine controller = (SteamParallelMultiblockMachine) machine(helper, CONTROLLER);
-        NotifiableFluidTank steam = ((FluidHatchPartMachine) machine(helper, STEAM)).tank;
-        IItemHandler input = ((ItemBusPartMachine) machine(helper, INPUT)).getInventory();
-        IItemHandler[] outputs = {
-                ((ItemBusPartMachine) machine(helper, OUTPUT)).getInventory(),
-                ((ItemBusPartMachine) machine(helper, SECOND_OUTPUT)).getInventory() };
-        int slots = 0;
-        for (IItemHandler bus : outputs) {
-            helper.assertTrue(bus.getSlots() == 4, "Each blueprint output bus must have four slots");
-            for (int slot = 0; slot < bus.getSlots(); slot++) {
-                helper.assertTrue(bus.getStackInSlot(slot).isEmpty(), "The blueprint output buses must start empty");
-            }
-            slots += bus.getSlots();
+        var controller = controller(helper);
+        var steam = steamTank(helper);
+        var input = inputInventory(helper);
+        var output = outputInventory(helper);
+        for (int slot = 0; slot < output.getSlots(); slot++) {
+            helper.assertTrue(output.getStackInSlot(slot).isEmpty(), "The blueprint output buses must start empty");
         }
-        helper.assertTrue(slots >= kinds, "The output buses must reserve " + kinds + " slots for the native rolls");
+        helper.assertTrue(output.getSlots() >= kinds,
+                "The output buses must reserve " + kinds + " slots for the native rolls");
         GTRecipe[] batch = new GTRecipe[1];
 
         helper.startSequence()
@@ -137,13 +123,11 @@ public class SteamSifterGemTest {
                         allowed.merge(stackOf(content).getItem(), stackOf(content).getCount(), Integer::sum);
                     }
                     Map<Item, Integer> landed = new HashMap<>();
-                    for (IItemHandler bus : outputs) {
-                        for (int slot = 0; slot < bus.getSlots(); slot++) {
-                            ItemStack stack = bus.getStackInSlot(slot);
-                            helper.assertTrue(stack.isEmpty() || allowed.containsKey(stack.getItem()),
-                                    "The native ruby recipe cannot roll " + stack);
-                            if (!stack.isEmpty()) landed.merge(stack.getItem(), stack.getCount(), Integer::sum);
-                        }
+                    for (int slot = 0; slot < output.getSlots(); slot++) {
+                        ItemStack stack = output.getStackInSlot(slot);
+                        helper.assertTrue(stack.isEmpty() || allowed.containsKey(stack.getItem()),
+                                "The native ruby recipe cannot roll " + stack);
+                        if (!stack.isEmpty()) landed.merge(stack.getItem(), stack.getCount(), Integer::sum);
                     }
                     for (var entry : allowed.entrySet()) {
                         int count = landed.getOrDefault(entry.getKey(), 0);
@@ -153,10 +137,6 @@ public class SteamSifterGemTest {
                     }
                 })
                 .thenSucceed();
-    }
-
-    private static MetaMachine machine(GameTestHelper helper, BlockPos pos) {
-        return MetaMachine.getMachine(helper.getLevel(), helper.absolutePos(pos));
     }
 
     private static ItemStack stackOf(Content content) {

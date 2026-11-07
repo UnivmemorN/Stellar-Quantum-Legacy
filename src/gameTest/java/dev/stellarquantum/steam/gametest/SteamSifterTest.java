@@ -100,7 +100,7 @@ public class SteamSifterTest {
         var machine = controller(helper);
         var logic = machine.getRecipeLogic();
         var steam = steamTank(helper);
-        var input = itemInventory(helper, INPUT);
+        var input = inputInventory(helper);
         var output = outputInventory(helper);
         var starts = new BatchStarts();
 
@@ -165,7 +165,7 @@ public class SteamSifterTest {
         var machine = controller(helper);
         var logic = machine.getRecipeLogic();
         var steam = steamTank(helper);
-        var input = itemInventory(helper, INPUT);
+        var input = inputInventory(helper);
         var output = outputInventory(helper);
         var gravel = Blocks.GRAVEL.asItem();
         var flint = ChemicalHelper.get(TagPrefix.gem, GTMaterials.Flint).getItem();
@@ -230,11 +230,11 @@ public class SteamSifterTest {
         return helper.getLevel().getGameTime();
     }
 
-    private static SteamParallelMultiblockMachine controller(GameTestHelper helper) {
+    static SteamParallelMultiblockMachine controller(GameTestHelper helper) {
         return (SteamParallelMultiblockMachine) MetaMachine.getMachine(helper.getLevel(), helper.absolutePos(CONTROLLER));
     }
 
-    private static NotifiableFluidTank steamTank(GameTestHelper helper) {
+    static NotifiableFluidTank steamTank(GameTestHelper helper) {
         return ((FluidHatchPartMachine) MetaMachine.getMachine(helper.getLevel(), helper.absolutePos(STEAM))).tank;
     }
 
@@ -242,7 +242,11 @@ public class SteamSifterTest {
         return ((ItemBusPartMachine) MetaMachine.getMachine(helper.getLevel(), helper.absolutePos(pos))).getInventory();
     }
 
-    private static CombinedInvWrapper outputInventory(GameTestHelper helper) {
+    static IItemHandlerModifiable inputInventory(GameTestHelper helper) {
+        return itemInventory(helper, INPUT);
+    }
+
+    static CombinedInvWrapper outputInventory(GameTestHelper helper) {
         var first = itemInventory(helper, OUTPUT);
         var second = itemInventory(helper, SECOND_OUTPUT);
         helper.assertTrue(first.getSlots() == OUTPUT_BUS_SLOTS && second.getSlots() == OUTPUT_BUS_SLOTS,
