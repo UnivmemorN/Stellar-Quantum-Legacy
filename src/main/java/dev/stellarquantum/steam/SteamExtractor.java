@@ -1,11 +1,15 @@
 package dev.stellarquantum.steam;
 
 import com.gregtechceu.gtceu.GTCEu;
+import com.gregtechceu.gtceu.api.capability.recipe.FluidRecipeCapability;
 import com.gregtechceu.gtceu.api.data.RotationState;
 import com.gregtechceu.gtceu.api.machine.MultiblockMachineDefinition;
 import com.gregtechceu.gtceu.api.machine.multiblock.PartAbility;
 import com.gregtechceu.gtceu.api.pattern.FactoryBlockPattern;
 import com.gregtechceu.gtceu.api.pattern.Predicates;
+import com.gregtechceu.gtceu.api.recipe.GTRecipe;
+import com.gregtechceu.gtceu.api.recipe.modifier.ModifierFunction;
+import com.gregtechceu.gtceu.api.recipe.modifier.RecipeModifier;
 import com.gregtechceu.gtceu.common.data.GTBlocks;
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
 import com.gregtechceu.gtceu.common.machine.multiblock.steam.SteamParallelMultiblockMachine;
@@ -16,12 +20,18 @@ import static com.gregtechceu.gtceu.api.pattern.Predicates.blocks;
 final class SteamExtractor {
     private static final int MAX_PARALLELS = 4;
 
+    private static final RecipeModifier STEAM_MODIFIER = SteamProcessing.recipeModifier(MAX_PARALLELS);
+
+    // VOID_FLUIDS bypasses output matching even though this structure cannot fit a fluid outlet.
+    private static final RecipeModifier ITEM_ONLY_MODIFIER = (machine, recipe) ->
+            hasFluidOutput(recipe) ? ModifierFunction.NULL : STEAM_MODIFIER.getModifier(machine, recipe);
+
     static final MultiblockMachineDefinition DEFINITION = GTSteamModern.REGISTRATE
             .multiblock("steam_extractor", holder -> new SteamParallelMultiblockMachine(holder, MAX_PARALLELS))
             .rotationState(RotationState.ALL)
             .appearanceBlock(GTBlocks.CASING_BRONZE_BRICKS)
             .recipeType(GTRecipeTypes.EXTRACTOR_RECIPES)
-            .recipeModifier(SteamProcessing.recipeModifier(MAX_PARALLELS), true)
+            .recipeModifier(ITEM_ONLY_MODIFIER, true)
             .pattern(definition -> FactoryBlockPattern.start()
                     .aisle("XXX", "XXX", "XXX")
                     .aisle("XXX", "FTF", "XXX")
@@ -34,11 +44,15 @@ final class SteamExtractor {
                             .or(abilities(PartAbility.STEAM_EXPORT_ITEMS).setMinGlobalLimited(1).setMaxGlobalLimited(2)))
                     .where('T', blocks(GTBlocks.CASING_BRONZE_PIPE.get()))
                     .where('F', blocks(GTBlocks.FIREBOX_BRONZE.get()))
-                    .where(' ', Predicates.any())
                     .build())
             .workableCasingModel(GTCEu.id("block/casings/solid/machine_casing_bronze_plated_bricks"),
                     GTCEu.id("block/machines/extractor"))
             .register();
+
+    private static boolean hasFluidOutput(GTRecipe recipe) {
+        return !recipe.getOutputContents(FluidRecipeCapability.CAP).isEmpty()
+                || !recipe.getTickOutputContents(FluidRecipeCapability.CAP).isEmpty();
+    }
 
     private SteamExtractor() {}
 }
