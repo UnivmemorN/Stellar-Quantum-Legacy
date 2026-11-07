@@ -67,10 +67,10 @@ public class SteamSifterTest {
     private static final int NATIVE_BATCH_TICKS = NATIVE_BASE_DURATION / MAX_PARALLELS * 3 / 2;
     private static final int NATIVE_BATCH_STEAM = 32 * 2 * NATIVE_BATCH_TICKS;
     // Two portions roll the base flint plus five chanced flint (90%, 80%, 60%, 1/3, 25%).
-    // OR chancing guarantees the first three chances over two portions and can add each of the
-    // last two at most once, so five flint must appear and up to seven are possible.
+    // Over two portions the OR pair expects 1.8, 1.6, 1.2, 2/3 and 0.5 flint: the first three chances
+    // each guarantee one and can add one more, the last two at most one each: five remainders, five to ten flint total.
     private static final int NATIVE_MIN_FLINT = NATIVE_PARALLELS + 3;
-    private static final int NATIVE_MAX_FLINT = NATIVE_MIN_FLINT + 2;
+    private static final int NATIVE_MAX_FLINT = NATIVE_MIN_FLINT + 5;
 
     @GameTest(template = TEMPLATE, timeoutTicks = 600)
     public static void formsFromBlueprintAndFailsWhenRequiredPartsBreak(GameTestHelper helper) {
