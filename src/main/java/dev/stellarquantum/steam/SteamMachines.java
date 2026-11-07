@@ -15,13 +15,14 @@ import static com.gregtechceu.gtceu.api.pattern.Predicates.abilities;
 import static com.gregtechceu.gtceu.api.pattern.Predicates.blocks;
 
 public final class SteamMachines {
+    private static final int CENTRIFUGE_PARALLELS = 4;
     public static final MultiblockMachineDefinition STEAM_CENTRIFUGE = GTSteamModern.REGISTRATE
             .multiblock("steam_centrifuge", holder ->
-                    new SteamParallelMultiblockMachine(holder, SteamCentrifugeLogic.MAX_PARALLELS))
+                    new SteamParallelMultiblockMachine(holder, CENTRIFUGE_PARALLELS))
             .rotationState(RotationState.ALL)
             .appearanceBlock(GTBlocks.CASING_BRONZE_BRICKS)
             .recipeType(GTRecipeTypes.CENTRIFUGE_RECIPES)
-            .recipeModifier(SteamCentrifugeLogic::recipeModifier, true)
+            .recipeModifier(SteamProcessing.recipeModifier(CENTRIFUGE_PARALLELS), true)
             .pattern(definition -> FactoryBlockPattern.start()
                     .aisle(" XXX ", " XXX ", "  X  ", "     ", " XXX ")
                     .aisle("XXXXX", "XFTFX", " X X ", "  X  ", "XXXXX")
@@ -43,6 +44,10 @@ public final class SteamMachines {
             .workableCasingModel(GTCEu.id("block/casings/solid/machine_casing_bronze_plated_bricks"),
                     GTCEu.id("block/machines/electric_furnace"))
             .register();
+
+    public static final MultiblockMachineDefinition STEAM_WIRE_MILL = SteamWireMill.DEFINITION;
+    public static final MultiblockMachineDefinition STEAM_COMPRESSOR = SteamCompressor.DEFINITION;
+    public static final MultiblockMachineDefinition STEAM_ORE_WASHER = SteamOreWasher.DEFINITION;
 
     private SteamMachines() {}
 

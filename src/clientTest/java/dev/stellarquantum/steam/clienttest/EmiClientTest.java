@@ -1,5 +1,8 @@
 package dev.stellarquantum.steam.clienttest;
 
+import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
+import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
+import com.gregtechceu.gtceu.common.data.GTMaterials;
 import dev.emi.emi.api.EmiApi;
 import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.recipe.VanillaEmiRecipeCategories;
@@ -8,10 +11,13 @@ import dev.emi.emi.runtime.EmiReloadManager;
 import dev.emi.emi.screen.RecipeScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.registries.ForgeRegistries;
+import org.lwjgl.glfw.GLFW;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -25,6 +31,7 @@ public final class EmiClientTest {
     private static final Path RESULT = Path.of("emi-test-result.txt");
     private static final long START = System.nanoTime();
     private static boolean finished;
+    private static boolean windowHidden;
     private static Object readyManager;
     private static int readyTicks;
 
@@ -33,6 +40,10 @@ public final class EmiClientTest {
         if (event.phase != TickEvent.Phase.END || finished) return;
         var minecraft = Minecraft.getInstance();
         try {
+            if (!windowHidden) {
+                GLFW.glfwHideWindow(minecraft.getWindow().getWindow());
+                windowHidden = true;
+            }
             if (System.nanoTime() - START > 180_000_000_000L) {
                 throw new AssertionError("Timed out waiting for a world and final EMI recipe manager");
             }
@@ -70,26 +81,44 @@ public final class EmiClientTest {
             }
             if (duplicate) throw new AssertionError(diagnostics.toString());
 
-            var crafting = manager.getRecipe(id("crafting/steam_centrifuge"));
-            var structure = manager.getRecipe(id("steam_centrifuge"));
-            if (crafting == null || crafting.getCategory() != VanillaEmiRecipeCategories.CRAFTING) {
-                throw new AssertionError("Missing crafting page " + id("crafting/steam_centrifuge"));
+            for (var machine : List.of("steam_centrifuge", "steam_wire_mill", "steam_compressor", "steam_ore_washer")) {
+                assertItemModel(minecraft, new ItemStack(ForgeRegistries.ITEMS.getValue(id(machine))));
+                var crafting = manager.getRecipe(id("crafting/" + machine));
+                var structure = manager.getRecipe(id(machine));
+                if (crafting == null || crafting.getCategory() != VanillaEmiRecipeCategories.CRAFTING) {
+                    throw new AssertionError("Missing crafting page for " + machine);
+                }
+                if (structure == null || !structure.getCategory().getId().toString().equals("gtceu:multiblock_info")) {
+                    throw new AssertionError("Missing multiblock page for " + machine);
+                }
+                openPage(minecraft, crafting);
+                openPage(minecraft, structure);
+                diagnostics.append(machine).append(" crafting and structure pages opened\n");
             }
-            if (structure == null || !structure.getCategory().getId().toString().equals("gtceu:multiblock_info")) {
-                throw new AssertionError("Missing multiblock page " + id("steam_centrifuge"));
+            var pump = manager.getRecipe(id("ulv_electric_pump"));
+            if (pump == null || pump.getCategory() != VanillaEmiRecipeCategories.CRAFTING) {
+                throw new AssertionError("Missing ULV pump crafting page");
             }
-            // Exercise actual page construction in addition to querying the recipe index.
-            EmiApi.displayRecipe(crafting);
-            if (!(minecraft.screen instanceof RecipeScreen)) {
-                throw new AssertionError("Crafting page did not open an EMI RecipeScreen");
-            }
-            EmiApi.displayRecipe(structure);
-            if (!(minecraft.screen instanceof RecipeScreen)) {
-                throw new AssertionError("Multiblock page did not open an EMI RecipeScreen");
-            }
-            complete(minecraft, diagnostics + "Both centrifuge pages opened\nPASS\n");
+            openPage(minecraft, pump);
+            assertItemModel(minecraft, new ItemStack(ForgeRegistries.ITEMS.getValue(id("ulv_electric_pump"))));
+            assertItemModel(minecraft, ChemicalHelper.get(TagPrefix.rotor, GTMaterials.WroughtIron));
+            complete(minecraft, diagnostics + "ULV pump crafting page opened\nPASS\n");
         } catch (Throwable failure) {
             complete(minecraft, "FAIL\n" + failure + "\n");
+        }
+    }
+
+    private static void assertItemModel(Minecraft minecraft, ItemStack item) {
+        var model = minecraft.getItemRenderer().getModel(item, minecraft.level, minecraft.player, 0);
+        if (item.isEmpty() || model == minecraft.getModelManager().getMissingModel()) {
+            throw new AssertionError("Missing inventory model for " + item);
+        }
+    }
+
+    private static void openPage(Minecraft minecraft, EmiRecipe recipe) {
+        EmiApi.displayRecipe(recipe);
+        if (!(minecraft.screen instanceof RecipeScreen screen) || screen.getFocusedCategory() != recipe.getCategory()) {
+            throw new AssertionError("Could not open EMI page " + recipe.getId());
         }
     }
 

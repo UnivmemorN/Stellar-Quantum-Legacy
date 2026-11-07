@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["SXR", "dPw", "RMC"],
+  "key": {
+    "S": {"tag": "forge:screws/wrought_iron"},
+    "X": {"tag": "forge:rotors/wrought_iron"},
+    "R": {"tag": "minecraft:wool"},
+    "d": {"tag": "forge:tools/screwdrivers"},
+    "P": {"item": "gtceu:copper_normal_fluid_pipe"},
+    "w": {"tag": "forge:tools/wrenches"},
+    "M": {"item": "stellar_quantum_steam:ulv_electric_motor"},
+    "C": {"item": "gtceu:bronze_tiny_fluid_pipe"}
+  },
+  "result": {"item": "stellar_quantum_steam:ulv_electric_pump"}
+}

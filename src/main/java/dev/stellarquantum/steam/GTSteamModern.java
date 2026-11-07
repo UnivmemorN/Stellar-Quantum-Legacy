@@ -29,9 +29,13 @@ public final class GTSteamModern {
     private void addCreativeItems(BuildCreativeModeTabContentsEvent event) {
         if (event.getTab() == GTCreativeModeTabs.MACHINE.get()) {
             event.accept(SteamMachines.STEAM_CENTRIFUGE.asStack());
+            event.accept(SteamMachines.STEAM_WIRE_MILL.asStack());
+            event.accept(SteamMachines.STEAM_COMPRESSOR.asStack());
+            event.accept(SteamMachines.STEAM_ORE_WASHER.asStack());
         }
         if (event.getTab() == GTCreativeModeTabs.ITEM.get()) {
             event.accept(SteamItems.ULV_ELECTRIC_MOTOR.asStack());
+            event.accept(SteamItems.ULV_ELECTRIC_PUMP.asStack());
         }
     }
 }

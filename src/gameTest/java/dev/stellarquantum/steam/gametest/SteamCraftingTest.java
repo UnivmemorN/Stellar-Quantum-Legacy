@@ -5,6 +5,8 @@ import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
 import com.gregtechceu.gtceu.common.data.GTBlocks;
 import com.gregtechceu.gtceu.common.data.GTItems;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
+import com.gregtechceu.gtceu.common.data.GTMachines;
+import net.minecraft.core.NonNullList;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -12,6 +14,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
@@ -42,8 +45,43 @@ public class SteamCraftingTest {
     public static void craftsControllerWithEitherUlvCircuit(GameTestHelper helper) {
         for (ItemStack circuit : new ItemStack[]{GTItems.VACUUM_TUBE.asStack(), GTItems.NAND_CHIP_ULV.asStack()}) {
             assertCraft(helper, controllerGrid(circuit), CONTROLLER_RECIPE, "steam_centrifuge");
+            ItemStack bronze = ChemicalHelper.get(TagPrefix.frameGt, GTMaterials.Bronze);
+            ItemStack steel = ChemicalHelper.get(TagPrefix.frameGt, GTMaterials.Steel);
+            assertController(helper, circuit, steel, item("ulv_electric_motor"), "steam_wire_mill");
+            assertController(helper, circuit, bronze, GTMachines.STEAM_COMPRESSOR.left().asStack(), "steam_compressor");
+            assertController(helper, circuit, bronze, item("ulv_electric_pump"), "steam_ore_washer");
         }
         helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void craftsUlvPumpAndReturnsBothTools(GameTestHelper helper) {
+        var grid = grid();
+        ItemStack wool = new ItemStack(Items.WHITE_WOOL);
+        ItemStack driver = new ItemStack(ForgeRegistries.ITEMS.getValue(ResourceLocation.parse("gtceu:steel_screwdriver")));
+        ItemStack wrench = new ItemStack(ForgeRegistries.ITEMS.getValue(ResourceLocation.parse("gtceu:steel_wrench")));
+        fill(grid, ChemicalHelper.get(TagPrefix.screw, GTMaterials.WroughtIron),
+                ChemicalHelper.get(TagPrefix.rotor, GTMaterials.WroughtIron), wool, driver,
+                ChemicalHelper.get(TagPrefix.pipeNormalFluid, GTMaterials.Copper), wrench,
+                wool, item("ulv_electric_motor"), ChemicalHelper.get(TagPrefix.pipeTinyFluid, GTMaterials.Bronze));
+        var remains = craft(helper, grid, "ulv_electric_pump", "ulv_electric_pump");
+        for (int slot = 0; slot < 9; slot++) {
+            if (slot == 3 || slot == 5) {
+                ItemStack tool = remains.get(slot);
+                helper.assertTrue(tool.is(grid.getItem(slot).getItem()) && tool.getCount() == 1,
+                        "Pump must return its crafting tool in slot " + slot);
+            } else {
+                helper.assertTrue(remains.get(slot).isEmpty(), "Pump must consume component in slot " + slot);
+            }
+        }
+        grid.setItem(7, GTItems.ELECTRIC_MOTOR_LV.asStack());
+        assertRejected(helper, grid, "ulv_electric_pump", "A pump needs the ULV motor");
+        helper.succeed();
+    }
+
+    private static void assertController(GameTestHelper helper, ItemStack circuit, ItemStack frame, ItemStack center,
+                                         String path) {
+        assertCraft(helper, controllerGrid(circuit, frame, center), "crafting/" + path, path);
     }
 
     @GameTest(template = "empty")
@@ -57,16 +95,25 @@ public class SteamCraftingTest {
     }
 
     private static TransientCraftingContainer controllerGrid(ItemStack circuit) {
+        return controllerGrid(circuit, ChemicalHelper.get(TagPrefix.frameGt, GTMaterials.Bronze), item("ulv_electric_motor"));
+    }
+
+    private static TransientCraftingContainer controllerGrid(ItemStack circuit, ItemStack frame, ItemStack center) {
         var grid = grid();
         // Independent bill of materials: CGC / FMF / CGC.
         ItemStack casing = GTBlocks.CASING_BRONZE_BRICKS.asStack();
-        ItemStack frame = ChemicalHelper.get(TagPrefix.frameGt, GTMaterials.Bronze);
-        fill(grid, casing, circuit, casing, frame, item("ulv_electric_motor"), frame, casing, circuit, casing);
+        fill(grid, casing, circuit, casing, frame, center, frame, casing, circuit, casing);
         return grid;
     }
 
     private static void assertCraft(GameTestHelper helper, TransientCraftingContainer grid, String recipePath,
                                     String outputPath) {
+        helper.assertTrue(craft(helper, grid, recipePath, outputPath).stream().allMatch(ItemStack::isEmpty),
+                "These ingredients must not return tools or containers");
+    }
+
+    private static NonNullList<ItemStack> craft(GameTestHelper helper, TransientCraftingContainer grid,
+                                                String recipePath, String outputPath) {
         var recipe = helper.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, helper.getLevel());
         helper.assertTrue(recipe.isPresent(), "The 3x3 grid must find " + recipePath + " through normal crafting lookup");
         var found = recipe.orElseThrow();
@@ -74,9 +121,8 @@ public class SteamCraftingTest {
         ItemStack result = found.assemble(grid, helper.getLevel().registryAccess());
         helper.assertTrue(result.is(item(outputPath).getItem()) && result.getCount() == 1,
                 "Expected exactly one " + outputPath + ", found " + result);
-        helper.assertTrue(found.getRemainingItems(grid).stream().allMatch(ItemStack::isEmpty),
-                "These ingredients must not return tools or containers");
         assertInputsIntact(helper, grid);
+        return found.getRemainingItems(grid);
     }
 
     private static void assertRejected(GameTestHelper helper, TransientCraftingContainer grid, String path,

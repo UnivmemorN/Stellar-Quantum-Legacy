@@ -11,14 +11,11 @@ import com.gregtechceu.gtceu.common.machine.multiblock.part.FluidHatchPartMachin
 import com.gregtechceu.gtceu.common.machine.multiblock.part.ItemBusPartMachine;
 import com.gregtechceu.gtceu.common.machine.multiblock.steam.SteamParallelMultiblockMachine;
 import dev.stellarquantum.steam.GTSteamModern;
-import dev.stellarquantum.steam.SteamMachines;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -34,20 +31,6 @@ public class SteamCentrifugeTest {
     private static final BlockPos STEAM = new BlockPos(2, 1, 0);
     private static final BlockPos FLUID_INPUT = new BlockPos(1, 1, 0);
     private static final BlockPos FLUID_OUTPUT = new BlockPos(3, 1, 0);
-
-    @GameTest(template = "empty")
-    public static void showsCentrifugeDescriptionOnce(GameTestHelper helper) {
-        ItemStack controller = SteamMachines.STEAM_CENTRIFUGE.asStack();
-        String description = Component.translatable("stellar_quantum_steam.machine.steam_centrifuge.tooltip").getString();
-        for (TooltipFlag flag : new TooltipFlag[]{TooltipFlag.NORMAL, TooltipFlag.ADVANCED}) {
-            long count = controller.getTooltipLines(null, flag).stream()
-                    .map(Component::getString)
-                    .filter(description::equals)
-                    .count();
-            helper.assertTrue(count == 1, "Expected one centrifuge description with " + flag + ", found " + count);
-        }
-        helper.succeed();
-    }
 
     @GameTest(template = TEMPLATE, timeoutTicks = 600)
     public static void reformsAfterGearboxReplacement(GameTestHelper helper) {

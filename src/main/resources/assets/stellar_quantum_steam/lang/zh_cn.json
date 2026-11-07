@@ -1,5 +1,12 @@
 {
   "block.stellar_quantum_steam.steam_centrifuge": "蒸汽离心机",
   "stellar_quantum_steam.machine.steam_centrifuge.tooltip": "支持 LV 及以下配方，最多 4 并行，需要 1 个蒸汽仓。",
-  "item.stellar_quantum_steam.ulv_electric_motor": "ULV 电动马达"
+  "item.stellar_quantum_steam.ulv_electric_motor": "ULV 电动马达",
+  "block.stellar_quantum_steam.steam_wire_mill": "蒸汽线材轧机",
+  "stellar_quantum_steam.machine.steam_wire_mill.tooltip": "支持 LV 及以下配方，最多 4 并行，需要 1 个蒸汽仓。",
+  "block.stellar_quantum_steam.steam_compressor": "大型蒸汽压缩机",
+  "stellar_quantum_steam.machine.steam_compressor.tooltip": "支持 LV 及以下配方，最多 8 并行，需要 1 个蒸汽仓。",
+  "block.stellar_quantum_steam.steam_ore_washer": "蒸汽洗矿厂",
+  "stellar_quantum_steam.machine.steam_ore_washer.tooltip": "支持 LV 及以下配方，最多 8 并行，需要 1 个蒸汽仓。",
+  "item.stellar_quantum_steam.ulv_electric_pump": "ULV 电动泵"
 }

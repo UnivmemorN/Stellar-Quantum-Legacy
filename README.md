@@ -2,6 +2,21 @@
 
 Stellar Quantum Legacy 的蒸汽科技附属模组。模组 ID 为 `stellar_quantum_steam`。
 
+## 蒸汽加工设备
+
+本模组提供四种消耗蒸汽的多方块。控制器使用 GTSteam 1.9 的工作台配方，加工时读取 GTM 的对应配方类型。以下蓝图 ID 也可用于 `/place template stellar_quantum_steam:<蓝图 ID> ~2 ~ ~2`。请预留足够的空地，使用 EMI 的多方块结构页查看搭建方式。
+
+| 机器 | 蓝图 ID | 最大并行 | 试机方式 |
+| --- | --- | ---: | --- |
+| 蒸汽离心机 | `steam_centrifuge` | 4 | 工艺输入仓加入丁烷，液化石油气从工艺输出仓产出。 |
+| 蒸汽线材轧机 | `steam_wire_mill` | 4 | 物品总线放入铅锭和设置为 1 的编程电路，每个铅锭产出两根单股铅导线，可用于 ULV 马达。 |
+| 大型蒸汽压缩机 | `steam_compressor` | 8 | 每 8 个马铃薯压成 1 个植物球。投入 72 个，可连续观察 8 份和 1 份两批。 |
+| 蒸汽洗矿厂 | `steam_ore_washer` | 8 | 物品总线放入粉碎的铁矿石和设置为 2 的编程电路，给工艺输入仓供水。每份消耗 100 mB 水。结构水池和蒸汽仓各有独立用途。 |
+
+这三种新增控制器的工作台配方都在四角使用蒸汽机械方块，上下使用 ULV 电路。线材轧机中心为 ULV 电动马达，两侧为钢框架，搭建结构时使用青铜框架。压缩机中心为 GTM 青铜蒸汽压缩机，洗矿厂中心为 ULV 电动泵，这两种控制器的两侧均为青铜框架。[1.9 控制器配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/MachineRecipes.java#L50-L140)
+
+ULV 电动泵在工作台用锻铁螺丝、锻铁转子、两块羊毛、普通铜流体管、微型青铜流体管和 ULV 电动马达制作，需要螺丝刀和扳手。模组通过 GTM 的材料注册事件启用锻铁转子。[1.9 电动泵配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/ULVAge.java#L116-L124)
+
 ## 蒸汽离心机
 
 蒸汽离心机沿用 GTSteam 1.9 的 5×5×5 结构，使用 GTM 离心配方。生存模式下可以用工作台合成控制器。创造模式下可以在 GTM 的机器栏找到它，也可以执行 `/give @s stellar_quantum_steam:steam_centrifuge`。[GTSteam 1.9 原图](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/common/metatileentities/multi/steam/MetaTileEntitySteamCentrifuge.java#L37-L64)
@@ -66,13 +81,13 @@ Stellar Quantum Legacy 的蒸汽科技附属模组。模组 ID 为 `stellar_quan
 
 ## 回归测试
 
-`build` 和 `check` 会自动启动无客户端 Forge GameTest。也可以单独执行 `.\gradlew.bat runGameTestServer`。测试使用随模组发布的结构蓝图，并检查合成、加工及普通和高级物品提示中的重复描述。若服务端加载失败、未输出本轮必需测试通过的汇总，Gradle 会判为失败。
+`build` 和 `check` 会自动启动无客户端 Forge GameTest。也可以单独执行 `.\gradlew.bat runGameTestServer`。测试服限制为每秒最多 20 tick，让 GTM 按真实时间调度的多方块扫描能在测试期间自然运行。测试使用随模组发布的结构蓝图，并检查合成、加工及普通和高级物品提示中的重复描述。若服务端加载失败、未输出本轮必需测试通过的汇总，Gradle 会判为失败。
 
 新增并行机器时，用同一条确定性配方分别投入 1 份、部分并行和满并行的原料，保持供能和输出空间充足。逐批测量从工作进度 0 到首次产出的服务端 tick，同时断言实际并行数、输入扣除和最终产量。这样可以发现把闲置并行数用于缩短工时的回归。
 
 GTM 7.5.3 用多方块控制器的注册 ID 创建 EMI 结构页。无客户端测试会将本模组启用结构预览的控制器与服务器已加载的配方比对。两者共用 ID 时，构建失败并列出冲突。例如离心机的结构页使用 `stellar_quantum_steam:steam_centrifuge`，工作台配方使用 `stellar_quantum_steam:crafting/steam_centrifuge`。
 
-修改 EMI 插件或升级依赖后，可在有图形环境的机器上执行 `.\gradlew.bat checkEmiClient`。它使用独立测试世界，等待真实 EMI 客户端完成索引，检查本模组命名空间中的重复页面 ID，并验证离心机的工作台和结构预览页。测试完成后自动退出。
+修改 EMI 插件或升级依赖后，可在有图形环境的机器上执行 `.\gradlew.bat checkEmiClient`。它使用独立测试世界，等待真实 EMI 客户端完成索引，检查本模组命名空间中的重复页面 ID，并逐个打开四台机器的工作台页和结构预览页，以及 ULV 电动泵的工作台页。测试客户端隐藏窗口，完成后自动退出。
 
 ### 专服重启与区块同步
 

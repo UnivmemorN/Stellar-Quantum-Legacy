@@ -8,6 +8,10 @@ public final class SteamItems {
             .item("ulv_electric_motor", Item::new)
             .lang("ULV Electric Motor")
             .register();
+    public static final ItemEntry<Item> ULV_ELECTRIC_PUMP = GTSteamModern.REGISTRATE
+            .item("ulv_electric_pump", Item::new)
+            .lang("ULV Electric Pump")
+            .register();
 
     private SteamItems() {}
 
