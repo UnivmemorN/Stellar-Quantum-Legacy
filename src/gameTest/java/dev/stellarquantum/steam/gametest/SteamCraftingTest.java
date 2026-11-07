@@ -268,7 +268,7 @@ public class SteamCraftingTest {
         return grid;
     }
 
-    private static void assertCraft(GameTestHelper helper, TransientCraftingContainer grid, String recipePath,
+    static void assertCraft(GameTestHelper helper, TransientCraftingContainer grid, String recipePath,
                                     String outputPath) {
         helper.assertTrue(craft(helper, grid, recipePath, outputPath).stream().allMatch(ItemStack::isEmpty),
                 "These ingredients must not return tools or containers");
@@ -301,7 +301,7 @@ public class SteamCraftingTest {
         }
     }
 
-    private static void fill(TransientCraftingContainer grid, ItemStack... ingredients) {
+    static void fill(TransientCraftingContainer grid, ItemStack... ingredients) {
         for (int slot = 0; slot < ingredients.length; slot++) {
             if (ingredients[slot].isEmpty()) {
                 throw new IllegalStateException("Missing test ingredient at slot " + slot);
@@ -322,7 +322,7 @@ public class SteamCraftingTest {
         return ResourceLocation.fromNamespaceAndPath("stellar_quantum_steam", path);
     }
 
-    private static TransientCraftingContainer grid() {
+    static TransientCraftingContainer grid() {
         return grid(3);
     }
 
