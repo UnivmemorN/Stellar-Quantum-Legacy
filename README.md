@@ -6,6 +6,8 @@ Stellar Quantum Legacy 的蒸汽科技附属模组。模组 ID 为 `stellar_quan
 
 本模组提供六种消耗蒸汽的多方块。控制器使用 GTSteam 1.9 的工作台配方，加工时读取 GTM 的对应配方类型。以下蓝图 ID 也可用于 `/place template stellar_quantum_steam:<蓝图 ID> ~2 ~ ~2`。请预留足够的空地，使用 EMI 的多方块结构页查看搭建方式。
 
+电路 1 普通水洗每份粉碎铁矿必出 1 份净化粉碎铁矿和 1 份石粉，另有 1/3 概率产出 1 份镍粉。电路 2 快速水洗只产出净化矿。蒸汽机器额定 LV（32 EU/t），不超频。GTM 的概率档等于配方档加实际超频档数，蒸汽仓容量、补汽量和并行数均不给单份概率加成。默认 OR 逻辑保留全部原配方产物，按批次发放概率乘以并行数的整数部分，余数由 GTM 的概率缓存处理。例如 8 并行加工 25% 产物时必出 2 份。[GTM 7.5.3 概率档](https://github.com/GregTechCEu/GregTech-Modern/blob/91a79b8a7a2b62ec6277423e6c0ded4af89a831e/src/main/java/com/gregtechceu/gtceu/api/recipe/RecipeRunner.java#L77-L117) · [默认 OR 算法](https://github.com/GregTechCEu/GregTech-Modern/blob/91a79b8a7a2b62ec6277423e6c0ded4af89a831e/src/main/java/com/gregtechceu/gtceu/api/recipe/chance/logic/ChanceLogic.java#L39-L68)
+
 | 机器 | 蓝图 ID | 最大并行 | 试机方式 |
 | --- | --- | ---: | --- |
 | 蒸汽离心机 | `steam_centrifuge` | 4 | 工艺输入仓加入丁烷，液化石油气从工艺输出仓产出。 |
