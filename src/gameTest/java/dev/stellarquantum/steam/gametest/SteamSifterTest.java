@@ -205,6 +205,68 @@ public class SteamSifterTest {
                 .thenSucceed();
     }
 
+    @GameTest(template = TEMPLATE, timeoutTicks = 400)
+    public static void siftsMixedGravelAndGlowstoneAsTwoBatches(GameTestHelper helper) {
+        var machine = controller(helper);
+        var logic = machine.getRecipeLogic();
+        var steam = steamTank(helper);
+        var input = inputInventory(helper);
+        var output = outputInventory(helper);
+        var gravel = Blocks.GRAVEL.asItem();
+        var flint = ChemicalHelper.get(TagPrefix.gem, GTMaterials.Flint).getItem();
+        ResourceLocation[] expectedSecond = new ResourceLocation[1];
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(machine.isFormed(), "Waiting for steam sifter formation"))
+                .thenExecute(() -> {
+                    helper.assertTrue(steam.fill(GTMaterials.Steam.getFluid(STEAM_FIXTURE), FluidAction.EXECUTE) ==
+                            STEAM_FIXTURE, "The steam hatch must accept the fixture");
+                    helper.assertTrue(input.insertItem(0, new ItemStack(gravel, 1), false).isEmpty(),
+                            "The steam input bus must accept one gravel");
+                    helper.assertTrue(input.insertItem(1, new ItemStack(Items.GLOWSTONE_DUST, 1), false).isEmpty(),
+                            "The steam input bus must accept one glowstone in a second slot");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(logic.isWorking(), "Waiting for the mixed bus to start a recipe"))
+                .thenExecute(() -> {
+                    var recipe = logic.getLastRecipe();
+                    helper.assertTrue(recipe != null &&
+                                    (recipe.id.equals(TEST_RECIPE) || recipe.id.equals(NATIVE_RECIPE)),
+                            "The mixed bus must start one of the two requested recipes, observed " +
+                                    (recipe == null ? "no recipe" : recipe.id));
+                    boolean glowstoneFirst = recipe.id.equals(TEST_RECIPE);
+                    helper.assertTrue(recipe.parallels == 1,
+                            "One portion must run as one parallel, observed " + recipe.parallels);
+                    expectedSecond[0] = glowstoneFirst ? NATIVE_RECIPE : TEST_RECIPE;
+                    helper.assertTrue(count(input, glowstoneFirst ? Items.GLOWSTONE_DUST : gravel) == 0 &&
+                                    count(input, glowstoneFirst ? gravel : Items.GLOWSTONE_DUST) == 1,
+                            "The first batch must consume only its own input and leave the other portion");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(logic.isWorking() && logic.getLastRecipe() != null &&
+                                logic.getLastRecipe().id.equals(expectedSecond[0]),
+                        "Waiting for the other mixed recipe to start a separate batch"))
+                .thenExecute(() -> {
+                    helper.assertTrue(logic.getLastRecipe().parallels == 1,
+                            "The other portion must also run as one parallel, observed " +
+                                    logic.getLastRecipe().parallels);
+                    helper.assertTrue(count(input, gravel) == 0 && count(input, Items.GLOWSTONE_DUST) == 0,
+                            "The second batch must consume the input the first batch left behind");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(!logic.isWorking(), "Waiting for both mixed batches to finish"))
+                .thenExecute(() -> {
+                    helper.assertTrue(count(output, Items.REDSTONE) == TEST_OUTPUT_PER_PORTION,
+                            "One glowstone portion must yield exactly " + TEST_OUTPUT_PER_PORTION + " redstone");
+                    int flintCount = count(output, flint);
+                    helper.assertTrue(flintCount >= 1 && flintCount <= 6,
+                            "One gravel portion must yield 1 to 6 flint, observed " + flintCount);
+                    for (int slot = 0; slot < output.getSlots(); slot++) {
+                        var stack = output.getStackInSlot(slot);
+                        helper.assertTrue(stack.isEmpty() || stack.is(Items.REDSTONE) || stack.is(flint),
+                                "Unexpected sifter output " + stack + " in combined output slot " + slot);
+                    }
+                })
+                .thenSucceed();
+    }
+
     private static GTRecipe requireSifterRecipe(GameTestHelper helper, ResourceLocation id, int duration, long eut) {
         var recipe = helper.getLevel().getRecipeManager().byKey(id).orElse(null);
         helper.assertTrue(recipe instanceof GTRecipe && ((GTRecipe) recipe).getType() == GTRecipeTypes.SIFTER_RECIPES,
