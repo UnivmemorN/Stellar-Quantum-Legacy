@@ -100,13 +100,22 @@ public final class EmiClientTest {
             checkPages(minecraft, diagnostics, "minecraft:crafting",
                     "ulv_electric_motor", "ulv_electric_pump", "ulv_conveyor_module",
                     "crafting/unburned_ceramic_tiles", "crafting/galvanized_porcelain_tiles_a",
-                    "crafting/galvanized_porcelain_tiles_b");
+                    "crafting/galvanized_porcelain_tiles_b", "crafting/primitive_import_hatch",
+                    "crafting/primitive_export_hatch");
+            checkPages(minecraft, diagnostics, "stellar_quantum_steam:brick_kiln", "brick_kiln/bricks_from_charcoal");
+            checkPages(minecraft, diagnostics, "stellar_quantum_steam:alloy_kiln",
+                    "/alloy_kiln/stellar_quantum_steam/alloy_smelter/burned_ceramic_tiles");
+            checkPages(minecraft, diagnostics, "gtceu:coke_oven", "coke_oven/cactus_charcoal", "coke_oven/sugar_coal",
+                    "coke_oven/calcite_to_quicklime", "coke_oven/lignite_to_coke");
+            checkPages(minecraft, diagnostics, "gtceu:primitive_blast_furnace",
+                    "primitive_blast_furnace/steel_ingot_from_sugar_coal");
             checkPages(minecraft, diagnostics, "gtceu:mixer", "mixer/bone_ceramic_clay");
             checkPages(minecraft, diagnostics, "gtceu:alloy_smelter",
                     "alloy_smelter/burned_ceramic_tiles", "alloy_smelter/galvanized_ceramic_tile");
             for (String item : List.of("ulv_electric_pump", "ulv_conveyor_module", "bone_ceramic_clay_dust",
                     "unburned_ceramic_tiles", "burned_ceramic_tiles", "galvanized_ceramic_tile",
-                    "galvanized_porcelain_tiles")) {
+                    "galvanized_porcelain_tiles", "primitive_import_hatch", "primitive_export_hatch",
+                    "cactus_charcoal", "cactus_coal", "sugar_charcoal", "sugar_coal")) {
                 assertItemModel(minecraft, new ItemStack(ForgeRegistries.ITEMS.getValue(id(item))));
             }
             assertItemModel(minecraft, ChemicalHelper.get(TagPrefix.rotor, GTMaterials.WroughtIron));

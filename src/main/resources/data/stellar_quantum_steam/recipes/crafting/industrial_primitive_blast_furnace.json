@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "CFC",
+    "BBB"
+  ],
+  "key": {
+    "P": {
+      "tag": "forge:plates/steel"
+    },
+    "C": {
+      "tag": "gtceu:circuits/lv"
+    },
+    "F": {
+      "tag": "forge:frames/steel"
+    },
+    "B": {
+      "item": "gtceu:primitive_blast_furnace"
+    }
+  },
+  "result": {
+    "item": "stellar_quantum_steam:industrial_primitive_blast_furnace"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "gtceu:machine",
+  "machine": "stellar_quantum_steam:primitive_export_hatch",
+  "variants": {
+    "is_formed=false": {
+      "model": "stellar_quantum_steam:block/primitive_hatch"
+    },
+    "is_formed=true": {
+      "model": "stellar_quantum_steam:block/primitive_hatch"
+    }
+  }
+}

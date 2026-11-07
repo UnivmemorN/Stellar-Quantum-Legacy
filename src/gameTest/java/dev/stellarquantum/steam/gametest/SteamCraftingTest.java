@@ -70,6 +70,57 @@ public class SteamCraftingTest {
     }
 
     @GameTest(template = "empty")
+    public static void craftsPorcelainKilnsAndReturnsToolsAndBuckets(GameTestHelper helper) {
+        ItemStack tile = item("galvanized_porcelain_tiles");
+        ItemStack wrench = gtItem("steel_wrench");
+        for (String machine : new String[]{"alloy_kiln", "brick_kiln", "primitive_furnace"}) {
+            ItemStack edge = switch (machine) {
+                case "alloy_kiln" -> new ItemStack(Items.LAVA_BUCKET);
+                case "brick_kiln" -> ChemicalHelper.get(TagPrefix.frameGt, GTMaterials.Steel);
+                default -> new ItemStack(Items.FURNACE);
+            };
+            var grid = grid();
+            fill(grid, tile, edge, tile, edge, wrench, edge, tile, edge, tile);
+            var remains = craft(helper, grid, "crafting/" + machine, machine);
+            for (int slot = 0; slot < remains.size(); slot++) {
+                var left = remains.get(slot);
+                if (slot == 4) helper.assertTrue(left.is(wrench.getItem()), machine + " must return the wrench");
+                else if (machine.equals("alloy_kiln") && slot % 2 == 1) {
+                    helper.assertTrue(left.is(Items.BUCKET) && left.getCount() == 1, "Missing bucket at " + slot);
+                } else helper.assertTrue(left.isEmpty(), machine + " must consume ingredient at " + slot);
+            }
+        }
+        for (String hatch : new String[]{"primitive_import_hatch", "primitive_export_hatch"}) {
+            var grid = grid(2);
+            var hammer = gtItem("steel_hammer");
+            boolean input = hatch.equals("primitive_import_hatch");
+            fill(grid, input ? wrench : hammer, input ? hammer : wrench, new ItemStack(Items.CHEST), tile);
+            var remains = craft(helper, grid, "crafting/" + hatch, hatch);
+            helper.assertTrue(remains.get(0).is(grid.getItem(0).getItem()) && remains.get(1).is(grid.getItem(1).getItem())
+                    && remains.get(2).isEmpty() && remains.get(3).isEmpty(), "Hatch must return both tools");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void craftsBothIndustrialFurnaceControllers(GameTestHelper helper) {
+        var plate = ChemicalHelper.get(TagPrefix.plate, GTMaterials.Steel);
+        var frame = ChemicalHelper.get(TagPrefix.frameGt, GTMaterials.Steel);
+        var circuit = GTItems.ELECTRONIC_CIRCUIT_LV.asStack();
+        for (String furnace : new String[]{"coke_oven", "primitive_blast_furnace"}) {
+            var grid = grid();
+            var core = gtItem(furnace);
+            fill(grid, plate, plate, plate, circuit, frame, circuit, core, core, core);
+            assertCraft(helper, grid, "crafting/industrial_" + furnace, "industrial_" + furnace);
+        }
+        helper.succeed();
+    }
+
+    private static ItemStack gtItem(String gtItem) {
+        return new ItemStack(ForgeRegistries.ITEMS.getValue(ResourceLocation.fromNamespaceAndPath("gtceu", gtItem)));
+    }
+
+    @GameTest(template = "empty")
     public static void craftsUlvPumpAndReturnsBothTools(GameTestHelper helper) {
         var grid = grid();
         ItemStack wool = new ItemStack(Items.WHITE_WOOL);
@@ -148,7 +199,7 @@ public class SteamCraftingTest {
     }
 
     private static void assertInputsIntact(GameTestHelper helper, TransientCraftingContainer grid) {
-        for (int slot = 0; slot < 9; slot++) {
+        for (int slot = 0; slot < grid.getContainerSize(); slot++) {
             helper.assertTrue(!grid.getItem(slot).isEmpty() && grid.getItem(slot).getCount() == 1,
                     "Crafting lookup/preview must leave ingredient " + slot + " intact");
         }
@@ -176,6 +227,10 @@ public class SteamCraftingTest {
     }
 
     private static TransientCraftingContainer grid() {
+        return grid(3);
+    }
+
+    private static TransientCraftingContainer grid(int width) {
         return new TransientCraftingContainer(new AbstractContainerMenu(null, -1) {
             @Override
             public ItemStack quickMoveStack(Player player, int slot) {
@@ -186,6 +241,6 @@ public class SteamCraftingTest {
             public boolean stillValid(Player player) {
                 return true;
             }
-        }, 3, 3);
+        }, width, width);
     }
 }

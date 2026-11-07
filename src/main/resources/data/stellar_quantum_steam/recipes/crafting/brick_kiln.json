@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PIP",
+    "IwI",
+    "PIP"
+  ],
+  "key": {
+    "P": {
+      "item": "stellar_quantum_steam:galvanized_porcelain_tiles"
+    },
+    "I": {
+      "tag": "forge:frames/steel"
+    },
+    "w": {
+      "tag": "gtceu:tools/crafting_wrenches"
+    }
+  },
+  "result": {
+    "item": "stellar_quantum_steam:brick_kiln"
+  }
+}

@@ -1,0 +1,181 @@
+package dev.stellarquantum.steam;
+
+import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity;
+import com.gregtechceu.gtceu.api.machine.feature.IEnvironmentalHazardEmitter;
+import com.gregtechceu.gtceu.api.machine.feature.multiblock.IDisplayUIMachine;
+import com.gregtechceu.gtceu.api.machine.multiblock.MultiblockDisplayText;
+import com.gregtechceu.gtceu.api.machine.multiblock.WorkableMultiblockMachine;
+import com.gregtechceu.gtceu.api.pattern.util.RelativeDirection;
+import com.gregtechceu.gtceu.api.recipe.modifier.ModifierFunction;
+import com.gregtechceu.gtceu.common.data.GTBlocks;
+import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
+import com.lowdragmc.lowdraglib.syncdata.annotation.DescSynced;
+import com.lowdragmc.lowdraglib.syncdata.annotation.Persisted;
+import com.lowdragmc.lowdraglib.syncdata.field.ManagedFieldHolder;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+
+import java.util.List;
+
+public final class IndustrialPrimitiveMachine extends WorkableMultiblockMachine
+        implements IDisplayUIMachine, IEnvironmentalHazardEmitter {
+    private static final ManagedFieldHolder FIELDS = new ManagedFieldHolder(
+            IndustrialPrimitiveMachine.class, WorkableMultiblockMachine.MANAGED_FIELD_HOLDER);
+    private static final int MIN_TEMP = 300;
+    private static final int MAX_TEMP = 1500;
+
+    // Each optional blast-furnace wing has three four-wide slices, read from bottom to top.
+    // The two outside slices match, while the centre contains the pipe connection.
+    private static final String[][] LEFT_WING = {
+            {"FFFP", "PPP ", " P  ", " P  ", " P  ", " P  "},
+            {"FFFP", "P PB", "P P ", "P P ", "P P ", "P P "}
+    };
+    private static final String[][] RIGHT_WING = {
+            {"FBBB", " PPP", "  P ", "  P ", "  P ", "  P "},
+            {"FBBB", "BB P", " P P", " P P", " P P", " P P"}
+    };
+
+    @Persisted @DescSynced
+    private int temperature = MIN_TEMP;
+    @DescSynced
+    private int auxiliaryCount;
+
+    public IndustrialPrimitiveMachine(IMachineBlockEntity holder) {
+        super(holder);
+    }
+
+    @Override
+    public ManagedFieldHolder getFieldHolder() {
+        return FIELDS;
+    }
+
+    public int getTemperature() {
+        return temperature;
+    }
+
+    public int getAuxiliaryCount() {
+        return auxiliaryCount;
+    }
+
+    private boolean isCokeOven() {
+        return getRecipeType() == GTRecipeTypes.COKE_OVEN_RECIPES;
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        subscribeServerTick(this::updateHeat);
+    }
+
+    @Override
+    public void onStructureFormed() {
+        super.onStructureFormed();
+        if (isCokeOven()) {
+            // Read this controller's actual chimney openings; the pattern object is shared by all ovens.
+            auxiliaryCount = 0;
+            for (int depth = 4; depth < 12; depth++) {
+                var vent = getLevel().getBlockState(relativePosition(0, 2, depth));
+                if (!vent.isAir() && !vent.is(Blocks.SNOW) && !vent.is(Blocks.SNOW_BLOCK)) break;
+                auxiliaryCount++;
+            }
+        } else {
+            refreshBlastWings();
+        }
+    }
+
+    @Override
+    public void onStructureInvalid() {
+        super.onStructureInvalid();
+        auxiliaryCount = 0;
+    }
+
+    private void updateHeat() {
+        boolean working = isFormed() && recipeLogic.isWorking();
+        boolean second = getOffsetTimer() % 20 == 0;
+        if (!isCokeOven() && isFormed() && second) refreshBlastWings();
+        if (working && second) temperature = Math.min(MAX_TEMP, temperature + 1 + auxiliaryCount);
+
+        // In 1.9 the blast furnace loses heat even while working. The coke oven only cools while idle.
+        if (temperature > MIN_TEMP) {
+            if (isCokeOven()) {
+                if (!working) temperature -= (temperature - MIN_TEMP) / 300 + 1;
+            } else {
+                temperature--;
+                if (temperature > 600) temperature -= 2;
+                if (temperature > 900) temperature -= 3;
+            }
+            temperature = Math.max(MIN_TEMP, temperature);
+        }
+    }
+
+    ModifierFunction temperatureModifier() {
+        int steps = (temperature - MIN_TEMP) / 200;
+        if (steps == 0) return ModifierFunction.IDENTITY;
+        return original -> {
+            var result = original.copy();
+            result.duration = Math.max(1, (int) (original.duration * Math.pow(0.8, steps)));
+            return result;
+        };
+    }
+
+    private void refreshBlastWings() {
+        auxiliaryCount = (hasWing(true) ? 1 : 0) + (hasWing(false) ? 1 : 0);
+    }
+
+    static Block wingBlock(boolean left, int x, int y, int depth) {
+        String[][] shape = left ? LEFT_WING : RIGHT_WING;
+        return switch (shape[depth == 3 ? 1 : 0][y].charAt(x)) {
+            case 'F' -> GTBlocks.FIREBOX_STEEL.get();
+            case 'P' -> SteamCeramics.GALVANIZED_PORCELAIN_TILES.get();
+            case 'B' -> GTBlocks.CASING_STEEL_PIPE.get();
+            default -> null;
+        };
+    }
+
+    private boolean hasWing(boolean left) {
+        int sideOffset = left ? -6 : 3;
+        for (int depth = 2; depth <= 4; depth++) {
+            for (int y = 0; y < 6; y++) {
+                for (int x = 0; x < 4; x++) {
+                    Block expected = wingBlock(left, x, y, depth);
+                    if (expected == null) continue;
+                    var pos = relativePosition(sideOffset + x, y - 1, depth);
+                    if (!getLevel().hasChunkAt(pos) || !getLevel().getBlockState(pos).is(expected)) return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private BlockPos relativePosition(int x, int y, int depth) {
+        Direction front = getFrontFacing();
+        Direction up = getUpwardsFacing();
+        return getPos().relative(RelativeDirection.RIGHT.getRelative(front, up, isFlipped()), x)
+                .relative(RelativeDirection.UP.getRelative(front, up, isFlipped()), y)
+                .relative(front.getOpposite(), depth);
+    }
+
+    @Override
+    public void addDisplayText(List<Component> lines) {
+        MultiblockDisplayText.builder(lines, isFormed())
+                .setWorkingStatus(recipeLogic.isWorkingEnabled(), recipeLogic.isActive())
+                .addWorkingStatusLine().addProgressLine(recipeLogic);
+        if (isFormed()) lines.add(Component.translatable("stellar_quantum_steam.machine.industrial_heat",
+                temperature, auxiliaryCount));
+        IDisplayUIMachine.super.addDisplayText(lines);
+    }
+
+    @Override
+    public float getHazardStrengthPerOperation() {
+        return 0.0075f;
+    }
+
+    @Override
+    public void afterWorking() {
+        super.afterWorking();
+        spreadEnvironmentalHazard();
+    }
+}

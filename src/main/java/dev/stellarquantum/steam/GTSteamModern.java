@@ -4,8 +4,11 @@ import com.gregtechceu.gtceu.api.GTCEuAPI;
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
 import com.gregtechceu.gtceu.api.machine.MachineDefinition;
+import com.gregtechceu.gtceu.api.recipe.GTRecipeType;
 import com.gregtechceu.gtceu.api.registry.registrate.GTRegistrate;
 import com.gregtechceu.gtceu.common.data.GTCreativeModeTabs;
+import com.gregtechceu.gtceu.common.data.GTMaterialBlocks;
+import com.gregtechceu.gtceu.common.data.GTMaterialItems;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -19,19 +22,28 @@ public final class GTSteamModern {
     public GTSteamModern(FMLJavaModLoadingContext context) {
         var bus = context.getModEventBus();
         SteamItems.init();
+        PrimitiveFuels.init();
         SteamCeramics.init();
+        bus.addGenericListener(GTRecipeType.class, this::registerRecipeTypes);
         bus.addGenericListener(MachineDefinition.class, this::registerMachines);
         bus.addListener(this::addCreativeItems);
         REGISTRATE.registerEventListeners(bus);
     }
 
     private void registerMachines(GTCEuAPI.RegisterEvent<ResourceLocation, MachineDefinition> event) {
+        PrimitiveHatches.init();
         SteamMachines.init();
+    }
+
+    private void registerRecipeTypes(GTCEuAPI.RegisterEvent<ResourceLocation, GTRecipeType> event) {
+        KilnRecipes.init();
     }
 
     private void addCreativeItems(BuildCreativeModeTabContentsEvent event) {
         if (event.getTab() == GTCreativeModeTabs.MACHINE.get()) {
             SteamMachines.CONTROLLERS.forEach(machine -> event.accept(machine.asStack()));
+            event.accept(PrimitiveHatches.IMPORT_HATCH.asStack());
+            event.accept(PrimitiveHatches.EXPORT_HATCH.asStack());
         }
         if (event.getTab() == GTCreativeModeTabs.ITEM.get()) {
             event.accept(SteamItems.ULV_ELECTRIC_MOTOR.asStack());
@@ -41,11 +53,21 @@ public final class GTSteamModern {
             event.accept(SteamCeramics.BURNED_CERAMIC_TILES.asStack());
             event.accept(SteamCeramics.GALVANIZED_CERAMIC_TILE.asStack());
             event.accept(SteamCeramics.GALVANIZED_PORCELAIN_TILES.asStack());
+            event.accept(PrimitiveFuels.CACTUS_CHARCOAL.asStack());
+            event.accept(PrimitiveFuels.CACTUS_COAL.asStack());
+            event.accept(PrimitiveFuels.SUGAR_CHARCOAL.asStack());
+            event.accept(PrimitiveFuels.SUGAR_COAL.asStack());
         }
         if (event.getTab() == GTCreativeModeTabs.MATERIAL_ITEM.get()) {
+            GTMaterialItems.MATERIAL_ITEMS.column(PrimitiveLignite.LIGNITE).values()
+                    .forEach(item -> event.accept(item.asStack()));
             event.accept(ChemicalHelper.get(TagPrefix.dust, SteamCeramics.BONE_CERAMIC_CLAY));
             event.accept(ChemicalHelper.get(TagPrefix.dustSmall, SteamCeramics.BONE_CERAMIC_CLAY));
             event.accept(ChemicalHelper.get(TagPrefix.dustTiny, SteamCeramics.BONE_CERAMIC_CLAY));
+        }
+        if (event.getTab() == GTCreativeModeTabs.MATERIAL_BLOCK.get()) {
+            GTMaterialBlocks.MATERIAL_BLOCKS.column(PrimitiveLignite.LIGNITE).values()
+                    .forEach(block -> event.accept(block.asStack()));
         }
     }
 }

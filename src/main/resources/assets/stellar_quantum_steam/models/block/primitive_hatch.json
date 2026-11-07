@@ -1,0 +1,6 @@
+{
+  "parent": "gtceu:block/machine/part/coke_oven_hatch",
+  "textures": {
+    "all": "stellar_quantum_steam:block/galvanized_porcelain_tiles"
+  }
+}

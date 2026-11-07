@@ -37,6 +37,24 @@ ULV 传送带的工作台配方上下两排各放 3 块任意颜色的羊毛，�
 
 搅拌机每批最多处理 4 份。投入 10 石粉、10 粘土粉和 5 骨粉可依次观察满批和尾批。两批分别产出 20 粉和 5 粉，各用 37 个工作 tick。若投入 5 石粉、8 粘土粉和 4 骨粉，石粉仅够 2 并行，这一批产出 10 粉，仓内剩下 1 石粉、4 粘土粉和 2 骨粉。
 
+## 使用镀锌瓷瓦砖的原始机器
+
+GTSteam 1.9 中有五种多方块用镀锌瓷瓦砖砌炉体，全部属于原始设备。三种小窑可以直接通过控制器投料和取料，也支持最多两个原始输入仓和两个原始输出仓。两种工业炉使用普通物品总线，工业焦炉还需要流体输出仓来收集副产物。[1.9 原始机器结构](https://github.com/GTQT/GregTech-SteamTech/tree/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/common/metatileentities/multi/primitive)
+
+| 机器及蓝图 ID | 生存试机 |
+| --- | --- |
+| 合金窑 `alloy_kiln` | 未烧制的陶瓷瓦、小撮石英砂粉和 1 mB 岩浆，5 tick 烧成一片瓷瓦。运行时从 GTM 合金炉配方中选择最高 128 EU/t 的物品配方，工时取原配方的 1/20，最低 1 tick。 |
+| 砖窑 `brick_kiln` | 每批用 16 个粘土球、压缩焦炉粘土或压缩耐火粘土，产出对应的 16 块砖。木炭烧 100 tick，煤烧 150 tick。 |
+| 原始熔炉 `primitive_furnace` | 在燃料槽放入木棍、煤等固体燃料。1 根木棍提供 400 个工作 tick，圆石烧成石头每件用 64 tick。 |
+| 工业级焦炉 `industrial_coke_oven` | 冷炉用 1 煤在 900 tick 后产出 1 焦炭和 500 mB 杂酚油。炉身可搭 1–8 段，每高出初始 300 K 满 200 K，下一批工时乘 0.8。 |
+| 工业级土高炉 `industrial_primitive_blast_furnace` | 向物品输入总线放入 1 锻铁锭和 2 煤，冷炉加工 800 tick，得到 1 钢锭和 2 小撮黑灰。左右可各搭一座附属炉。保留 1.9 每 tick 散热的行为，正常冷启动时炉温难以积累到第一档加速温度。 |
+
+三个小窑的控制器配方均在四角放镀锌瓷瓦砖，中央放扳手。合金窑四边各放一桶岩浆，合成后返还四只空桶。砖窑四边放钢框架，原始熔炉四边放熔炉。原始仓由箱子、瓷瓦砖、锤和扳手合成，两种工具的左右位置决定输入或输出。仓口朝向外部容器，每 5 tick 搬运一次。[1.9 控制器和原始仓配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/MachineRecipes.java#L301-L334)
+
+工业炉控制器在上排放三块钢板，中排放 LV 电路、钢框架、LV 电路，下排放三台基础控制器。工业土高炉消耗三个 GTM 土高炉。1.9 源码仅登记了工业焦炉，工作台入口沿用旧版高级焦炉的配方，消耗三个 GTM 焦炉。[旧版高级焦炉配方](https://github.com/GTQT/GregTech-SteamTech/blob/1954e5a9107e807e523ff4808db43e0228976abe/src/main/java/keqing/gtsteam/loader/recipes/MiscRecipes.java#L124-L131)
+
+工业焦炉可做仙人掌和甘蔗的两段焦化，各段分别用 500 和 600 tick，每段产 30 mB 杂酚油。也可焦化褐煤或褐煤块，或把 5 方解石粉煅烧成 2 生石灰粉和 1000 mB 二氧化碳。四种植物炭和褐煤可在土高炉中配锻铁炼钢。褐煤矿脉可在主世界 Y=0–60 的新生成区块中找到。[植物焦化配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/chain/CokeOvenChain.java) · [褐煤配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/chain/LigniteChain.java) · [原包褐煤矿脉](https://github.com/GTQT/GT-QuantumTransition/blob/26104556aab3567395202bd3af9c687251c820fc/overrides/config/gregtech/worldgen/vein/overword/lignite_vein.json)
+
 ## 蒸汽离心机
 
 蒸汽离心机沿用 GTSteam 1.9 的 5×5×5 结构，使用 GTM 离心配方。生存模式下可以用工作台合成控制器。创造模式下可以在 GTM 的机器栏找到它，也可以执行 `/give @s stellar_quantum_steam:steam_centrifuge`。[GTSteam 1.9 原图](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/common/metatileentities/multi/steam/MetaTileEntitySteamCentrifuge.java#L37-L64)
@@ -107,7 +125,7 @@ ULV 传送带的工作台配方上下两排各放 3 块任意颜色的羊毛，�
 
 GTM 7.5.3 用多方块控制器的注册 ID 创建 EMI 结构页。无客户端测试会将本模组启用结构预览的控制器与服务器已加载的配方比对。两者共用 ID 时，构建失败并列出冲突。例如离心机的结构页使用 `stellar_quantum_steam:steam_centrifuge`，工作台配方使用 `stellar_quantum_steam:crafting/steam_centrifuge`。
 
-修改 EMI 插件或升级依赖后，可在有图形环境的机器上执行 `.\gradlew.bat checkEmiClient`。它使用独立测试世界，等待真实 EMI 客户端完成索引，检查本模组命名空间中的重复页面 ID，逐个打开五台机器的工作台页和结构预览页、三个 ULV 部件的合成页及陶瓷链的六张配方页。测试客户端隐藏窗口，完成后自动退出。
+修改 EMI 插件或升级依赖后，可在有图形环境的机器上执行 `.\gradlew.bat checkEmiClient`。它使用独立测试世界，等待真实 EMI 客户端完成索引，检查本模组命名空间中的重复页面 ID，逐个打开十台控制器的工作台页和结构预览页，并抽查 ULV 部件、两种原始仓、陶瓷链、窑炉、焦化与炼钢的配方页。测试客户端隐藏窗口，完成后自动退出。
 
 ### 专服重启与区块同步
 

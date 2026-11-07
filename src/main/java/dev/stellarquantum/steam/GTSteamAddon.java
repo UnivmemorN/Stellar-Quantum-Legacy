@@ -30,5 +30,12 @@ public final class GTSteamAddon implements IGTAddon {
     @Override
     public void addRecipes(Consumer<FinishedRecipe> provider) {
         SteamCeramics.addRecipes(provider);
+        KilnRecipes.addRecipes(provider);
+        PrimitiveFuels.addRecipes(provider);
+    }
+
+    @Override
+    public void registerOreVeins() {
+        PrimitiveLignite.registerOreVeins();
     }
 }

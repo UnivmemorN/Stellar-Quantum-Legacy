@@ -52,7 +52,9 @@ public final class SteamMachines {
     public static final MultiblockMachineDefinition STEAM_ORE_WASHER = SteamOreWasher.DEFINITION;
     public static final MultiblockMachineDefinition STEAM_MIXER = SteamMixer.DEFINITION;
     public static final List<MultiblockMachineDefinition> CONTROLLERS = List.of(
-            STEAM_CENTRIFUGE, STEAM_WIRE_MILL, STEAM_COMPRESSOR, STEAM_ORE_WASHER, STEAM_MIXER);
+            STEAM_CENTRIFUGE, STEAM_WIRE_MILL, STEAM_COMPRESSOR, STEAM_ORE_WASHER, STEAM_MIXER,
+            PrimitiveKilns.ALLOY_KILN, PrimitiveKilns.BRICK_KILN, PrimitiveKilns.PRIMITIVE_FURNACE,
+            IndustrialPrimitiveMachines.COKE_OVEN, IndustrialPrimitiveMachines.BLAST_FURNACE);
 
     private SteamMachines() {}
 

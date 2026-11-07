@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "wh",
+    "CB"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:chest"
+    },
+    "B": {
+      "item": "stellar_quantum_steam:galvanized_porcelain_tiles"
+    },
+    "w": {
+      "tag": "gtceu:tools/crafting_wrenches"
+    },
+    "h": {
+      "tag": "gtceu:tools/crafting_hammers"
+    }
+  },
+  "result": {
+    "item": "stellar_quantum_steam:primitive_import_hatch"
+  }
+}
