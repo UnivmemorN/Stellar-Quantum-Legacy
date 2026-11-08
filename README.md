@@ -163,6 +163,8 @@ ULV 发射器、传感器、力场发生器和燃料配方均沿用 1.9 参数�
 
 ## 回归测试
 
+2026-11-08 第一阶段验收：`build checkEmiClient` 的 172/172 个 GameTest 与 6 组启动日志自检通过，包含真实树脂→乳胶→凝固→硫化流程。补齐客户端纹理资源后，再运行 `build checkEmiClient -x runGameTestServer`，EMI 页面、重复配方和缺失模型资源检查通过；资源修正未改动机器或配方逻辑。发布 JAR 不包含测试类或测试专用蓝图。
+
 `build` 和 `check` 会自动启动无客户端 Forge GameTest。也可以单独执行 `.\gradlew.bat runGameTestServer`。测试仍以 `run/gameTestServer` 为工作目录、沿用原日志位置；每次启动前把 `gradle/game-test-server.properties` 的受控 worldgen 属性叠加到现有 `run/gameTestServer/server.properties`，保留其中的其他配置，并加载专用超平坦世界 `run/gameTestServer/gtsteam-flat-v1`：固定种子 187、关闭建筑生成，`generator-settings` 中显式关闭地物和熔岩湖，避免自然熔岩侵入测试结构。历史 `run/gameTestServer/world` 不会被加载或删除，普通专服和客户端存档也不受影响。一个独立的小型 GameTest 会核对实际世界由 `FlatLevelSource` 生成、种子为 187 且建筑生成关闭，以便尽早发现配置被改坏。测试服限制为每秒最多 20 tick，让 GTM 按真实时间调度的多方块扫描能在测试期间自然运行。测试使用随模组发布的结构蓝图，并检查合成、加工及普通和高级物品提示中的重复描述。若服务端加载失败、未输出本轮必需测试通过的汇总，Gradle 会判为失败。
 
 新增并行机器时，用同一条确定性配方分别投入 1 份、部分并行和满并行的原料，保持供能和输出空间充足。逐批测量从工作进度 0 到首次产出的服务端 tick，同时断言实际并行数、输入扣除和最终产量。这样可以发现把闲置并行数用于缩短工时的回归。
