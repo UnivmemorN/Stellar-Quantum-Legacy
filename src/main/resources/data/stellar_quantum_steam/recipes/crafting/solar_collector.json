@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PhP",
+    "QFQ",
+    "PwP"
+  ],
+  "key": {
+    "P": {
+      "tag": "forge:screws/iron"
+    },
+    "Q": {
+      "tag": "forge:rounds/tin"
+    },
+    "F": {
+      "item": "gtceu:copper_normal_fluid_pipe"
+    },
+    "h": {
+      "tag": "gtceu:tools/crafting_hammers"
+    },
+    "w": {
+      "tag": "gtceu:tools/crafting_wrenches"
+    }
+  },
+  "result": {
+    "item": "stellar_quantum_steam:solar_collector",
+    "count": 1
+  }
+}

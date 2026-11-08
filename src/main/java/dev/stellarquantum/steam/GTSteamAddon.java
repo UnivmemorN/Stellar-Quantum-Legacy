@@ -55,6 +55,7 @@ public final class GTSteamAddon implements IGTAddon {
         VacuumComponentRecipes.addRecipes(provider, SteamItems.VACUUM_TUBE_COMPONENTS.get());
         GalvanizedSteelChain.addRecipes(provider);
         SteamRubberRecipes.addRecipes(provider);
+        StorageUpgrades.addRecipes(provider);
         VulcanizingRecipes.addCraftingRecipes(provider);
         VulcanizingRecipes.addLatexRecipes(provider, SteamRubberMaterials.LATEX);
     }

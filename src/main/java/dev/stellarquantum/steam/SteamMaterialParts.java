@@ -19,6 +19,11 @@ public final class SteamMaterialParts {
             GTMaterials.WroughtIron.addFlags(MaterialFlags.GENERATE_SMALL_GEAR);
         }
         // GTSteam 1.9 sealed wood bottoms are framed with iron; GTM 7.5.3 ships no iron frames.
+        // The 1.9 solar collector casing is four round tin; modern GTM still knows the round form.
+        if (!GTMaterials.Tin.hasFlag(MaterialFlags.GENERATE_ROUND)) {
+            GTMaterials.Tin.addFlags(MaterialFlags.GENERATE_ROUND);
+        }
+        // The 1.9 tank wall casing is an iron frame; modern GTM still knows the frame form.
         if (!GTMaterials.Iron.hasFlag(MaterialFlags.GENERATE_FRAME)) {
             GTMaterials.Iron.addFlags(MaterialFlags.GENERATE_FRAME);
         }

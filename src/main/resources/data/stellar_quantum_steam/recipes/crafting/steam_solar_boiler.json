@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PSP",
+    "SAS",
+    "PSP"
+  ],
+  "key": {
+    "P": {
+      "item": "gtceu:steel_single_cable"
+    },
+    "S": {
+      "tag": "gtceu:circuits/ulv"
+    },
+    "A": {
+      "item": "stellar_quantum_steam:solar_collector"
+    }
+  },
+  "result": {
+    "item": "stellar_quantum_steam:steam_solar_boiler",
+    "count": 1
+  }
+}

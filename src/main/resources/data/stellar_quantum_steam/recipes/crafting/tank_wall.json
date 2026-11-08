@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PhP",
+    "QFQ",
+    "PwP"
+  ],
+  "key": {
+    "P": {
+      "tag": "forge:plates/rubber"
+    },
+    "Q": {
+      "tag": "forge:screws/iron"
+    },
+    "F": {
+      "tag": "forge:frames/iron"
+    },
+    "h": {
+      "tag": "gtceu:tools/crafting_hammers"
+    },
+    "w": {
+      "tag": "gtceu:tools/crafting_wrenches"
+    }
+  },
+  "result": {
+    "item": "stellar_quantum_steam:tank_wall",
+    "count": 1
+  }
+}

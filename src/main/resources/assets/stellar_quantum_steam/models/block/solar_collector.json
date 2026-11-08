@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "stellar_quantum_steam:block/solar_collector"
+  }
+}

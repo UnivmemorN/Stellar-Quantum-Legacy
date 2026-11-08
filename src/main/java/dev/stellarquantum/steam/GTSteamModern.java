@@ -26,6 +26,8 @@ public final class GTSteamModern {
         SteamCeramics.init();
         SteamWoodBlocks.init();
         SteamRubberCasingBlocks.init();
+        UtilityBlocks.init();
+        StorageUpgrades.init();
         bus.addGenericListener(GTRecipeType.class, this::registerRecipeTypes);
         bus.addGenericListener(MachineDefinition.class, this::registerMachines);
         bus.addListener(this::addCreativeItems);
@@ -78,6 +80,12 @@ public final class GTSteamModern {
             event.accept(PrimitiveFuels.CACTUS_COAL.asStack());
             event.accept(PrimitiveFuels.SUGAR_CHARCOAL.asStack());
             event.accept(PrimitiveFuels.SUGAR_COAL.asStack());
+            event.accept(StorageUpgrades.STORAGE_UPGRADE_TIER_1.asStack());
+            event.accept(StorageUpgrades.STORAGE_UPGRADE_TIER_2.asStack());
+            event.accept(StorageUpgrades.STORAGE_UPGRADE_TIER_3.asStack());
+            event.accept(StorageUpgrades.VOID_UPGRADE.asStack());
+            event.accept(UtilityBlocks.SOLAR_COLLECTOR.asStack());
+            event.accept(UtilityBlocks.TANK_WALL.asStack());
         }
         if (event.getTab() == GTCreativeModeTabs.MATERIAL_ITEM.get()) {
             GTMaterialItems.MATERIAL_ITEMS.column(PrimitiveLignite.LIGNITE).values()

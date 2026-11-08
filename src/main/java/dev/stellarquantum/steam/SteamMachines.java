@@ -58,9 +58,14 @@ public final class SteamMachines {
     public static final MultiblockMachineDefinition STEAM_EXTRACTOR = SteamExtractor.DEFINITION;
     public static final MultiblockMachineDefinition STEAM_ALLOY_FURNACE = SteamAlloyFurnace.DEFINITION;
     public static final MultiblockMachineDefinition STEAM_BREWING = SteamBrewing.DEFINITION;
+    public static final MultiblockMachineDefinition STEAM_SOLAR_BOILER = SteamUtilities.STEAM_SOLAR_BOILER;
+    public static final MultiblockMachineDefinition STEAM_WATER_PUMP = SteamUtilities.STEAM_WATER_PUMP;
+    public static final MultiblockMachineDefinition LARGE_FLUID_TANK = SteamUtilities.LARGE_FLUID_TANK;
+    public static final MultiblockMachineDefinition SCALABLE_STORAGE = SteamUtilities.SCALABLE_STORAGE;
     public static final List<MultiblockMachineDefinition> CONTROLLERS = List.of(
             STEAM_CENTRIFUGE, STEAM_WIRE_MILL, STEAM_COMPRESSOR, STEAM_ORE_WASHER, STEAM_MIXER, STEAM_SIFTER,
             STEAM_LATHE, STEAM_BENDER, STEAM_HAMMER, STEAM_EXTRACTOR, STEAM_ALLOY_FURNACE, STEAM_BREWING,
+            STEAM_SOLAR_BOILER, STEAM_WATER_PUMP, LARGE_FLUID_TANK, SCALABLE_STORAGE,
             PrimitiveKilns.ALLOY_KILN, PrimitiveKilns.BRICK_KILN, PrimitiveKilns.PRIMITIVE_FURNACE,
             IndustrialPrimitiveMachines.COKE_OVEN, IndustrialPrimitiveMachines.BLAST_FURNACE,
             RubberMultiblocks.COAGULATION_TANK, RubberMultiblocks.SEPTIC_TANK);

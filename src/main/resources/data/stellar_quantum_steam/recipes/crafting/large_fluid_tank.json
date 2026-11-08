@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "CFC",
+    "BBB"
+  ],
+  "key": {
+    "P": {
+      "tag": "forge:plates/steel"
+    },
+    "C": {
+      "tag": "gtceu:circuits/ulv"
+    },
+    "F": {
+      "tag": "forge:frames/steel"
+    },
+    "B": {
+      "item": "gtceu:steel_drum"
+    }
+  },
+  "result": {
+    "item": "stellar_quantum_steam:large_fluid_tank",
+    "count": 1
+  }
+}
