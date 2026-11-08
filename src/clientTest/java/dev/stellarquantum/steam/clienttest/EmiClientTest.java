@@ -3,11 +3,13 @@ package dev.stellarquantum.steam.clienttest;
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
+import dev.stellarquantum.steam.LatexCollectorMachines;
 import dev.stellarquantum.steam.SteamBasicMaterials;
 import dev.stellarquantum.steam.SteamItems;
 import dev.stellarquantum.steam.SteamMachines;
 import dev.stellarquantum.steam.UlvGenerators;
 import dev.stellarquantum.steam.UlvMachines;
+import dev.stellarquantum.steam.VulcanizingPresses;
 import dev.emi.emi.api.EmiApi;
 import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.recipe.VanillaEmiRecipeCategories;
@@ -28,12 +30,31 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.TreeMap;
 
 @Mod.EventBusSubscriber(modid = "stellar_quantum_steam", value = Dist.CLIENT)
 public final class EmiClientTest {
     private static final String NAMESPACE = "stellar_quantum_steam";
     private static final Path RESULT = Path.of("emi-test-result.txt");
+    /**
+     * The two utility controllers whose GTSteam 1.9 source registers no workbench recipe. Every
+     * other controller must still show a crafting page; these two keep the model and multiblock
+     * info page requirement.
+     */
+    private static final Set<String> NO_CRAFTING_CONTROLLERS = Set.of("steam_water_pump", "scalable_storage");
+    /**
+     * The native GTCEu rubber recipes that the 1.9 rubber entries replace in
+     * {@code GTSteamAddon}. Their absence keeps each input on a single EMI entry.
+     */
+    private static final List<String> REPLACED_NATIVE_RUBBER_RECIPES = List.of(
+            "gtceu:extractor/raw_rubber_from_resin",
+            "gtceu:extractor/raw_rubber_from_leaves",
+            "gtceu:extractor/raw_rubber_from_log",
+            "gtceu:extractor/raw_rubber_from_sapling",
+            "gtceu:extractor/raw_rubber_from_slime",
+            "gtceu:centrifuge/sticky_resin_separation",
+            "gtceu:centrifuge/rubber_log_separation");
     private static final long START = System.nanoTime();
     private static boolean finished;
     private static boolean windowHidden;
@@ -89,19 +110,25 @@ public final class EmiClientTest {
             for (var definition : SteamMachines.CONTROLLERS) {
                 String machine = definition.getId().getPath();
                 assertItemModel(minecraft, definition.asStack());
-                var crafting = manager.getRecipe(id("crafting/" + machine));
                 var structure = manager.getRecipe(id(machine));
-                if (crafting == null || crafting.getCategory() != VanillaEmiRecipeCategories.CRAFTING) {
-                    throw new AssertionError("Missing crafting page for " + machine);
-                }
                 if (structure == null || !structure.getCategory().getId().toString().equals("gtceu:multiblock_info")) {
                     throw new AssertionError("Missing multiblock page for " + machine);
                 }
-                openPage(minecraft, crafting);
                 openPage(minecraft, structure);
+                if (NO_CRAFTING_CONTROLLERS.contains(machine)) {
+                    diagnostics.append(machine).append(" source has no crafting recipe; ")
+                            .append("model and structure pages opened\n");
+                    continue;
+                }
+                var crafting = manager.getRecipe(id("crafting/" + machine));
+                if (crafting == null || crafting.getCategory() != VanillaEmiRecipeCategories.CRAFTING) {
+                    throw new AssertionError("Missing crafting page for " + machine);
+                }
+                openPage(minecraft, crafting);
                 diagnostics.append(machine).append(" crafting and structure pages opened\n");
             }
-            for (var group : List.of(UlvMachines.DEFINITIONS, UlvGenerators.DEFINITIONS)) {
+            for (var group : List.of(UlvMachines.DEFINITIONS, UlvGenerators.DEFINITIONS,
+                    LatexCollectorMachines.ALL, VulcanizingPresses.DEFINITIONS)) {
                 for (var definition : group) {
                     openCraftingForItem(minecraft, diagnostics, definition.asStack());
                 }
@@ -114,6 +141,17 @@ public final class EmiClientTest {
             checkPages(minecraft, diagnostics, "gtceu:assembler",
                     "assembler/vacuum_tube_components_copper",
                     "assembler/vacuum_tube_components_annealed_copper");
+            for (String upgrade : List.of("storage_upgrade_tier_1", "storage_upgrade_tier_2",
+                    "storage_upgrade_tier_3", "void_upgrade")) {
+                assertItemModel(minecraft, item(upgrade));
+            }
+            checkPages(minecraft, diagnostics, "gtceu:assembler",
+                    "assembler/storage_upgrade_tier_1", "assembler/storage_upgrade_tier_2",
+                    "assembler/storage_upgrade_tier_3", "assembler/void_upgrade");
+            for (String casing : List.of("solar_collector", "tank_wall")) {
+                assertItemModel(minecraft, item(casing));
+                checkPages(minecraft, diagnostics, "minecraft:crafting", "crafting/" + casing);
+            }
             checkPages(minecraft, diagnostics, "stellar_quantum_steam:ulv_steam_turbine_fuels",
                     "ulv_steam_turbine_fuels/steam");
             checkPages(minecraft, diagnostics, "stellar_quantum_steam:ulv_gas_turbine_fuels",
@@ -147,14 +185,36 @@ public final class EmiClientTest {
             checkPages(minecraft, diagnostics, "gtceu:ingot_molding", "gtceu:alloy_smelter/glass_bottle");
             checkPages(minecraft, diagnostics, "gtceu:brewery",
                     "gtceu:brewery/biomass_from_potato", "gtceu:brewery/lubricant_from_creosote_and_redstone");
-            for (String item : List.of("ulv_electric_pump", "ulv_electric_piston", "ulv_conveyor_module",
+            checkPages(minecraft, diagnostics, "gtceu:extractor",
+                    "extractor/rubber/sticky_resin_to_latex");
+            checkPages(minecraft, diagnostics, "stellar_quantum_steam:coagulation",
+                    "coagulation/rubber/latex_to_dust_acetic", "coagulation/rubber/latex_to_dust_sulfuric");
+            checkPages(minecraft, diagnostics, "stellar_quantum_steam:sap_collector",
+                    "sap_collector/latex_collector/latex", "sap_collector/latex_collector/resin_water",
+                    "sap_collector/latex_collector/resin_lubricant");
+            for (String catalyst : List.of("zincite", "magnesia")) {
+                for (String form : List.of("ingot", "plate", "rod", "ring", "foil", "gear")) {
+                    checkPages(minecraft, diagnostics, "stellar_quantum_steam:vulcanizing_press",
+                            "vulcanizing_press/latex_" + form + "_" + catalyst);
+                }
+            }
+            for (String replaced : REPLACED_NATIVE_RUBBER_RECIPES) {
+                var stale = manager.getRecipe(ResourceLocation.parse(replaced));
+                if (stale != null) {
+                    throw new AssertionError("Replaced native rubber recipe still indexed " + replaced
+                            + " in " + stale.getCategory().getId());
+                }
+            }
+            diagnostics.append(REPLACED_NATIVE_RUBBER_RECIPES.size())
+                    .append(" replaced native rubber recipes absent\n");
+            for (String path : List.of("ulv_electric_pump", "ulv_electric_piston", "ulv_conveyor_module",
                     "ulv_robot_arm",
                     "bone_ceramic_clay_dust",
                     "unburned_ceramic_tiles", "burned_ceramic_tiles", "galvanized_ceramic_tile",
                     "galvanized_porcelain_tiles", "primitive_import_hatch", "primitive_export_hatch",
                     "sealed_wood_wall", "sealed_wood_bottom",
                     "cactus_charcoal", "cactus_coal", "sugar_charcoal", "sugar_coal")) {
-                assertItemModel(minecraft, new ItemStack(ForgeRegistries.ITEMS.getValue(id(item))));
+                assertItemModel(minecraft, item(path));
             }
             assertItemModel(minecraft, ChemicalHelper.get(TagPrefix.rotor, GTMaterials.WroughtIron));
             assertItemModel(minecraft, ChemicalHelper.get(TagPrefix.ingot, SteamBasicMaterials.GALVANIZED_STEEL));
@@ -210,6 +270,15 @@ public final class EmiClientTest {
 
     private static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath(NAMESPACE, path);
+    }
+
+    private static ItemStack item(String path) {
+        var location = id(path);
+        var item = ForgeRegistries.ITEMS.getValue(location);
+        if (item == null) {
+            throw new AssertionError("Missing registered item " + location);
+        }
+        return new ItemStack(item);
     }
 
     private static void complete(Minecraft minecraft, String result) {

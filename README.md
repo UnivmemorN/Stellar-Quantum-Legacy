@@ -4,7 +4,7 @@ Stellar Quantum Legacy 的蒸汽科技附属模组。模组 ID 为 `stellar_quan
 
 ## 蒸汽加工设备
 
-本模组提供十种消耗蒸汽的多方块。控制器使用 GTSteam 1.9 的工作台配方，加工时读取 GTM 的对应配方类型。以下蓝图 ID 也可用于 `/place template stellar_quantum_steam:<蓝图 ID> ~2 ~ ~2`。请预留足够的空地，使用 EMI 的多方块结构页查看搭建方式。
+本模组提供十二种消耗蒸汽的加工多方块。控制器使用 GTSteam 1.9 的工作台配方，加工时读取 GTM 的对应配方类型。以下蓝图 ID 也可用于 `/place template stellar_quantum_steam:<蓝图 ID> ~2 ~ ~2`。请预留足够的空地，使用 EMI 的多方块结构页查看搭建方式。
 
 电路 1 普通水洗每份粉碎铁矿必出 1 份净化粉碎铁矿和 1 份石粉，另有 1/3 概率产出 1 份镍粉。电路 2 快速水洗只产出净化矿。蒸汽机器额定 LV（32 EU/t），不超频。GTM 的概率档等于配方档加实际超频档数，蒸汽仓容量、补汽量和并行数均不给单份概率加成。默认 OR 逻辑保留全部原配方产物，按批次发放概率乘以并行数的整数部分，余数由 GTM 的概率缓存处理。例如 8 并行加工 25% 产物时必出 2 份。[GTM 7.5.3 概率档](https://github.com/GregTechCEu/GregTech-Modern/blob/91a79b8a7a2b62ec6277423e6c0ded4af89a831e/src/main/java/com/gregtechceu/gtceu/api/recipe/RecipeRunner.java#L77-L117) · [默认 OR 算法](https://github.com/GregTechCEu/GregTech-Modern/blob/91a79b8a7a2b62ec6277423e6c0ded4af89a831e/src/main/java/com/gregtechceu/gtceu/api/recipe/chance/logic/ChanceLogic.java#L39-L68)
 
@@ -19,9 +19,11 @@ Stellar Quantum Legacy 的蒸汽科技附属模组。模组 ID 为 `stellar_quan
 | 蒸汽车床 | `steam_lathe` | 4 | 投入锻铁锭车杆。当前 `harderRods=true` 时，每锭产 1 根锻铁杆和 2 小堆锻铁粉。关闭该选项后每锭产 2 根杆。16 EU/t 的配方最多 2 并行。 |
 | 蒸汽卷板机 | `steam_bender` | 4 | 编程电路设为 1，投入锻铁锭，每锭产 1 块锻铁板。24 EU/t 的配方一次处理 1 锭。 |
 | 蒸汽锻造锤 | `steam_hammer` | 8 | 3 块圆石分成 2+1 两批，产出的 3 块沙砾可直接交给筛选机。低功率的粗铁块拆分配方可跑满 8 并行。 |
-| 大型蒸汽提取机 | `steam_extractor` | 4 | 放入 5 份黏性树脂，4+1 两批分别产出 12 和 3 份生橡胶粉。结构只有蒸汽仓和物品总线。即使开启流体销毁，带流体产物的配方也会保留原料和蒸汽。 |
+| 大型蒸汽提取机 | `steam_extractor` | 4 | 用焦炉砖物品回收配方试机。橡胶链现改为萃取乳胶；这台机器没有工艺流体出口，会拒绝乳胶配方，即使开启流体销毁也不吞料。 |
+| 青铜蒸汽合金炉 | `steam_alloy_furnace` | 8 | 可批量烧制陶瓷瓦；蒸汽仓仅可放在火箱层，物品仓替换青铜砖机壳。 |
+| 蒸汽酿造室 | `steam_brewing` | 4 | 使用 GTM 酿造配方，例如马铃薯和水制生物质；蒸汽与工艺流体分别供给。 |
 
-十种控制器的工作台配方都在四角放蒸汽机械方块，上下放 ULV 电路。中心部件可在 EMI 的工作台页查看。车床和卷板机的中心都是 ULV 电动活塞，车床两侧放青铜框架，卷板机两侧放钢框架。两台机身都用青铜框架。锻造锤和提取机的中心分别是 GTM 青铜蒸汽锻造锤和青铜蒸汽提取机，两侧放青铜框架。线材轧机中心放 ULV 电动马达，两侧放钢框架，机身用青铜框架。离心机、压缩机、洗矿厂、搅拌机和筛选机两侧用青铜框架，中心依次放 ULV 电动马达、GTM 青铜蒸汽压缩机、ULV 电动泵、ULV 传送带和 ULV 机械臂。[1.9 控制器配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/MachineRecipes.java#L50-L140)
+前十种控制器的工作台配方都在四角放蒸汽机械方块，上下放 ULV 电路。中心部件可在 EMI 的工作台页查看。车床和卷板机的中心都是 ULV 电动活塞，车床两侧放青铜框架，卷板机两侧放钢框架。两台机身都用青铜框架。锻造锤和提取机的中心分别是 GTM 青铜蒸汽锻造锤和青铜蒸汽提取机，两侧放青铜框架。线材轧机中心放 ULV 电动马达，两侧放钢框架，机身用青铜框架。离心机、压缩机、洗矿厂、搅拌机和筛选机两侧用青铜框架，中心依次放 ULV 电动马达、GTM 青铜蒸汽压缩机、ULV 电动泵、ULV 传送带和 ULV 机械臂。[1.9 控制器配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/MachineRecipes.java#L50-L140)
 
 同一物品总线可以混放不同原料。蒸汽机器一次运行一条配方，能用于这一配方的原料合计并行，其他配方的原料留待后续批次。GTSteam 1.9 的锻锤、提取机和筛选机声明 `APPEND_ITEMS`，但版本为 1.9.0 的公开核心在蒸汽逻辑中返回 `CROSS_RECIPE`。普通蒸汽控制器沿单配方路径加工，该路径把 `CROSS_RECIPE` 分派到当前配方的并行计算。这里以作者源码为依据，GTSteam 构建引用的本地依赖文件没有记录哈希。[GTSteam 的依赖](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/gradle/scripts/dependencies.gradle#L68) · [同期 1.9.0 蒸汽逻辑](https://github.com/GTQT/GregTech/blob/0ebe16af83a59d95c013c70dc3299b6f69b891b8/src/main/java/gregtech/api/capability/impl/SteamMultiWorkable.java#L17-L32) · [核心的配方分派](https://github.com/GTQT/GregTech/blob/0ebe16af83a59d95c013c70dc3299b6f69b891b8/src/main/java/gregtech/api/recipes/logic/IParallelableRecipeLogic.java#L113-L122)
 
@@ -69,6 +71,33 @@ GTSteam 1.9 中有五种多方块用镀锌瓷瓦砖砌炉体，全部属于原�
 工业炉控制器在上排放三块钢板，中排放 LV 电路、钢框架、LV 电路，下排放三台基础控制器。工业土高炉消耗三个 GTM 土高炉。1.9 源码仅登记了工业焦炉，工作台入口沿用旧版高级焦炉的配方，消耗三个 GTM 焦炉。[旧版高级焦炉配方](https://github.com/GTQT/GregTech-SteamTech/blob/1954e5a9107e807e523ff4808db43e0228976abe/src/main/java/keqing/gtsteam/loader/recipes/MiscRecipes.java#L124-L131)
 
 工业焦炉可做仙人掌和甘蔗的两段焦化，各段分别用 500 和 600 tick，每段产 30 mB 杂酚油。也可焦化褐煤或褐煤块，或把 5 方解石粉煅烧成 2 生石灰粉和 1000 mB 二氧化碳。四种植物炭和褐煤可在土高炉中配锻铁炼钢。褐煤矿脉可在主世界 Y=0–60 的新生成区块中找到。[植物焦化配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/chain/CokeOvenChain.java) · [褐煤配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/chain/LigniteChain.java) · [原包褐煤矿脉](https://github.com/GTQT/GT-QuantumTransition/blob/26104556aab3567395202bd3af9c687251c820fc/overrides/config/gregtech/worldgen/vein/overword/lignite_vein.json)
+
+## ULV 单方块与公共设施
+
+新增 19 种 ULV 加工单机和 4 种 ULV 发电机，使用 GTM 原生单机逻辑。加工单机覆盖电炉、研磨、合金、卷板、酿造、离心、化学浸洗、压缩、切割、提取、发酵、锻锤、车床、搅拌、洗矿、打包、筛选、热力离心和线材轧制。ULV 发电机额定 8 EU/t，使用独立燃料配方类型以免与原生 LV 燃料配方冲突。**单方块发电机自动销毁所有物品和流体副产物**，例如蒸汽轮机不回收蒸馏水；配方页仍展示原配方产物。
+
+ULV 发射器、传感器、力场发生器、真空管组件和燃料配方均沿用 1.9 参数。真空管组件由装配机制作，铜线与退火铜线配方分别产出 2 和 4 件；原有电路入口在第一阶段保留。镀锌钢、密封木、密封木墙与底板也已接入，满足酿造室的材料需求。
+
+| 公共设施及蓝图 ID | 行为 |
+| --- | --- |
+| 蒸汽太阳能锅炉 `steam_solar_boiler` | 水平尺寸 3–15 格，控制器所在边长为奇数；内部每块集热板满热额定 10 mB/t，2000 tick 达到满热。晴天白昼加热，夜间和下雨冷却；保留旧版耗水比例和周期启动耗水，出口堵塞时暂停耗水。 |
+| 蒸汽水泵 `steam_water_pump` | 固定 5×5×6，按群系、降雨和输出仓容量决定产量，每 20 tick 更新；每实际输出 1 mB 水消耗 1 mB 蒸汽，输出满时停机。 |
+| 大型流体储罐 `large_fluid_tank` | 三轴尺寸 3–15 格，控制器所在边长为奇数；容量为内部体积乘 16000 mB。支持仓口转存、控制器流体能力、拆壳保留内容和存档恢复。 |
+| 可扩展仓库 `scalable_storage` | 固定 3×3×3，按物品与 NBT 严格区分单一库存；基础容量 400 万，三级扩容为 3200 万、6400 万、2.56 亿。前两级扩容卡每 200 tick 磨损，降级不删超容量库存；销毁卡仅在库存和所有出口均满时销毁输入。 |
+
+水泵和可扩展仓库在所固定的 1.9 源码中没有控制器合成配方，本移植保持这一边界，可通过创造模式或命令测试。四种仓库升级卡保留装配机工艺、焊锡用量、工时和电压。储罐合成中的旧核心 `STEEL_TANK` 控制器在 GTM 没有对应物，必要适配为钢制流体桶；没有改动 GTM 本体。
+
+## 橡胶与树脂链
+
+移植无电凝固槽 `coagulation_tank`、化粪池 `septic_tank`、LV–IV 五档乳胶收集器，以及旧 GTQT 1.9 核心的青铜和钢制蒸汽硫化压机。凝固槽按长度提供 1–8 并行，酸和铁杆催化剂不随并行增加或消耗；化粪池使用 GTM 发酵配方。乳胶收集器要求背面贴着配方指定原木，400 tick、30 EU/t 的基础配方将 10 mB 水转为 100 mB 乳胶；其他原木分组使用蒸馏水或润滑油获取树脂。
+
+本阶段已替换五条原生树脂/橡胶木萃取配方和两条离心配方，保留旧版全部产物与基础概率。主路线为：黏性树脂萃取乳胶 → 凝固为乳胶粉 → 专用硫化压机加工橡胶。每份硫化配方消耗 4 乳胶粉和 1 硫粉，模具与氧化锌/氧化镁催化剂不消耗；可制 4 锭、4 板、8 杆、16 环、16 箔或 1 齿轮。基础工时 200 tick、7 EU/t，原生低压青铜机用 400 tick，高压钢机用 200 tick，两者每份均耗 2800 mB 蒸汽。压机使用 GTM 成型压机外观，工艺为独立的硫化配方类型。
+
+橡胶浆、乳清、沉淀及树脂粉的非热力工艺也已接入。热力橡胶/树脂工艺留在第二阶段；现有非热力路线可以完成橡胶生产。
+
+## 第二阶段边界
+
+尚未移植的是旧版热力 API、热力机器与关联材料/配方，以及要求热力工艺的默认电路配方替换。将保持 Forge 1.20.1 和官方 GTM 7.5.3，通过附属模组实现，不修改或替换 GTM。三个无生存合成入口的高级压力测试多方块不列入必做移植范围。本阶段的太阳能锅炉保留自身热量计数，不依赖第二阶段的热力网络。
 
 ## 蒸汽离心机
 
@@ -138,9 +167,9 @@ GTSteam 1.9 中有五种多方块用镀锌瓷瓦砖砌炉体，全部属于原�
 
 新增并行机器时，用同一条确定性配方分别投入 1 份、部分并行和满并行的原料，保持供能和输出空间充足。逐批测量从工作进度 0 到首次产出的服务端 tick，同时断言实际并行数、输入扣除和最终产量。这样可以发现把闲置并行数用于缩短工时的回归。
 
-GTM 7.5.3 用多方块控制器的注册 ID 创建 EMI 结构页。无客户端测试会将本模组启用结构预览的控制器与服务器已加载的配方比对。两者共用 ID 时，构建失败并列出冲突。例如离心机的结构页使用 `stellar_quantum_steam:steam_centrifuge`，工作台配方使用 `stellar_quantum_steam:crafting/steam_centrifuge`。
+GTM 7.5.3 用多方块控制器的注册 ID 创建 EMI 结构页。无客户端测试会将本模组启用结构预览的控制器与服务器已加载的配方比对。两者共用 ID 时，构建失败并列出冲突。启动验收还会拒绝涉及本模组的 GTM 同输入配方冲突、本模组配方或进度解析错误，以及没有成功 GameTest 汇总的启动；`selfTestStartupDiagnostics` 用六组日志样本验证这些规则。例如离心机的结构页使用 `stellar_quantum_steam:steam_centrifuge`，工作台配方使用 `stellar_quantum_steam:crafting/steam_centrifuge`。
 
-修改 EMI 插件或升级依赖后，可在有图形环境的机器上执行 `.\gradlew.bat checkEmiClient`。它使用独立测试世界，等待真实 EMI 客户端完成索引，检查本模组命名空间中的重复页面 ID，逐个打开十五台控制器的工作台页和结构预览页，并抽查 ULV 部件、两种原始仓、陶瓷链、窑炉、焦化、炼钢和筛选的配方页。测试客户端隐藏窗口，完成后自动退出。
+修改 EMI 插件或升级依赖后，可在有图形环境的机器上执行 `.\gradlew.bat checkEmiClient`。它使用独立测试世界，等待真实 EMI 客户端完成索引，检查本模组命名空间中的重复页面 ID，逐个打开控制器的合成页和结构预览页（水泵、可扩展仓库按原版缺少合成的规则检查），并检查 ULV 单机、部件、燃料、橡胶硫化链、仓库升级和原有加工链的配方页与模型。测试客户端隐藏窗口，完成后自动退出。
 
 ### 专服重启与区块同步
 
