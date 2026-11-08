@@ -31,6 +31,9 @@ public final class GTSteamModern {
         SteamCeramics.init();
         SteamWoodBlocks.init();
         SteamRubberCasingBlocks.init();
+        // The four primitive-combustor casings must be registered before Forge's block event,
+        // exactly like every other block of the addon.
+        PrimitiveCombustorBlocks.init();
         UtilityBlocks.init();
         StorageUpgrades.init();
         bus.addGenericListener(GTRecipeType.class, this::registerRecipeTypes);
@@ -46,6 +49,7 @@ public final class GTSteamModern {
         PrimitiveHatches.init();
         UlvMachines.init();
         UlvGenerators.init();
+        PrimitiveCombustors.init();
         SteamMachines.init();
         LatexCollectorMachines.init();
         VulcanizingPresses.init();
@@ -57,6 +61,9 @@ public final class GTSteamModern {
         UlvRecipeTypes.init();
         SteamRubberRecipes.init();
         VulcanizingRecipes.init();
+        // The native HU map must be registered while the recipe type registry is open, before
+        // any machine definition references it.
+        NativeHeatRecipes.init();
     }
 
     private void registerHeatConditions(GTCEuAPI.RegisterEvent<String, RecipeConditionType> event) {
@@ -121,6 +128,13 @@ public final class GTSteamModern {
         if (event.getTab() == GTCreativeModeTabs.MATERIAL_BLOCK.get()) {
             GTMaterialBlocks.MATERIAL_BLOCKS.column(PrimitiveLignite.LIGNITE).values()
                     .forEach(block -> event.accept(block.asStack()));
+        }
+        // The four primitive-combustor casings are decoration blocks, not machines.
+        if (event.getTab() == GTCreativeModeTabs.DECORATION.get()) {
+            event.accept(PrimitiveCombustorBlocks.LOW_PRESSURE_TANK.asStack());
+            event.accept(PrimitiveCombustorBlocks.HIGH_PRESSURE_TANK.asStack());
+            event.accept(PrimitiveCombustorBlocks.ITEM_FIREBOX.asStack());
+            event.accept(PrimitiveCombustorBlocks.FLUID_FIREBOX.asStack());
         }
     }
 }

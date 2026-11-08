@@ -16,6 +16,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
 
+import java.io.PrintWriter;
 import java.io.StringReader;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
@@ -60,7 +61,7 @@ public final class RestartProcessingTest {
             if (SAVE) processUntilShutdown(server, level);
             else verifyCompletion(server, level);
         } catch (Throwable failure) {
-            complete(server, false, failure.toString());
+            complete(server, false, failure + "\n" + stackTrace(failure));
         }
     }
 
@@ -173,6 +174,12 @@ public final class RestartProcessingTest {
     }
     private static void require(boolean value, String message) {
         if (!value) throw new AssertionError(message);
+    }
+    /** Full stack trace so a future FAIL names the exact assertion/fixture callsite. */
+    private static String stackTrace(Throwable failure) {
+        StringWriter writer = new StringWriter();
+        failure.printStackTrace(new PrintWriter(writer));
+        return writer.toString();
     }
     private static void complete(MinecraftServer server, boolean pass, String message) {
         finished = true;

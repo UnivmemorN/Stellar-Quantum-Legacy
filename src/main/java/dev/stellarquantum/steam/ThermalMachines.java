@@ -22,8 +22,8 @@ import java.util.function.Function;
 
 /**
  * Registration root of the thermal series: all six ordinary and six dense coal, lava and solar
- * heat sources, the nine input and nine output heat hatch tiers, the heat furnace and the heat
- * alloy furnace.
+ * heat sources, the nine input and nine output heat hatch tiers, the heat furnace, the heat
+ * alloy furnace and the native-HU heat chemical reactor.
  *
  * <p>{@link #LEAD_COAL_COMBUSTOR} and {@link #LV_HEAT_INPUT_HATCH}/{@link #LV_HEAT_OUTPUT_HATCH}
  * are aliases into the arrays and keep their historical ids ({@code coal_combustor_lead},
@@ -69,6 +69,7 @@ public final class ThermalMachines {
 
     public static final MultiblockMachineDefinition HEAT_FURNACE;
     public static final MultiblockMachineDefinition HEAT_ALLOY_FURNACE;
+    public static final MultiblockMachineDefinition HEAT_CHEMICAL_REACTOR;
 
     /** Single-block machines of the batch: 36 sources plus 18 heat hatches, in tab order. */
     public static final List<MachineDefinition> SINGLE_MACHINES;
@@ -142,6 +143,22 @@ public final class ThermalMachines {
                         GTCEu.id("block/machines/alloy_smelter"))
                 .register();
 
+        // Native HU heat chemical reactor: the 1.9 3x3x3 structure and the heat_chemical map of
+        // NativeHeatRecipes. Its HU/t and temperature are declared by the recipes themselves,
+        // so NativeHeatProcessing (not the electrical converter) is the modifier.
+        HEAT_CHEMICAL_REACTOR = GTSteamModern.REGISTRATE
+                .multiblock("heat_chemical_reactor", HeatChemicalReactorMachine::new)
+                .rotationState(RotationState.ALL)
+                .appearanceBlock(GTBlocks.CASING_STEEL_SOLID)
+                .recipeType(NativeHeatRecipes.HEAT_CHEMICAL_RECIPES)
+                .tooltips(Component.translatable("stellar_quantum_steam.machine.heat.startup_hint"))
+                .recipeModifier(NativeHeatProcessing.recipeModifier(HeatChemicalReactorMachine.PARALLEL_LIMIT),
+                        true)
+                .pattern(HeatChemicalReactorMachine::pattern)
+                .workableCasingModel(GTCEu.id("block/casings/solid/machine_casing_solid_steel"),
+                        GTCEu.id("block/machines/chemical_reactor"))
+                .register();
+
         List<MachineDefinition> singles = new ArrayList<>(SOURCE_TIERS * 6 + HATCH_TIERS * 2);
         Collections.addAll(singles, COAL_COMBUSTOR);
         Collections.addAll(singles, DENSE_COAL_COMBUSTOR);
@@ -153,7 +170,7 @@ public final class ThermalMachines {
         Collections.addAll(singles, HEAT_OUTPUT_HATCH);
         SINGLE_MACHINES = List.copyOf(singles);
 
-        CONTROLLERS = List.of(HEAT_FURNACE, HEAT_ALLOY_FURNACE);
+        CONTROLLERS = List.of(HEAT_FURNACE, HEAT_ALLOY_FURNACE, HEAT_CHEMICAL_REACTOR);
     }
 
     private ThermalMachines() {}

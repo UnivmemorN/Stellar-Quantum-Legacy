@@ -1,4 +1,5 @@
-"""Run Forge restart, thermal heat-furnace restart and multiplayer tracking checks in isolated worlds."""
+"""Run Forge restart, thermal heat-furnace restart, native HU chemistry restart and multiplayer
+tracking checks in isolated worlds."""
 
 import argparse
 from contextlib import contextmanager, ExitStack
@@ -116,7 +117,7 @@ def run_suite(suite, server_dir):
     results.mkdir(parents=True, exist_ok=True)
     session = Path(tempfile.mkdtemp(prefix="check-", dir=results))
     (session / "exchange").mkdir()
-    for world in ("restart", "thermal", "tracking"):
+    for world in ("restart", "thermal", "chemistry", "tracking"):
         server_config = session / "worlds" / world / "serverconfig"
         server_config.mkdir(parents=True)
         (server_config / "forge-server.toml").write_text(
@@ -146,6 +147,17 @@ def run_suite(suite, server_dir):
                 wait_for(scenario, lambda: finished(server, session, scenario))
                 if not (session / "worlds/thermal/level.dat").is_file():
                     raise RuntimeError("Dedicated server did not save the thermal fixture in this run's world")
+    if suite in ("thermal-chemistry-restart", "all"):
+        # Two real JVMs: the first preheats a real high pressure combustor with actual coal, forms
+        # the heat chemical reactor on its 873 K output hatch, runs the manager's native HU acid
+        # route and halts around twenty working ticks. The second verifies the persisted block
+        # entity/heat/material state before its first machine tick, then finishes the same batch.
+        for scenario in ("thermal-chemistry-restart-save", "thermal-chemistry-restart-resume"):
+            with ExitStack() as stack:
+                server = launch(stack, java, session, server_dir, port, scenario)
+                wait_for(scenario, lambda: finished(server, session, scenario))
+                if not (session / "worlds/chemistry/level.dat").is_file():
+                    raise RuntimeError("Dedicated server did not save the native HU chemistry fixture in this run's world")
     if suite in ("tracking", "all"):
         with ExitStack() as stack:
             server = launch(stack, java, session, server_dir, port, "tracking-server")
@@ -165,7 +177,8 @@ def run_suite(suite, server_dir):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("suite", choices=["restart", "thermal-restart", "tracking", "all"], default="all", nargs="?")
+    parser.add_argument("suite", choices=["restart", "thermal-restart", "thermal-chemistry-restart",
+                                          "tracking", "all"], default="all", nargs="?")
     parser.add_argument("--server-dir", type=Path, default=ROOT / "run/dedicatedTestServer",
                         help="dedicated test instance with its own EULA, whitelist and configuration")
     args = parser.parse_args()

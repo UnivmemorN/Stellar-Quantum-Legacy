@@ -11,6 +11,8 @@ import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
 import com.gregtechceu.gtceu.common.machine.multiblock.steam.SteamParallelMultiblockMachine;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import static com.gregtechceu.gtceu.api.pattern.Predicates.abilities;
@@ -62,14 +64,28 @@ public final class SteamMachines {
     public static final MultiblockMachineDefinition STEAM_WATER_PUMP = SteamUtilities.STEAM_WATER_PUMP;
     public static final MultiblockMachineDefinition LARGE_FLUID_TANK = SteamUtilities.LARGE_FLUID_TANK;
     public static final MultiblockMachineDefinition SCALABLE_STORAGE = SteamUtilities.SCALABLE_STORAGE;
-    public static final List<MultiblockMachineDefinition> CONTROLLERS = List.of(
-            STEAM_CENTRIFUGE, STEAM_WIRE_MILL, STEAM_COMPRESSOR, STEAM_ORE_WASHER, STEAM_MIXER, STEAM_SIFTER,
-            STEAM_LATHE, STEAM_BENDER, STEAM_HAMMER, STEAM_EXTRACTOR, STEAM_ALLOY_FURNACE, STEAM_BREWING,
-            STEAM_SOLAR_BOILER, STEAM_WATER_PUMP, LARGE_FLUID_TANK, SCALABLE_STORAGE,
-            PrimitiveKilns.ALLOY_KILN, PrimitiveKilns.BRICK_KILN, PrimitiveKilns.PRIMITIVE_FURNACE,
-            IndustrialPrimitiveMachines.COKE_OVEN, IndustrialPrimitiveMachines.BLAST_FURNACE,
-            RubberMultiblocks.COAGULATION_TANK, RubberMultiblocks.SEPTIC_TANK,
-            ThermalMachines.HEAT_FURNACE, ThermalMachines.HEAT_ALLOY_FURNACE);
+
+    /**
+     * Every controller exposed by the steam creative tab and by the native-EMI machine list.
+     * The four primitive combustors are owned by {@link PrimitiveCombustors}; the heat chemical
+     * reactor is the native-HU machine of the thermal series.
+     */
+    public static final List<MultiblockMachineDefinition> CONTROLLERS;
+
+    static {
+        List<MultiblockMachineDefinition> controllers = new ArrayList<>(24);
+        Collections.addAll(controllers,
+                STEAM_CENTRIFUGE, STEAM_WIRE_MILL, STEAM_COMPRESSOR, STEAM_ORE_WASHER, STEAM_MIXER, STEAM_SIFTER,
+                STEAM_LATHE, STEAM_BENDER, STEAM_HAMMER, STEAM_EXTRACTOR, STEAM_ALLOY_FURNACE, STEAM_BREWING,
+                STEAM_SOLAR_BOILER, STEAM_WATER_PUMP, LARGE_FLUID_TANK, SCALABLE_STORAGE,
+                PrimitiveKilns.ALLOY_KILN, PrimitiveKilns.BRICK_KILN, PrimitiveKilns.PRIMITIVE_FURNACE,
+                IndustrialPrimitiveMachines.COKE_OVEN, IndustrialPrimitiveMachines.BLAST_FURNACE,
+                RubberMultiblocks.COAGULATION_TANK, RubberMultiblocks.SEPTIC_TANK,
+                ThermalMachines.HEAT_FURNACE, ThermalMachines.HEAT_ALLOY_FURNACE);
+        controllers.addAll(PrimitiveCombustors.CONTROLLERS);
+        controllers.add(ThermalMachines.HEAT_CHEMICAL_REACTOR);
+        CONTROLLERS = List.copyOf(controllers);
+    }
 
     private SteamMachines() {}
 

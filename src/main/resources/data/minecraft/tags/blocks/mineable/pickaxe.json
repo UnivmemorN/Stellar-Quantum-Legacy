@@ -2,6 +2,10 @@
   "replace": false,
   "values": [
     "stellar_quantum_steam:solar_collector",
-    "stellar_quantum_steam:tank_wall"
+    "stellar_quantum_steam:tank_wall",
+    "stellar_quantum_steam:low_pressure_tank",
+    "stellar_quantum_steam:high_pressure_tank",
+    "stellar_quantum_steam:item_firebox",
+    "stellar_quantum_steam:fluid_firebox"
   ]
 }

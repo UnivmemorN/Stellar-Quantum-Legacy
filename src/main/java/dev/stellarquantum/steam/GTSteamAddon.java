@@ -66,6 +66,8 @@ public final class GTSteamAddon implements IGTAddon {
         VulcanizingRecipes.addCraftingRecipes(provider);
         VulcanizingRecipes.addLatexRecipes(provider, SteamRubberMaterials.LATEX);
         ThermalCrafting.addRecipes(provider);
+        PrimitiveCombustorCrafting.addRecipes(provider);
+        NativeHeatRecipes.addRecipes(provider);
     }
 
     @Override

@@ -1,17 +1,28 @@
 package dev.stellarquantum.steam.dedicatedtest;
 
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
+import com.gregtechceu.gtceu.api.capability.recipe.FluidRecipeCapability;
+import com.gregtechceu.gtceu.api.recipe.GTRecipe;
+import com.gregtechceu.gtceu.api.recipe.RecipeCondition;
 import com.gregtechceu.gtceu.common.machine.multiblock.steam.SteamParallelMultiblockMachine;
 import com.gregtechceu.gtceu.common.data.GTBlocks;
 import dev.stellarquantum.steam.HeatHatchMachine;
+import dev.stellarquantum.steam.PrimitiveCombustorMachine;
 import dev.stellarquantum.steam.SteamMachines;
+import dev.stellarquantum.steam.SteamRubberMaterials;
 import dev.stellarquantum.steam.ThermalMachines;
 import dev.stellarquantum.steam.heat.HeatContainer;
+import dev.stellarquantum.steam.heat.HeatRecipeCapability;
+import dev.stellarquantum.steam.heat.TemperatureCondition;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -24,6 +35,11 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlac
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 @Mod.EventBusSubscriber(modid = "stellar_quantum_steam")
 public final class TrackingServer {
@@ -58,6 +74,20 @@ public final class TrackingServer {
     private static boolean targetUnwatched;
     private static boolean targetRewatched;
 
+    // Real high pressure solid combustor tracks in the same chunk and is frozen by unforming it
+    // before the client compares, so the pre/post observations are exact.
+    private static PrimitiveCombustorMachine producer;
+    private static BlockPos producerController;
+    private static BlockPos producerOutput;
+    private static BlockPos producerFuelBus;
+    private static BlockPos producerUnformBlock;
+    private static boolean producerFed;
+    private static boolean producerFrozen;
+    private static boolean producerMutated;
+    private static int freezeTicks;
+    private static Map<String, String> initialProducerSnapshot = Map.of();
+    private static String nativeRecipeId;
+
     @SubscribeEvent
     public static void tick(TickEvent.ServerTickEvent event) {
         if (!TrackingProtocol.enabled("server") || event.phase != TickEvent.Phase.END
@@ -91,6 +121,59 @@ public final class TrackingServer {
             if (!server.getPlayerList().getPlayers().isEmpty()) {
                 throw new AssertionError("Player joined before formation");
             }
+            if (!producerFed) {
+                producer = requireProducer(level);
+                if (!producer.isFormed()) {
+                    return;
+                }
+                ItemStack remainder = ThermalChemistryRig.machine(level, producerFuelBus,
+                        com.gregtechceu.gtceu.common.machine.multiblock.part.ItemBusPartMachine.class)
+                        .getInventory().insertItemInternal(0, new ItemStack(Items.COAL, 3), false);
+                if (!remainder.isEmpty()) {
+                    throw new AssertionError("Producer item bus did not accept real coal, remainder " + remainder);
+                }
+                producerFed = true;
+                TrackingProtocol.log("ASSERT producer formed in the tracked chunk; inserted 3 real coal controller="
+                        + producerController);
+                return;
+            }
+            if (!producerFrozen) {
+                producer = requireProducer(level);
+                if (!producer.isBurning() || producer.getBurnProgress() < 20) {
+                    return;
+                }
+                if (producer.getTemperature() <= PrimitiveCombustorMachine.ROOM_TEMPERATURE) {
+                    throw new AssertionError("Producer is burning but its real temperature readout is not above "
+                            + "room temperature: " + describeProducer(producer));
+                }
+                // Freeze exactly: an unformed controller neither burns, cools nor refreshes its
+                // synced mirror, so the client can compare persistent values without a race.
+                level.setBlockAndUpdate(producerUnformBlock, Blocks.AIR.defaultBlockState());
+                producerFrozen = true;
+                freezeTicks = 0;
+                TrackingProtocol.log("ASSERT producer naturally burning then froze by removing roof casing="
+                        + producerUnformBlock + " burnProgress=" + producer.getBurnProgress()
+                        + " temperature=" + producer.getTemperature() + "K heat="
+                        + producer.getHeatStored());
+                return;
+            }
+            if (producer.isFormed()) {
+                if (++freezeTicks > 60) {
+                    throw new AssertionError("Producer did not unform after removing " + producerUnformBlock);
+                }
+                return;
+            }
+            initialProducerSnapshot = producerSnapshot(level);
+            nativeRecipeId = findNativeRecipeId(level);
+            TrackingProtocol.writeProperties("producer-initial", initialProducerSnapshot);
+            TrackingProtocol.write("native-recipe-id", nativeRecipeId);
+            TrackingProtocol.log("ASSERT producer frozen unformed=true throttle="
+                    + initialProducerSnapshot.get("throttle") + " burnProgress="
+                    + initialProducerSnapshot.get("burnProgress") + " temperature="
+                    + initialProducerSnapshot.get("temperature") + "K heat="
+                    + initialProducerSnapshot.get("heatStored") + " capacity="
+                    + initialProducerSnapshot.get("heatCapacity")
+                    + "; native HU recipe=" + nativeRecipeId);
             TrackingProtocol.log("ASSERT dedicated=true; formed=true before player joins controller=" + controller);
             TrackingProtocol.write("server-ready", "ready");
             phase = Phase.WAIT_FOR_PLAYER;
@@ -143,6 +226,7 @@ public final class TrackingServer {
                 if (!machine.isFormed()) {
                     TrackingProtocol.log("ASSERT server formed=false while player away");
                     mutateHeatHatches(level, player);
+                    mutateProducer(level);
                     TrackingProtocol.write("server-broken", "invalid");
                     returnDelayTicks = 0;
                     phase = Phase.WAIT_BEFORE_RETURN;
@@ -225,7 +309,179 @@ public final class TrackingServer {
             throw new AssertionError("Template missing controller or gearbox");
         }
         placeHeatHatches(level);
+        placeProducer(level);
         TrackingProtocol.write("position", controller.getX() + "," + controller.getY() + "," + controller.getZ());
+    }
+
+    /**
+     * Places the real high pressure solid combustor in the tracked chunk and gives it real fuel.
+     * It is frozen by unforming before the client compares, matching the "server can pause/unform
+     * before compare" rule; no production value is ever written by the test.
+     */
+    private static void placeProducer(Level level) throws Exception {
+        BlockPos origin = TrackingProtocol.producerOrigin(controller);
+        var placed = ThermalChemistryRig.placeProducer((net.minecraft.server.level.ServerLevel) level, origin);
+        producerController = placed.controller();
+        producerOutput = placed.outputHatch().getPos();
+        producerFuelBus = placed.fuelBus().getPos();
+        producerUnformBlock = TrackingProtocol.producerUnformBlock(controller);
+        if (!new ChunkPos(producerController).equals(new ChunkPos(controller))
+                || !new ChunkPos(producerOutput).equals(new ChunkPos(controller))) {
+            throw new AssertionError("Producer must share the tracked chunk: controller=" + controller
+                    + " producer=" + producerController);
+        }
+        if (!level.getBlockState(producerUnformBlock).is(
+                dev.stellarquantum.steam.PrimitiveCombustorBlocks.HIGH_PRESSURE_TANK.get())) {
+            throw new AssertionError("Producer unform block must be a roof casing: " + producerUnformBlock
+                    + " state=" + level.getBlockState(producerUnformBlock));
+        }
+        TrackingProtocol.log("ASSERT placed real high pressure solid combustor in tracked chunk="
+                + new ChunkPos(producerController) + " controller=" + producerController
+                + " outputHatch=" + producerOutput + " fuelBus=" + producerFuelBus
+                + " outputCapacity=" + placed.outputHatch().getHeatContainer().getHeatCapacity()
+                + "HU outputMaxTemp=" + placed.outputHatch().getHeatContainer().getMaxTemperature() + "K");
+    }
+
+    private static PrimitiveCombustorMachine requireProducer(Level level) {
+        MetaMachine machine = MetaMachine.getMachine(level, producerController);
+        if (!(machine instanceof PrimitiveCombustorMachine combustor)) {
+            throw new AssertionError("Expected the high pressure solid combustor at " + producerController
+                    + " but found " + machine);
+        }
+        return combustor;
+    }
+
+    /** Explicit pre/post snapshot; the producer is already unformed, so these values are frozen. */
+    private static Map<String, String> producerSnapshot(Level level) {
+        PrimitiveCombustorMachine machine = requireProducer(level);
+        CompoundTag tag = ThermalChemistryRig.nbtTag((net.minecraft.server.level.ServerLevel) level, producerController);
+        long temperature = requireMirror(tag, "syncedTemperature");
+        long heat = requireMirror(tag, "syncedHeatStored");
+        long capacity = requireMirror(tag, "syncedHeatCapacity");
+        Map<String, String> values = new LinkedHashMap<>();
+        values.put("formed", Boolean.toString(machine.isFormed()));
+        values.put("throttle", Integer.toString(machine.getThrottle()));
+        values.put("workingEnabled", Boolean.toString(machine.isWorkingEnabled()));
+        values.put("burnProgress", Integer.toString(machine.getBurnProgress()));
+        values.put("burnDuration", Integer.toString(machine.getBurnDuration()));
+        values.put("burning", Boolean.toString(machine.isBurning()));
+        values.put("temperature", Long.toString(temperature));
+        values.put("heatStored", Long.toString(heat));
+        values.put("heatCapacity", Long.toString(capacity));
+        values.put("excessFuel", Integer.toString(machine.getExcessFuel()));
+        values.put("excessProjectedHeat", Integer.toString(machine.getExcessProjectedHeat()));
+        values.put("currentHeatPerTick", Integer.toString(machine.getCurrentHeatPerTick()));
+        if (machine.isFormed()) {
+            throw new AssertionError("Producer must be unformed before the frozen snapshot: "
+                    + describeProducer(machine));
+        }
+        if (temperature <= PrimitiveCombustorMachine.ROOM_TEMPERATURE || heat <= 0L) {
+            throw new AssertionError("Frozen producer readouts are not real heat: " + describeProducer(machine)
+                    + " mirrorTemperature=" + temperature + " mirrorHeat=" + heat);
+        }
+        return values;
+    }
+
+    private static long requireMirror(CompoundTag tag, String key) {
+        Long value = ThermalChemistryRig.findLong(tag, key);
+        if (value == null) {
+            throw new AssertionError("PrimitiveCombustorMachine must persist its DescSynced heat mirror '"
+                    + key + "' so a real tracking client can read heat/temperature; tag=" + tag);
+        }
+        return value;
+    }
+
+    /**
+     * Mutates the untracked source: the throttle change must apply to the next burn and must not
+     * reset the already burning fuel, so burn progress/duration/temperature stay frozen exactly.
+     */
+    private static void mutateProducer(Level level) throws Exception {
+        PrimitiveCombustorMachine machine = requireProducer(level);
+        if (producerMutated) {
+            throw new AssertionError("Producer was mutated twice");
+        }
+        machine.setThrottle(40);
+        Map<String, String> changed = producerSnapshot(level);
+        for (String key : new String[]{"formed", "workingEnabled", "burnProgress", "burnDuration", "burning",
+                "temperature", "heatStored", "heatCapacity", "excessFuel", "excessProjectedHeat"}) {
+            if (!changed.get(key).equals(initialProducerSnapshot.get(key))) {
+                throw new AssertionError("Frozen producer state '" + key + "' changed while untracked: "
+                        + initialProducerSnapshot.get(key) + " -> " + changed.get(key));
+            }
+        }
+        if (changed.get("throttle").equals(initialProducerSnapshot.get("throttle"))) {
+            throw new AssertionError("Producer throttle did not change while untracked");
+        }
+        TrackingProtocol.writeProperties("producer-changed", changed);
+        producerMutated = true;
+        TrackingProtocol.log("ASSERT mutated untracked producer throttle "
+                + initialProducerSnapshot.get("throttle") + " -> " + changed.get("throttle")
+                + " with frozen burn progress " + changed.get("burnProgress")
+                + " temperature=" + changed.get("temperature") + "K heat="
+                + changed.get("heatStored") + "HU epoch=" + level.getGameTime());
+    }
+
+    private static String describeProducer(PrimitiveCombustorMachine machine) {
+        HeatContainer heat = machine.getHeatBank().getContainers().isEmpty()
+                ? null : machine.getHeatBank().getContainers().get(0);
+        return "formed=" + machine.isFormed() + " throttle=" + machine.getThrottle()
+                + " workingEnabled=" + machine.isWorkingEnabled()
+                + " burn=" + machine.getBurnProgress() + "/" + machine.getBurnDuration()
+                + " burning=" + machine.isBurning()
+                + " temperature=" + machine.getTemperature() + "K"
+                + " heat=" + machine.getHeatStored() + "/" + machine.getHeatCapacity()
+                + " firstBank=" + (heat == null ? "none" : heat.toString());
+    }
+
+    /** Finds the real manager acid-route native HU recipe; its id is handed to the client. */
+    private static String findNativeRecipeId(Level level) {
+        if (!(level instanceof net.minecraft.server.level.ServerLevel serverLevel)) {
+            throw new AssertionError("Native recipe inspection requires a server level");
+        }
+        List<GTRecipe> matches = new ArrayList<>();
+        for (Recipe<?> raw : serverLevel.getRecipeManager().getRecipes()) {
+            if (!(raw instanceof GTRecipe recipe)) continue;
+            if (recipe.duration != 400) continue;
+            if (heatOf(recipe) != 30L) continue;
+            if (temperatureOf(recipe) != 673) continue;
+            if (recipe.getInputEUt().getTotalEU() != 0L) continue;
+            if (!fluidOutput(recipe, SteamRubberMaterials.RAW_RUBBER_WHEY.getFluid(1000))) continue;
+            matches.add(recipe);
+        }
+        if (matches.size() != 1) {
+            throw new AssertionError("The recipe manager must hold exactly one acid-route native HU recipe "
+                    + "(400 ticks, 30 HU/t, 673 K, whey 1000), found " + matches.size());
+        }
+        return matches.get(0).id.toString();
+    }
+
+    private static long heatOf(GTRecipe recipe) {
+        long total = 0L;
+        for (var content : recipe.getTickInputContents(HeatRecipeCapability.CAP)) {
+            Long amount = HeatRecipeCapability.CAP.of(content.content);
+            if (amount != null) total += amount;
+        }
+        return total;
+    }
+
+    private static int temperatureOf(GTRecipe recipe) {
+        int required = -1;
+        for (RecipeCondition<?> condition : recipe.conditions) {
+            if (condition instanceof TemperatureCondition temperature) {
+                required = Math.max(required, temperature.getMinKelvin());
+            }
+        }
+        return required;
+    }
+
+    private static boolean fluidOutput(GTRecipe recipe, net.minecraftforge.fluids.FluidStack wanted) {
+        for (var content : recipe.getOutputContents(FluidRecipeCapability.CAP)) {
+            var ingredient = FluidRecipeCapability.CAP.of(content.content);
+            for (var stack : ingredient.getStacks()) {
+                if (stack.isFluidStackIdentical(wanted)) return true;
+            }
+        }
+        return false;
     }
 
     /**

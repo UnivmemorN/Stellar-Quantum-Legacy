@@ -2,8 +2,15 @@ package dev.stellarquantum.steam.clienttest;
 
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
+import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
+import com.gregtechceu.gtceu.integration.xei.widgets.GTRecipeWidget;
+import com.lowdragmc.lowdraglib.gui.widget.LabelWidget;
+import com.lowdragmc.lowdraglib.gui.widget.WidgetGroup;
 import dev.stellarquantum.steam.LatexCollectorMachines;
+import dev.stellarquantum.steam.NativeHeatRecipes;
+import dev.stellarquantum.steam.PrimitiveCombustorBlocks;
+import dev.stellarquantum.steam.PrimitiveCombustors;
 import dev.stellarquantum.steam.SteamBasicMaterials;
 import dev.stellarquantum.steam.SteamItems;
 import dev.stellarquantum.steam.SteamMachines;
@@ -27,10 +34,12 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.lwjgl.glfw.GLFW;
 
+import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 
@@ -45,6 +54,21 @@ public final class EmiClientTest {
      */
     private static final Set<String> NO_CRAFTING_CONTROLLERS = Set.of("steam_water_pump", "scalable_storage");
     /**
+     * Every controller whose workbench recipe is stored by {@code VanillaRecipeHelper} under the
+     * {@code shaped/} id prefix (the thermal controllers and the whole new thermal-chemistry batch).
+     */
+    private static final Set<String> SHAPED_CONTROLLERS = Set.of(
+            "heat_furnace", "heat_alloy_furnace", "heat_chemical_reactor",
+            "low_pressure_solid_combustor", "low_pressure_fluid_combustor",
+            "high_pressure_solid_combustor", "high_pressure_fluid_combustor");
+    /**
+     * The four primitive combustors are controllers without a GT recipe map; the work order only
+     * requires their inventory models and shaped crafts, not a multiblock-info page.
+     */
+    private static final Set<String> NO_STRUCTURE_PAGE = Set.of(
+            "low_pressure_solid_combustor", "low_pressure_fluid_combustor",
+            "high_pressure_solid_combustor", "high_pressure_fluid_combustor");
+    /**
      * The native GTCEu rubber recipes that the 1.9 rubber entries replace in
      * {@code GTSteamAddon}. Their absence keeps each input on a single EMI entry.
      */
@@ -56,6 +80,18 @@ public final class EmiClientTest {
             "gtceu:extractor/raw_rubber_from_slime",
             "gtceu:centrifuge/sticky_resin_separation",
             "gtceu:centrifuge/rubber_log_separation");
+    /**
+     * Fixed audited law of every native HU page: HU/t and declared temperature. The client test
+     * asserts these literal values instead of copying the production recipe formulas.
+     */
+    private static final Map<String, long[]> NATIVE_PAGE_LAWS = Map.of(
+            "heat_chemical/sticky_resin_to_pulp", new long[] { 14, 573 },
+            "heat_chemical/pulp_to_whey", new long[] { 14, 573 },
+            "heat_chemical/sticky_resin_acid_to_whey", new long[] { 30, 673 },
+            "heat_chemical/latex_to_dust_sulfuric", new long[] { 30, 673 },
+            "heat_chemical/latex_to_dust_acetic", new long[] { 30, 673 },
+            "heat_chemical/resin_to_dust_sulfuric", new long[] { 30, 673 },
+            "heat_chemical/resin_to_dust_acetic", new long[] { 30, 673 });
     private static final long START = System.nanoTime();
     private static boolean finished;
     private static boolean windowHidden;
@@ -112,18 +148,19 @@ public final class EmiClientTest {
                 String machine = definition.getId().getPath();
                 assertItemModel(minecraft, definition.asStack());
                 var structure = manager.getRecipe(id(machine));
-                if (structure == null || !structure.getCategory().getId().toString().equals("gtceu:multiblock_info")) {
-                    throw new AssertionError("Missing multiblock page for " + machine);
+                if (!NO_STRUCTURE_PAGE.contains(machine)) {
+                    if (structure == null || !structure.getCategory().getId().toString().equals("gtceu:multiblock_info")) {
+                        throw new AssertionError("Missing multiblock page for " + machine);
+                    }
+                    openPage(minecraft, structure);
                 }
-                openPage(minecraft, structure);
                 if (NO_CRAFTING_CONTROLLERS.contains(machine)) {
                     diagnostics.append(machine).append(" source has no crafting recipe; ")
                             .append("model and structure pages opened\n");
                     continue;
                 }
                 // VanillaRecipeHelper stores both thermal controller recipes under shaped/.
-                String craftingPath = (machine.equals("heat_furnace") || machine.equals("heat_alloy_furnace"))
-                        ? "shaped/" : "crafting/";
+                String craftingPath = SHAPED_CONTROLLERS.contains(machine) ? "shaped/" : "crafting/";
                 var crafting = manager.getRecipe(id(craftingPath + machine));
                 if (crafting == null || crafting.getCategory() != VanillaEmiRecipeCategories.CRAFTING) {
                     throw new AssertionError("Missing crafting page for " + machine);
@@ -158,6 +195,49 @@ public final class EmiClientTest {
             diagnostics.append("36 source crafts/models and 18 hatch models verified\n");
             assertItemModel(minecraft, ThermalMachines.LV_HEAT_INPUT_HATCH.asStack());
             assertItemModel(minecraft, ThermalMachines.LV_HEAT_OUTPUT_HATCH.asStack());
+            // The four new casings have real models and shaped workbench pages; the two fireboxes
+            // output one block per craft in the EMI display.
+            for (var casing : List.of(PrimitiveCombustorBlocks.LOW_PRESSURE_TANK,
+                    PrimitiveCombustorBlocks.HIGH_PRESSURE_TANK,
+                    PrimitiveCombustorBlocks.ITEM_FIREBOX,
+                    PrimitiveCombustorBlocks.FLUID_FIREBOX)) {
+                var casingStack = casing.asStack();
+                assertItemModel(minecraft, casingStack);
+                var casingId = ForgeRegistries.ITEMS.getKey(casingStack.getItem());
+                var casingCraft = manager.getRecipe(ResourceLocation.fromNamespaceAndPath(
+                        casingId.getNamespace(), "shaped/" + casingId.getPath()));
+                if (casingCraft == null || casingCraft.getCategory() != VanillaEmiRecipeCategories.CRAFTING) {
+                    throw new AssertionError("Missing shaped casing page for " + casingId);
+                }
+                openPage(minecraft, casingCraft);
+                diagnostics.append(casingId.getPath()).append(" casing page opened\n");
+            }
+            // The seven native HU recipe pages are checked on the actual GTRecipeWidget that both
+            // GTEmiRecipe and the real EMI page construct from the loaded GTRecipe. This reads the
+            // real WidgetGroup/LabelWidget children instead of walking arbitrary screen objects.
+            var heatCategory = id("heat_chemical");
+            var nativePages = manager.getRecipes().stream()
+                    .filter(recipe -> recipe.getCategory().getId().equals(heatCategory))
+                    .toList();
+            if (nativePages.size() != 7) {
+                throw new AssertionError("Expected 7 native HU recipe pages under " + heatCategory +
+                        ", found " + nativePages.size());
+            }
+            for (var page : nativePages) {
+                openPage(minecraft, page);
+                var loaded = minecraft.level.getRecipeManager().byKey(page.getId()).orElse(null);
+                if (!(loaded instanceof GTRecipe gtRecipe)) {
+                    throw new AssertionError("The opened native HU page " + page.getId() +
+                            " must be backed by a loaded GTRecipe, found " + loaded);
+                }
+                assertNativeHuPage(recipePath(page), gtRecipe);
+            }
+            diagnostics.append("7 native HU pages render exactly their declared HU and temperature " +
+                    "labels without an EU placeholder\n");
+            for (var definition : PrimitiveCombustors.CONTROLLERS) {
+                assertItemModel(minecraft, definition.asStack());
+            }
+            assertItemModel(minecraft, ThermalMachines.HEAT_CHEMICAL_REACTOR.asStack());
             for (var group : List.of(UlvMachines.DEFINITIONS, UlvGenerators.DEFINITIONS,
                     LatexCollectorMachines.ALL, VulcanizingPresses.DEFINITIONS)) {
                 for (var definition : group) {
@@ -302,6 +382,152 @@ public final class EmiClientTest {
         if (!(minecraft.screen instanceof RecipeScreen screen) || screen.getFocusedCategory() != recipe.getCategory()) {
             throw new AssertionError("Could not open EMI page " + recipe.getId());
         }
+    }
+
+    /**
+     * One rendered label rectangle: the explicit LDLib widget position plus the real localized text
+     * width, so overlap and bounds are checked on what the page actually draws.
+     */
+    private record RenderedLabel(LabelWidget widget, String text, int x, int y, int width, int height) {
+
+        boolean overlaps(RenderedLabel other) {
+            return x < other.x + other.width && other.x < x + width &&
+                    y < other.y + other.height && other.y < y + height;
+        }
+    }
+
+    private static String recipePath(EmiRecipe page) {
+        var id = page.getId();
+        if (id == null || !NAMESPACE.equals(id.getNamespace())) {
+            throw new AssertionError("The opened native HU page must be addon-owned, found " + id);
+        }
+        return id.getPath();
+    }
+
+    /**
+     * Builds the real {@link GTRecipeWidget} from the loaded recipe (the exact class and constructor
+     * {@code GTEmiRecipe} uses) and asserts the recipe-specific HU and temperature labels. Only the
+     * two localized text fields declared on {@link LabelWidget} are reflected; no unrelated screen
+     * object graph is walked.
+     */
+    private static void assertNativeHuPage(String path, GTRecipe recipe) {
+        long[] law = NATIVE_PAGE_LAWS.get(path);
+        if (law == null) {
+            throw new AssertionError("Unexpected native HU recipe page " + path);
+        }
+        long expectedHeat = law[0];
+        int expectedKelvin = (int) law[1];
+        WidgetGroup widget = new GTRecipeWidget(recipe);
+        int pageWidth = widget.getSizeWidth();
+        int pageHeight = widget.getSizeHeight();
+        List<RenderedLabel> labels = new ArrayList<>();
+        for (LabelWidget label : widget.getWidgetsByType(LabelWidget.class)) {
+            String text = labelText(label);
+            if (text.isEmpty()) continue;
+            int width = Math.max(label.getSizeWidth(), Minecraft.getInstance().font.width(text));
+            int height = Math.max(label.getSizeHeight(), Minecraft.getInstance().font.lineHeight);
+            RenderedLabel rendered = new RenderedLabel(label, text, label.getPositionX(),
+                    label.getPositionY(), width, height);
+            if (rendered.x() < 0 || rendered.y() < 0 ||
+                    rendered.x() + rendered.width() > pageWidth ||
+                    rendered.y() + rendered.height() > pageHeight) {
+                throw new AssertionError("Native HU page " + path + " label '" + text + "' at " +
+                        rendered.x() + "," + rendered.y() + " (" + rendered.width() + "x" +
+                        rendered.height() + ") is outside the " + pageWidth + "x" + pageHeight +
+                        " widget");
+            }
+            labels.add(rendered);
+        }
+        RenderedLabel heatLabel = null;
+        RenderedLabel temperatureLabel = null;
+        for (RenderedLabel label : labels) {
+            String text = label.text();
+            if (text.contains("EU/t")) {
+                throw new AssertionError("Native HU page " + path +
+                        " must not show an EU/t placeholder, found label: " + text);
+            }
+            if (text.contains("HU")) {
+                if (!text.contains("HU/t")) {
+                    throw new AssertionError("Native HU page " + path +
+                            " must render the per-tick HU line, found: " + text);
+                }
+                if (!containsNumber(text, expectedHeat)) {
+                    throw new AssertionError("Native HU page " + path + " must render exactly " +
+                            expectedHeat + " HU/t, found: " + text);
+                }
+                if (heatLabel != null) {
+                    throw new AssertionError("Native HU page " + path +
+                            " must render exactly one HU label, second: " + text);
+                }
+                heatLabel = label;
+            } else if (text.contains("K") && containsNumber(text, expectedKelvin)) {
+                if (temperatureLabel != null) {
+                    throw new AssertionError("Native HU page " + path +
+                            " must render exactly one " + expectedKelvin + " K label, second: " + text);
+                }
+                temperatureLabel = label;
+            }
+        }
+        if (heatLabel == null) {
+            throw new AssertionError("Native HU page " + path + " has no " + expectedHeat + " HU/t label");
+        }
+        if (temperatureLabel == null) {
+            throw new AssertionError("Native HU page " + path + " has no " + expectedKelvin + " K label");
+        }
+        if (heatLabel.y() <= temperatureLabel.y()) {
+            throw new AssertionError("Native HU page " + path +
+                    " must place the HU label after the declared temperature label, HU y=" +
+                    heatLabel.y() + ", temperature y=" + temperatureLabel.y());
+        }
+        if (heatLabel.overlaps(temperatureLabel)) {
+            throw new AssertionError("Native HU page " + path +
+                    " HU label and temperature label rectangles overlap: HU " + heatLabel.x() + "," +
+                    heatLabel.y() + " " + heatLabel.width() + "x" + heatLabel.height() +
+                    ", temperature " + temperatureLabel.x() + "," + temperatureLabel.y() + " " +
+                    temperatureLabel.width() + "x" + temperatureLabel.height());
+        }
+        for (int first = 0; first < labels.size(); first++) {
+            for (int second = first + 1; second < labels.size(); second++) {
+                RenderedLabel a = labels.get(first);
+                RenderedLabel b = labels.get(second);
+                if (a.overlaps(b)) {
+                    throw new AssertionError("Native HU page " + path + " text rectangles overlap: '" +
+                            a.text() + "' at " + a.x() + "," + a.y() + " " + a.width() + "x" +
+                            a.height() + " and '" + b.text() + "' at " + b.x() + "," + b.y() + " " +
+                            b.width() + "x" + b.height());
+                }
+            }
+        }
+    }
+
+    private static boolean containsNumber(String text, long value) {
+        return java.util.regex.Pattern.compile("(?<!\\d)" + value + "(?!\\d)").matcher(text).find();
+    }
+
+    /**
+     * Reads the localized text of a LabelWidget. LDLib 1.0.40 exposes no text getter: the text is
+     * either a Component or a String supplier, both declared on LabelWidget itself. Only those two
+     * localized fields are reflected.
+     */
+    private static String labelText(LabelWidget label) {
+        try {
+            Field componentField = LabelWidget.class.getDeclaredField("component");
+            componentField.setAccessible(true);
+            Object component = componentField.get(label);
+            if (component instanceof net.minecraft.network.chat.Component text) {
+                return text.getString();
+            }
+            Field supplierField = LabelWidget.class.getDeclaredField("textSupplier");
+            supplierField.setAccessible(true);
+            Object supplier = supplierField.get(label);
+            if (supplier instanceof java.util.function.Supplier<?> textSupplier) {
+                Object value = textSupplier.get();
+                return value == null ? "" : value.toString();
+            }
+        } catch (ReflectiveOperationException failure) {
+            throw new AssertionError("Could not read a LabelWidget text field", failure);
+        }
+        return "";
     }
 
     private static ResourceLocation id(String path) {

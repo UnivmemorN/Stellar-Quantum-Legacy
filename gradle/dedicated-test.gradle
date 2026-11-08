@@ -13,6 +13,7 @@ dependencies {
 if (project.hasProperty('dedicatedScenario')) {
     def scenario = project.property('dedicatedScenario')
     if (!(scenario in ['restart-save', 'restart-resume', 'thermal-restart-save', 'thermal-restart-resume',
+            'thermal-chemistry-restart-save', 'thermal-chemistry-restart-resume',
             'tracking-server', 'tracking-client'])) {
         throw new GradleException("Unknown dedicated test scenario: ${scenario}")
     }
@@ -20,10 +21,13 @@ if (project.hasProperty('dedicatedScenario')) {
     def port = project.property('dedicatedPort').toString()
     def isClient = scenario == 'tracking-client'
     def isThermalRestart = scenario.startsWith('thermal-restart')
-    // Restart probes share one state file between their save and resume processes; thermal batch
-    // state is kept apart so neither suite can observe the other's measurements.
-    def stateFile = new File(sessionDir, isThermalRestart ? 'thermal-restart.properties' : 'restart.properties')
-    def worldName = isThermalRestart ? 'thermal' : (scenario.startsWith('restart') ? 'restart' : 'tracking')
+    def isChemistryRestart = scenario.startsWith('thermal-chemistry-restart')
+    // Restart probes share one state file between their save and resume processes; each batch
+    // keeps its measurements apart so no suite can observe another suite's state.
+    def stateFile = new File(sessionDir, isChemistryRestart ? 'chemistry-restart.properties'
+            : isThermalRestart ? 'thermal-restart.properties' : 'restart.properties')
+    def worldName = isChemistryRestart ? 'chemistry'
+            : isThermalRestart ? 'thermal' : (scenario.startsWith('restart') ? 'restart' : 'tracking')
     minecraft.runs.named(isClient ? 'client' : 'server').configure {
         workingDirectory isClient ? new File(sessionDir, 'client') : file(project.property('dedicatedServerDir'))
         property 'sq.test.scenario', scenario

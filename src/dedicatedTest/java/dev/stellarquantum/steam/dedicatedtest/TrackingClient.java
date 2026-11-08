@@ -1,17 +1,28 @@
 package dev.stellarquantum.steam.dedicatedtest;
 
+import com.gregtechceu.gtceu.api.capability.recipe.FluidRecipeCapability;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
+import com.gregtechceu.gtceu.api.recipe.GTRecipe;
+import com.gregtechceu.gtceu.api.recipe.RecipeCondition;
 import com.gregtechceu.gtceu.common.machine.multiblock.steam.SteamParallelMultiblockMachine;
 import com.gregtechceu.gtceu.integration.jade.provider.MultiblockStructureProvider;
+import com.lowdragmc.lowdraglib.gui.widget.LabelWidget;
+import com.lowdragmc.lowdraglib.gui.widget.WidgetGroup;
 import dev.stellarquantum.steam.HeatHatchMachine;
+import dev.stellarquantum.steam.PrimitiveCombustorMachine;
+import dev.stellarquantum.steam.SteamRubberMaterials;
 import dev.stellarquantum.steam.heat.HeatContainer;
+import dev.stellarquantum.steam.heat.HeatRecipeCapability;
+import dev.stellarquantum.steam.heat.TemperatureCondition;
 import java.net.InetSocketAddress;
+import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.ChunkStatus;
@@ -21,6 +32,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import org.apache.commons.lang3.mutable.MutableInt;
 import org.lwjgl.glfw.GLFW;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.impl.BlockAccessorClientHandler;
@@ -64,8 +76,12 @@ public final class TrackingClient {
     private static int titleReadyTicks;
     private static boolean connectionStarted;
     private static boolean configuredWindow;
+    private static boolean nativeRecipeChecked;
+    private static BlockEntity initialProducerEntity;
     /** Last materialized heat-hatch state, reported by the bounded timeout. */
     private static String heatHatchDiagnostic = "heat hatch state not sampled yet";
+    /** Last materialized producer state, reported by the bounded timeout. */
+    private static String producerDiagnostic = "producer state not sampled yet";
 
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent event) {
@@ -77,12 +93,13 @@ public final class TrackingClient {
         try {
             configureTestWindow(minecraft);
             if (TrackingProtocol.has("server-fail")) {
-                throw new AssertionError(TrackingProtocol.read("server-fail") + "; " + heatHatchDiagnostic);
+                throw new AssertionError(TrackingProtocol.read("server-fail") + "; " + heatHatchDiagnostic
+                        + "; " + producerDiagnostic);
             }
             if (System.nanoTime() - STARTED_AT > 600_000_000_000L) {
                 throw new AssertionError("Client timeout in " + phase + "; screen=" + minecraft.screen
                         + "; epoch=" + (minecraft.level == null ? "no-level" : minecraft.level.getGameTime())
-                        + "; " + heatHatchDiagnostic);
+                        + "; " + heatHatchDiagnostic + "; " + producerDiagnostic);
             }
             // A dedicated server may disconnect before the next client tick. This barrier
             // must be handled before any ClientLevel-dependent early return.
@@ -170,27 +187,39 @@ public final class TrackingClient {
         }
         BlockPos inputPos = TrackingProtocol.heatInputPosition(position);
         BlockPos outputPos = TrackingProtocol.heatOutputPosition(position);
+        BlockPos producerPos = TrackingProtocol.producerController(position);
+        BlockPos producerOutputPos = TrackingProtocol.producerOutputHatch(position);
+        BlockPos producerFuelPos = TrackingProtocol.producerFuelBus(position);
         if (!new ChunkPos(inputPos).equals(new ChunkPos(position))
-                || !new ChunkPos(outputPos).equals(new ChunkPos(position))) {
-            throw new AssertionError("Heat hatches are outside the target chunk: controller=" + position
-                    + " input=" + inputPos + " output=" + outputPos + " phase=" + phase
-                    + " epoch=" + minecraft.level.getGameTime());
+                || !new ChunkPos(outputPos).equals(new ChunkPos(position))
+                || !new ChunkPos(producerPos).equals(new ChunkPos(position))) {
+            throw new AssertionError("Tracked fixtures are outside the target chunk: controller=" + position
+                    + " input=" + inputPos + " output=" + outputPos + " producer=" + producerPos
+                    + " phase=" + phase + " epoch=" + minecraft.level.getGameTime());
         }
         if (minecraft.level.getBlockEntity(position) != null
                 || minecraft.level.getBlockEntity(inputPos) != null
-                || minecraft.level.getBlockEntity(outputPos) != null) {
+                || minecraft.level.getBlockEntity(outputPos) != null
+                || minecraft.level.getBlockEntity(producerPos) != null
+                || minecraft.level.getBlockEntity(producerOutputPos) != null
+                || minecraft.level.getBlockEntity(producerFuelPos) != null) {
             throw new AssertionError("Block entity survived chunk unload: controller="
                     + minecraft.level.getBlockEntity(position) + " input="
                     + minecraft.level.getBlockEntity(inputPos) + " output="
-                    + minecraft.level.getBlockEntity(outputPos) + " phase=" + phase
+                    + minecraft.level.getBlockEntity(outputPos) + " producer="
+                    + minecraft.level.getBlockEntity(producerPos) + " producerOutput="
+                    + minecraft.level.getBlockEntity(producerOutputPos) + " producerFuel="
+                    + minecraft.level.getBlockEntity(producerFuelPos) + " phase=" + phase
                     + " epoch=" + minecraft.level.getGameTime());
         }
         accessor = null;
         TrackingProtocol.log("ASSERT client chunk absent; target BE absent; heat hatch BEs absent="
-                + "input=" + inputPos + ",output=" + outputPos + "; oldReferenceRemoved="
+                + "input=" + inputPos + ",output=" + outputPos + "; producer BE absent=" + producerPos
+                + ",output=" + producerOutputPos + ",fuel=" + producerFuelPos + "; oldReferenceRemoved="
                 + initialEntity.isRemoved() + " oldInputRemoved="
                 + (initialInputEntity != null && initialInputEntity.isRemoved()) + " oldOutputRemoved="
-                + (initialOutputEntity != null && initialOutputEntity.isRemoved()) + "; player="
+                + (initialOutputEntity != null && initialOutputEntity.isRemoved()) + " oldProducerRemoved="
+                + (initialProducerEntity != null && initialProducerEntity.isRemoved()) + "; player="
                 + minecraft.player.position());
         TrackingProtocol.write("client-unloaded", "actual ClientChunkCache unload");
         phase = Phase.OBSERVE_RELOADED_STATE;
@@ -259,9 +288,13 @@ public final class TrackingClient {
         if (!heatHatchesReady(minecraft, position, expectedError)) {
             return;
         }
+        if (!producerReady(minecraft, position, expectedError)) {
+            return;
+        }
         TrackingProtocol.log("ASSERT remote ClientLevel formed=" + machine.isFormed()
                 + " Jade hasError=" + expectedError + " target=" + position
-                + " actualProviderTooltip=" + tooltip.getMessage());
+                + " actualProviderTooltip=" + tooltip.getMessage()
+                + " producerFrozen=" + producerDiagnostic);
         if (phase == Phase.OBSERVE_INITIAL_STATE) {
             initialEntity = entity;
             TrackingProtocol.write("client-initial", "formed=true; real Jade hasError=false");
@@ -383,6 +416,261 @@ public final class TrackingClient {
                 + " stored=" + container.getHeatStored() + "HU temperature=" + container.getTemperature()
                 + "K capacity=" + container.getHeatCapacity() + " maxTemperature="
                 + container.getMaxTemperature();
+    }
+
+    /**
+     * Compares the real tracked producer machine against the explicit frozen server snapshot.
+     *
+     * <p>The server froze the combustor by unforming it, so burn progress, temperature, heat and
+     * the throttle are stable and must be delivered by the normal chunk/block-entity sync path.
+     * The heat/temperature readouts come from the machine's {@code @DescSynced} mirror, not from a
+     * test-computed value: a client that always reports 293 K / 0 HU fails here.</p>
+     */
+    private static boolean producerReady(Minecraft minecraft, BlockPos controller, boolean reloaded)
+            throws Exception {
+        BlockPos pos = TrackingProtocol.producerController(controller);
+        if (!hasTargetChunk(minecraft, pos)) {
+            producerDiagnostic = "producer chunk not tracked yet at " + pos;
+            return false;
+        }
+        BlockEntity entity = minecraft.level.getBlockEntity(pos);
+        if (entity == null) {
+            producerDiagnostic = "producer block entity not materialized at " + pos;
+            return false;
+        }
+        MetaMachine raw = MetaMachine.getMachine(minecraft.level, pos);
+        if (!(raw instanceof PrimitiveCombustorMachine machine)) {
+            producerDiagnostic = "no PrimitiveCombustorMachine at " + pos + ": " + raw;
+            return false;
+        }
+        String snapshotName = reloaded ? "producer-changed" : "producer-initial";
+        if (!TrackingProtocol.has(snapshotName)) {
+            producerDiagnostic = "frozen producer snapshot not written yet: " + snapshotName;
+            return false;
+        }
+        Map<String, String> snapshot = TrackingProtocol.readProperties(snapshotName);
+        long temperature = machine.getTemperature();
+        long heat = machine.getHeatStored();
+        long capacity = machine.getHeatCapacity();
+        producerDiagnostic = "producer pos=" + pos + " formed=" + machine.isFormed()
+                + " throttle=" + machine.getThrottle()
+                + " workingEnabled=" + machine.isWorkingEnabled()
+                + " burnProgress=" + machine.getBurnProgress()
+                + " burnDuration=" + machine.getBurnDuration()
+                + " burning=" + machine.isBurning()
+                + " temperature=" + temperature + "K heat=" + heat + "/" + capacity
+                + " excessFuel=" + machine.getExcessFuel()
+                + " excessProjectedHeat=" + machine.getExcessProjectedHeat()
+                + " currentHeatPerTick=" + machine.getCurrentHeatPerTick()
+                + " snapshot=" + snapshotName;
+
+        if (reloaded) {
+            boolean oldRemoved = initialProducerEntity != null && initialProducerEntity.isRemoved();
+            boolean newIdentity = initialProducerEntity != null && entity != initialProducerEntity;
+            if (!oldRemoved || !newIdentity) {
+                throw new AssertionError("Retracked producer did not get a fresh block entity: oldRemoved="
+                        + oldRemoved + " newIdentity=" + newIdentity + "; " + producerDiagnostic);
+            }
+        } else {
+            initialProducerEntity = entity;
+        }
+
+        requireSnapshot(snapshot, "formed", Boolean.toString(machine.isFormed()));
+        requireSnapshot(snapshot, "throttle", Integer.toString(machine.getThrottle()));
+        requireSnapshot(snapshot, "workingEnabled", Boolean.toString(machine.isWorkingEnabled()));
+        requireSnapshot(snapshot, "burnProgress", Integer.toString(machine.getBurnProgress()));
+        requireSnapshot(snapshot, "burnDuration", Integer.toString(machine.getBurnDuration()));
+        requireSnapshot(snapshot, "burning", Boolean.toString(machine.isBurning()));
+        requireSnapshot(snapshot, "temperature", Long.toString(temperature));
+        requireSnapshot(snapshot, "heatStored", Long.toString(heat));
+        requireSnapshot(snapshot, "heatCapacity", Long.toString(capacity));
+        requireSnapshot(snapshot, "excessFuel", Integer.toString(machine.getExcessFuel()));
+        requireSnapshot(snapshot, "excessProjectedHeat", Integer.toString(machine.getExcessProjectedHeat()));
+        requireSnapshot(snapshot, "currentHeatPerTick", Integer.toString(machine.getCurrentHeatPerTick()));
+
+        if (machine.isFormed()) {
+            throw new AssertionError("Frozen producer must be unformed on the client: " + producerDiagnostic);
+        }
+        if (temperature <= PrimitiveCombustorMachine.ROOM_TEMPERATURE || heat <= 0L) {
+            throw new AssertionError("Tracking client reads no real producer heat (temperature="
+                    + temperature + "K heat=" + heat + " HU); the machine needs DescSynced heat/temperature "
+                    + "readouts; " + producerDiagnostic);
+        }
+        if (machine.getBurnProgress() <= 0) {
+            throw new AssertionError("Tracking client reads no real burn progress: " + producerDiagnostic);
+        }
+        if (!nativeRecipeChecked) {
+            if (!nativeRecipeReady(minecraft)) {
+                return false;
+            }
+            nativeRecipeChecked = true;
+        }
+        TrackingProtocol.log("ASSERT " + (reloaded ? "reloaded" : "initial") + " producer "
+                + producerDiagnostic);
+        return true;
+    }
+
+    private static void requireSnapshot(Map<String, String> snapshot, String key, String actual) {
+        String expected = snapshot.get(key);
+        if (expected == null) {
+            throw new AssertionError("Frozen producer snapshot is missing '" + key + "'");
+        }
+        if (!expected.equals(actual)) {
+            throw new AssertionError("Client producer '" + key + "' is " + actual
+                    + " but the frozen server snapshot is " + expected + "; " + producerDiagnostic);
+        }
+    }
+
+    /**
+     * Inspects the client-side copy of the real manager recipe and exercises the HU display hook.
+     * The recipe must survive the datapack network round trip with its Long heat capability and
+     * its TemperatureCondition, which also proves the client serializer found the capability.
+     */
+    private static boolean nativeRecipeReady(Minecraft minecraft) throws Exception {
+        if (!TrackingProtocol.has("native-recipe-id")) {
+            producerDiagnostic = "native HU recipe id not published yet";
+            return false;
+        }
+        ResourceLocation id = ResourceLocation.parse(TrackingProtocol.read("native-recipe-id").trim());
+        var raw = minecraft.level.getRecipeManager().byKey(id);
+        if (raw.isEmpty()) {
+            producerDiagnostic = "client recipe manager has not received " + id + " yet";
+            return false;
+        }
+        if (!(raw.get() instanceof GTRecipe recipe)) {
+            throw new AssertionError("Client stores native recipe " + id + " as "
+                    + raw.get().getClass().getName() + " instead of a GTRecipe");
+        }
+        if (recipe.duration != 400) {
+            throw new AssertionError("Client native recipe duration is " + recipe.duration + " instead of 400");
+        }
+        long heat = heatOf(recipe);
+        if (heat != 30L) {
+            throw new AssertionError("Client native recipe heat is " + heat
+                    + " HU/t but the acid route declares 30 (the 573 K routes declare 14; 7 is the legacy "
+                    + "placeholder), so the Long capability did not round-trip");
+        }
+        int temperature = temperatureOf(recipe);
+        if (temperature != 673) {
+            throw new AssertionError("Client native recipe temperature is " + temperature
+                    + " K instead of the declared 673 K");
+        }
+        if (recipe.getInputEUt().getTotalEU() != 0L) {
+            throw new AssertionError("Client native recipe still declares EU: "
+                    + recipe.getInputEUt().getTotalEU());
+        }
+        if (!fluidOutput(recipe, SteamRubberMaterials.RAW_RUBBER_WHEY.getFluid(1000))) {
+            throw new AssertionError("Client native recipe lost its 1000 mB whey output");
+        }
+        // Read the actual HU widget text, not just the recipe existence: the hook must add the
+        // translated per-tick HU line, and its shared layout cursor must advance to that line so
+        // a capability rendered later lays out below HU instead of on top of it.
+        WidgetGroup group = new WidgetGroup(0, 0, 160, 80);
+        MutableInt yOffset = new MutableInt(0);
+        HeatRecipeCapability.CAP.addXEIInfo(group, 0, recipe,
+                recipe.getTickInputContents(HeatRecipeCapability.CAP), true, true, yOffset);
+        java.util.List<LabelWidget> labels = group.getWidgetsByType(LabelWidget.class);
+        LabelWidget heatLabel = null;
+        for (LabelWidget label : labels) {
+            String text = labelText(label);
+            if (text.contains("HU/t") && containsNumber(text, heat)) {
+                heatLabel = label;
+                break;
+            }
+        }
+        if (heatLabel == null) {
+            throw new AssertionError("The native HU recipe page added no LabelWidget with the localized '"
+                    + heat + " HU/t' text (widgets=" + group.widgets.size() + ", labels="
+                    + labelTexts(labels) + "); HeatRecipeCapability.addXEIInfo must emit the "
+                    + "translated HU line");
+        }
+        if (yOffset.getValue() <= 0) {
+            throw new AssertionError("HeatRecipeCapability.addXEIInfo did not advance the shared "
+                    + "yOffset cursor (yOffset=" + yOffset.getValue() + "); a later capability would "
+                    + "overlap the HU label at y=" + heatLabel.getPositionY());
+        }
+        if (yOffset.getValue() != heatLabel.getPositionY()) {
+            throw new AssertionError("HeatRecipeCapability.addXEIInfo left the shared yOffset cursor at "
+                    + yOffset.getValue() + " but drew the HU label at y=" + heatLabel.getPositionY()
+                    + "; the cursor must be set to the actual drawn label position");
+        }
+        TrackingProtocol.log("ASSERT client native HU recipe id=" + id + " duration=" + recipe.duration
+                + " heat=" + heat + "HU/t temperature=" + temperature + "K EU=0 whey=1000mB"
+                + " huLabels=" + labels.size() + " heatLabelY=" + heatLabel.getPositionY()
+                + " yOffset=" + yOffset.getValue());
+        return true;
+    }
+
+    /**
+     * Localized texts of the labels actually added to the recipe page, for failure diagnostics.
+     */
+    private static String labelTexts(java.util.List<LabelWidget> labels) {
+        StringBuilder text = new StringBuilder("[");
+        for (int index = 0; index < labels.size(); index++) {
+            if (index > 0) text.append(", ");
+            text.append('\'').append(labelText(labels.get(index))).append('\'');
+        }
+        return text.append(']').toString();
+    }
+
+    private static boolean containsNumber(String text, long value) {
+        return java.util.regex.Pattern.compile("(?<!\\d)" + value + "(?!\\d)").matcher(text).find();
+    }
+
+    /**
+     * Reads the localized text of a {@link LabelWidget}. LDLib exposes no text getter: the text is
+     * either a Component or a String supplier, both declared on LabelWidget itself (the same two
+     * verified fields {@code EmiClientTest.labelText} reflects). No unrelated object graph is
+     * walked.
+     */
+    private static String labelText(LabelWidget label) {
+        try {
+            java.lang.reflect.Field componentField = LabelWidget.class.getDeclaredField("component");
+            componentField.setAccessible(true);
+            Object component = componentField.get(label);
+            if (component instanceof Component text) {
+                return text.getString();
+            }
+            java.lang.reflect.Field supplierField = LabelWidget.class.getDeclaredField("textSupplier");
+            supplierField.setAccessible(true);
+            Object supplier = supplierField.get(label);
+            if (supplier instanceof java.util.function.Supplier<?> textSupplier) {
+                Object value = textSupplier.get();
+                return value == null ? "" : value.toString();
+            }
+        } catch (ReflectiveOperationException failure) {
+            throw new AssertionError("Could not read a LabelWidget text field", failure);
+        }
+        return "";
+    }
+
+    private static long heatOf(GTRecipe recipe) {
+        long total = 0L;
+        for (var content : recipe.getTickInputContents(HeatRecipeCapability.CAP)) {
+            Long amount = HeatRecipeCapability.CAP.of(content.content);
+            if (amount != null) total += amount;
+        }
+        return total;
+    }
+
+    private static int temperatureOf(GTRecipe recipe) {
+        int required = -1;
+        for (RecipeCondition<?> condition : recipe.conditions) {
+            if (condition instanceof TemperatureCondition temperature) {
+                required = Math.max(required, temperature.getMinKelvin());
+            }
+        }
+        return required;
+    }
+
+    private static boolean fluidOutput(GTRecipe recipe, net.minecraftforge.fluids.FluidStack wanted) {
+        for (var content : recipe.getOutputContents(FluidRecipeCapability.CAP)) {
+            var ingredient = FluidRecipeCapability.CAP.of(content.content);
+            for (var stack : ingredient.getStacks()) {
+                if (stack.isFluidStackIdentical(wanted)) return true;
+            }
+        }
+        return false;
     }
 
     private static boolean matchesExpectedResponse(CompoundTag response, BlockPos position, boolean expectedError) {

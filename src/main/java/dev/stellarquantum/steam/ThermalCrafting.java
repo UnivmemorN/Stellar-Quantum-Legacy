@@ -38,7 +38,9 @@ import java.util.function.Consumer;
  * generated advancement files unlock.</p>
  *
  * <p>The heat furnace recipe is unchanged. The heat alloy furnace is {@code CGC / FMF / CGC} with
- * steel solid casing, steel firebox, our ULV alloy smelter controller and the LV circuit tag.</p>
+ * steel solid casing, steel firebox, our ULV alloy smelter controller and the LV circuit tag. The
+ * heat chemical reactor is the source {@code CRC / PMP / CHC} recipe: four ULV circuits, a steel
+ * rotor, two large steel fluid pipes, the ULV electric pump and steel solid casing.</p>
  *
  * <p>There is deliberately no heat hatch recipe: the full pinned GTQT 1.9 archive and the 1.8.7
  * pack scripts contain no hatch crafting source, so none is invented here.</p>
@@ -86,6 +88,17 @@ final class ThermalCrafting {
                 'F', new ItemStack(GTBlocks.FIREBOX_STEEL.get()),
                 'M', ulvMachine("ulv_alloy_smelter"),
                 'G', CustomTags.LV_CIRCUITS);
+
+        // Source MachineRecipes verbatim: CRC / PMP / CHC with four ULV circuits, one steel
+        // rotor, two large steel fluid pipes, the ULV electric pump and steel solid casing.
+        VanillaRecipeHelper.addShapedRecipe(provider, id("heat_chemical_reactor"),
+                ThermalMachines.HEAT_CHEMICAL_REACTOR.asStack(),
+                "CRC", "PMP", "CHC",
+                'C', CustomTags.ULV_CIRCUITS,
+                'R', material(TagPrefix.rotor, GTMaterials.Steel),
+                'P', material(TagPrefix.pipeLargeFluid, GTMaterials.Steel),
+                'M', SteamItems.ULV_ELECTRIC_PUMP.asStack(),
+                'H', new ItemStack(GTBlocks.CASING_STEEL_SOLID.get()));
     }
 
     private static void addSourceRecipes(Consumer<FinishedRecipe> provider, String baseId,

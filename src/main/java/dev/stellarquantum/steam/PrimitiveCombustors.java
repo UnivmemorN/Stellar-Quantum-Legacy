@@ -1,0 +1,81 @@
+package dev.stellarquantum.steam;
+
+import com.gregtechceu.gtceu.GTCEu;
+import com.gregtechceu.gtceu.api.data.RotationState;
+import com.gregtechceu.gtceu.api.machine.MultiblockMachineDefinition;
+import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+
+import java.util.List;
+
+/**
+ * Registration of the four GTSteam 1.9 primitive combustors.
+ *
+ * <p>Registry ids equal the source machine ids:</p>
+ * <ul>
+ *     <li>{@code low_pressure_solid_combustor}</li>
+ *     <li>{@code low_pressure_fluid_combustor}</li>
+ *     <li>{@code high_pressure_solid_combustor}</li>
+ *     <li>{@code high_pressure_fluid_combustor}</li>
+ * </ul>
+ *
+ * <p>All four are custom controllers ({@link PrimitiveCombustorMachine}) because the source
+ * does not run a recipe map: fuel is taken from native item/fluid maps by hand. The
+ * {@code DUMMY_RECIPES} recipe type only satisfies the multiblock builder; no recipe logic is
+ * created. {@link #CONTROLLERS} is the list the steam machine tab and the creative tab consume.</p>
+ */
+public final class PrimitiveCombustors {
+
+    public static final MultiblockMachineDefinition LOW_PRESSURE_SOLID =
+            build(PrimitiveCombustorProfile.LOW_PRESSURE_SOLID);
+    public static final MultiblockMachineDefinition LOW_PRESSURE_FLUID =
+            build(PrimitiveCombustorProfile.LOW_PRESSURE_FLUID);
+    public static final MultiblockMachineDefinition HIGH_PRESSURE_SOLID =
+            build(PrimitiveCombustorProfile.HIGH_PRESSURE_SOLID);
+    public static final MultiblockMachineDefinition HIGH_PRESSURE_FLUID =
+            build(PrimitiveCombustorProfile.HIGH_PRESSURE_FLUID);
+
+    /** The four combustor definitions, in source order. */
+    public static final List<MultiblockMachineDefinition> CONTROLLERS = List.of(
+            LOW_PRESSURE_SOLID, LOW_PRESSURE_FLUID, HIGH_PRESSURE_SOLID, HIGH_PRESSURE_FLUID);
+
+    private PrimitiveCombustors() {}
+
+    private static MultiblockMachineDefinition build(PrimitiveCombustorProfile profile) {
+        boolean highPressure = profile.highPressure();
+        String id = (highPressure ? "high" : "low") + "_pressure_"
+                + (profile.fluidFuel() ? "fluid" : "solid") + "_combustor";
+
+        ResourceLocation casingTexture = highPressure
+                ? GTCEu.id("block/casings/solid/machine_casing_solid_steel")
+                : GTCEu.id("block/casings/solid/machine_casing_bronze_plated_bricks");
+        ResourceLocation fireboxOverlay = GTCEu.id(highPressure
+                ? "block/multiblock/generator/large_steel_boiler"
+                : "block/multiblock/generator/large_bronze_boiler");
+
+        return GTSteamModern.REGISTRATE
+                .multiblock(id, holder -> new PrimitiveCombustorMachine(holder, profile))
+                .rotationState(RotationState.NON_Y_AXIS)
+                .allowExtendedFacing(false)
+                .appearanceBlock(PrimitiveCombustorBlocks.tankFor(profile))
+                .recipeType(GTRecipeTypes.DUMMY_RECIPES)
+                .pattern(definition -> PrimitiveCombustorMachine.pattern(definition, profile))
+                .tooltips(Component.translatable("stellar_quantum_steam.machine.primitive_combustor.stats",
+                        profile.heatPerTick(), profile.maxTemperature(), profile.runtimeMultiplier()))
+                .tooltips(Component.translatable(profile.fluidFuel()
+                        ? "stellar_quantum_steam.machine.primitive_combustor.fuel.fluid"
+                        : "stellar_quantum_steam.machine.primitive_combustor.fuel.solid"))
+                .tooltips(Component.translatable(
+                        "stellar_quantum_steam.machine.primitive_combustor.throttle_hint"))
+                .tooltips(Component.translatable(
+                        "stellar_quantum_steam.machine.primitive_combustor.preheat_hint"))
+                .tooltips(Component.translatable("stellar_quantum_steam.machine.heat.startup_hint"))
+                .workableCasingModel(casingTexture, fireboxOverlay)
+                .register();
+    }
+
+    public static void init() {
+        // Loading this class registers the definitions during GTM's machine registry event.
+    }
+}
