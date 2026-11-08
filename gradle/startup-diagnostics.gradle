@@ -1,0 +1,138 @@
+// Pure launch-log acceptance checks for runGameTestServer, applied by build.gradle.
+// Everything here works on captured text only: no game runtime, files, or network access.
+//
+// A launch is accepted only when both hold:
+//   1. this launch contains the GameTest "All N required tests passed" summary, and
+//   2. this launch contains no recipe/advancement parse error for this mod's namespace,
+//      and no same-input GT recipe conflict involving this mod's namespace.
+// Benign warnings (config corrections, Forge version notices, third-party errors) are ignored.
+
+def startupDiagnosticsProblems = { String text, String namespace ->
+    def problems = []
+    // Forge logs "Parsing error loading recipe <id>" and
+    // "Parsing error loading custom advancement <id>"; only our namespace blocks the launch.
+    def resourcePattern = ~/Parsing error loading (?:custom )?(?:recipe|advancement) ([a-z0-9_.-]+):/
+    // GTM rejects same-input recipes in either direction; the conflict is ours when either side is ours.
+    def conflictPattern = ~/Attempted to add GTRecipe: (\S+?), which conflicts with (\S+)/
+    text.readLines().each { String line ->
+        def resource = resourcePattern.matcher(line)
+        if (resource.find() && resource.group(1) == namespace) {
+            problems << "resource parse error (recipe/advancement): ${line}"
+        }
+        def conflict = conflictPattern.matcher(line)
+        if (conflict.find()) {
+            def added = conflict.group(1)
+            def existing = conflict.group(2)
+            if (added.startsWith(namespace + ':') || existing.startsWith(namespace + ':')) {
+                problems << "GT recipe input conflict: ${line}"
+            }
+        }
+    }
+    problems
+}
+
+def hasSuccessfulGameTestSummary = { String text ->
+    (text =~ /All [1-9]\d* required tests passed/).find()
+}
+
+// Single acceptance rule shared by runGameTestServer doLast and the self-test below.
+def launchAcceptanceProblems = { String text, String namespace ->
+    def problems = []
+    if (!hasSuccessfulGameTestSummary.call(text)) {
+        problems << 'No successful GameTest summary in this launch.'
+    }
+    problems.addAll(startupDiagnosticsProblems.call(text, namespace))
+    problems.unique()
+}
+
+ext.startupDiagnosticsProblems = startupDiagnosticsProblems
+ext.hasSuccessfulGameTestSummary = hasSuccessfulGameTestSummary
+ext.launchAcceptanceProblems = launchAcceptanceProblems
+
+// Fixtures use the three failures seen in the real port plus benign/third-party logs.
+def startupDiagnosticSamples = [
+        [
+                name     : 'real failure: own advancement parse error',
+                accepted : false,
+                offending: '[main/ERROR] [minecraft/ServerAdvancementManager]: Parsing error loading custom advancement stellar_quantum_steam:recipes/misc/example: Expected item to be a JsonObject',
+                lines    : [
+                        '[main/INFO] [minecraft/MinecraftServer]: Preparing level "gtsteam-flat-v1"',
+                        '[main/ERROR] [minecraft/ServerAdvancementManager]: Parsing error loading custom advancement stellar_quantum_steam:recipes/misc/example: Expected item to be a JsonObject',
+                        '[main/INFO] [net.minecraftforge.gametest]: All 16 required tests passed, 0 required tests failed',
+                ],
+        ],
+        [
+                name     : 'real failure: own recipe conflicts with an existing GTM recipe',
+                accepted : false,
+                offending: '[main/WARN] [GregTechCEu]: Attempted to add GTRecipe: stellar_quantum_steam:extractor/rubber/sticky_resin_to_latex, which conflicts with gtceu:extractor/raw_rubber_from_sticky_resin',
+                lines    : [
+                        '[main/INFO] [net.minecraftforge.gametest]: All 16 required tests passed, 0 required tests failed',
+                        '[main/WARN] [GregTechCEu]: Attempted to add GTRecipe: stellar_quantum_steam:extractor/rubber/sticky_resin_to_latex, which conflicts with gtceu:extractor/raw_rubber_from_sticky_resin',
+                ],
+        ],
+        [
+                name     : 'real failure: existing GTM recipe conflicts with one of ours',
+                accepted : false,
+                offending: '[main/WARN] [GregTechCEu]: Attempted to add GTRecipe: gtceu:extractor/raw_rubber_from_sapling, which conflicts with stellar_quantum_steam:extractor/rubber/rubber_sapling_to_latex',
+                lines    : [
+                        '[main/INFO] [net.minecraftforge.gametest]: All 16 required tests passed, 0 required tests failed',
+                        '[main/WARN] [GregTechCEu]: Attempted to add GTRecipe: gtceu:extractor/raw_rubber_from_sapling, which conflicts with stellar_quantum_steam:extractor/rubber/rubber_sapling_to_latex',
+                ],
+        ],
+        [
+                name     : 'own recipe parse error',
+                accepted : false,
+                offending: '[main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe stellar_quantum_steam:extractor/rubber/broken: Expected item to be a JsonObject',
+                lines    : [
+                        '[main/INFO] [net.minecraftforge.gametest]: All 16 required tests passed, 0 required tests failed',
+                        '[main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe stellar_quantum_steam:extractor/rubber/broken: Expected item to be a JsonObject',
+                ],
+        ],
+        [
+                name    : 'benign launch: Forge/config warnings and unrelated third-party logs',
+                accepted: true,
+                lines   : [
+                        '[main/WARN] [net.minecraftforge.fml.loading.VersionChecker]: This server is not running the latest version of Forge.',
+                        '[main/WARN] [net.minecraftforge.common.ForgeConfigSpec/CORE]: Configuration file ./config/gtceu.yaml is not correct. Correcting',
+                        '[main/WARN] [GregTechCEu]: Config value maxVeinSize was out of range; using the default value',
+                        '[main/ERROR] [minecraft/ServerAdvancementManager]: Parsing error loading custom advancement other_mod:recipes/misc/example: Expected item to be a JsonObject',
+                        '[main/ERROR] [minecraft/ServerAdvancementManager]: Parsing error loading custom advancement stellar_quantum_steam_addon:recipes/misc/example: Expected item to be a JsonObject',
+                        '[main/WARN] [GregTechCEu]: Attempted to add GTRecipe: gtceu:extractor/one, which conflicts with gtceu:extractor/two',
+                        '[main/INFO] [net.minecraftforge.gametest]: All 16 required tests passed, 0 required tests failed',
+                ],
+        ],
+        [
+                name          : 'benign launch without a GameTest summary',
+                accepted      : false,
+                summaryProblem: true,
+                lines         : [
+                        '[main/INFO] [net.minecraftforge.fml.ModLoader]: Loading 42 mods',
+                        '[main/WARN] [net.minecraftforge.fml.loading.VersionChecker]: This server is not running the latest version of Forge.',
+                ],
+        ],
+]
+
+tasks.register('selfTestStartupDiagnostics') {
+    group = 'verification'
+    description = 'Validate launch-log acceptance without launching the game (real failures plus benign/third-party logs).'
+    doLast {
+        def failures = []
+        startupDiagnosticSamples.each { sample ->
+            def problems = launchAcceptanceProblems.call(sample.lines.join('\n'), mod_id)
+            def accepted = problems.isEmpty()
+            if (accepted != sample.accepted) {
+                failures << "${sample.name}: expected accepted=${sample.accepted} but got ${accepted}; problems=${problems}"
+            }
+            if (sample.offending && !problems.any { it.contains(sample.offending) }) {
+                failures << "${sample.name}: no problem lists the offending line: ${sample.offending}"
+            }
+            if (sample.summaryProblem && !problems.any { it.contains('No successful GameTest summary') }) {
+                failures << "${sample.name}: missing the no-summary problem"
+            }
+        }
+        if (failures) {
+            throw new GradleException('startup diagnostics self-test failed:\n - ' + failures.join('\n - '))
+        }
+        logger.lifecycle("startup diagnostics self-test passed: ${startupDiagnosticSamples.size()} samples")
+    }
+}

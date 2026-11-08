@@ -134,17 +134,25 @@ tasks.named('processResources', ProcessResources) {
 
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 tasks.named('jar') { finalizedBy 'reobfJar' }
-tasks.named('check') { dependsOn 'runGameTestServer' }
+apply from: 'gradle/startup-diagnostics.gradle'
+tasks.named('check') { dependsOn 'runGameTestServer', 'selfTestStartupDiagnostics' }
 tasks.matching { it.name == 'runGameTestServer' }.configureEach {
     dependsOn prepareGameTestWorld
     // Forge 47 can exit with status 0 on a mod-loading error, before starting any tests.
     def launchOutput = new ByteArrayOutputStream()
+    def launchErrorOutput = new ByteArrayOutputStream()
     doFirst {
         standardOutput = new org.apache.commons.io.output.TeeOutputStream(System.out, launchOutput)
+        // Also capture stderr so ERROR lines on that stream cannot bypass acceptance.
+        standardError = new org.apache.commons.io.output.TeeOutputStream(System.err, launchErrorOutput)
     }
     doLast {
-        if (!(launchOutput.toString('UTF-8') =~ /All [1-9]\d* required tests passed/).find()) {
-            throw new GradleException('No successful GameTest summary in this launch. See run/gameTestServer/logs/latest.log')
+        // Keep stdout/stderr contiguous (lines never interleave) and judge this launch as a whole.
+        def launchText = launchOutput.toString('UTF-8') + '\n' + launchErrorOutput.toString('UTF-8')
+        def problems = project.ext.launchAcceptanceProblems.call(launchText, mod_id)
+        if (!problems.isEmpty()) {
+            throw new GradleException('GameTest launch acceptance failed:\n - ' + problems.join('\n - ') +
+                    '\nSee run/gameTestServer/logs/latest.log')
         }
     }
 }
