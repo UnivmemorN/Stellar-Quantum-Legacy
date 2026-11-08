@@ -36,6 +36,9 @@ public final class GTSteamAddon implements IGTAddon {
         PrimitiveFuels.addRecipes(provider);
         LigniteChainRecipes.addRecipes(provider);
         WoodChainRecipes.addRecipes(provider);
+        UlvRecipeTypes.addRecipes(provider);
+        UlvAgeRecipes.addRecipes(provider);
+        VacuumComponentRecipes.addRecipes(provider, SteamItems.VACUUM_TUBE_COMPONENTS.get());
     }
 
     @Override

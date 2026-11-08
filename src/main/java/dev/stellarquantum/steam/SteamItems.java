@@ -46,6 +46,24 @@ public final class SteamItems {
                                 SteamConveyor.ITEMS_PER_SECOND));
                     })))
             .register();
+    public static final ItemEntry<Item> ULV_EMITTER = GTSteamModern.REGISTRATE
+            .item("ulv_emitter", Item::new)
+            .lang("ULV Emitter")
+            .register();
+    public static final ItemEntry<Item> ULV_SENSOR = GTSteamModern.REGISTRATE
+            .item("ulv_sensor", Item::new)
+            .lang("ULV Sensor")
+            .register();
+    public static final ItemEntry<Item> ULV_FIELD_GENERATOR = GTSteamModern.REGISTRATE
+            .item("ulv_field_generator", Item::new)
+            .lang("ULV Field Generator")
+            .register();
+    // Placeholder item of the 1.9 vacuum tube chain.  It is intentionally added without a
+    // recipe: the thermionic processor that produced it belongs to the heat stage.
+    public static final ItemEntry<Item> VACUUM_TUBE_COMPONENTS = GTSteamModern.REGISTRATE
+            .item("vacuum_tube_component", Item::new)
+            .lang("Vacuum Tube Component")
+            .register();
 
     private SteamItems() {}
 

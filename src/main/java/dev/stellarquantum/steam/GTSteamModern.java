@@ -32,16 +32,21 @@ public final class GTSteamModern {
 
     private void registerMachines(GTCEuAPI.RegisterEvent<ResourceLocation, MachineDefinition> event) {
         PrimitiveHatches.init();
+        UlvMachines.init();
+        UlvGenerators.init();
         SteamMachines.init();
     }
 
     private void registerRecipeTypes(GTCEuAPI.RegisterEvent<ResourceLocation, GTRecipeType> event) {
         KilnRecipes.init();
+        UlvRecipeTypes.init();
     }
 
     private void addCreativeItems(BuildCreativeModeTabContentsEvent event) {
         if (event.getTab() == GTCreativeModeTabs.MACHINE.get()) {
             SteamMachines.CONTROLLERS.forEach(machine -> event.accept(machine.asStack()));
+            UlvMachines.DEFINITIONS.forEach(machine -> event.accept(machine.asStack()));
+            UlvGenerators.DEFINITIONS.forEach(machine -> event.accept(machine.asStack()));
             event.accept(PrimitiveHatches.IMPORT_HATCH.asStack());
             event.accept(PrimitiveHatches.EXPORT_HATCH.asStack());
         }
@@ -51,6 +56,10 @@ public final class GTSteamModern {
             event.accept(SteamItems.ULV_ELECTRIC_PISTON.asStack());
             event.accept(SteamItems.ULV_ROBOT_ARM.asStack());
             event.accept(SteamItems.ULV_CONVEYOR_MODULE.asStack());
+            event.accept(SteamItems.ULV_EMITTER.asStack());
+            event.accept(SteamItems.ULV_SENSOR.asStack());
+            event.accept(SteamItems.ULV_FIELD_GENERATOR.asStack());
+            event.accept(SteamItems.VACUUM_TUBE_COMPONENTS.asStack());
             event.accept(SteamCeramics.UNBURNED_CERAMIC_TILES.asStack());
             event.accept(SteamCeramics.BURNED_CERAMIC_TILES.asStack());
             event.accept(SteamCeramics.GALVANIZED_CERAMIC_TILE.asStack());

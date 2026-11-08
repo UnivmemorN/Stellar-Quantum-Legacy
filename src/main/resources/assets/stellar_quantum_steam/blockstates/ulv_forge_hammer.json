@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "stellar_quantum_steam:block/machine/ulv_forge_hammer",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "stellar_quantum_steam:block/machine/ulv_forge_hammer"
+    },
+    "facing=south": {
+      "model": "stellar_quantum_steam:block/machine/ulv_forge_hammer",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stellar_quantum_steam:block/machine/ulv_forge_hammer",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "textures": {
+    "layer0": "gtceu:item/vacuum_tube"
+  },
+  "parent": "minecraft:item/generated"
+}
+
