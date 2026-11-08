@@ -63,7 +63,7 @@
   "stellar_quantum_steam.brick_kiln": "砖窑",
   "gtceu.jei.ore_vein.lignite_vein": "褐煤矿脉",
   "stellar_quantum_steam.machine.ulv.tooltip": "GTSteam ULV 级机器：输入 8 EU/t，仅处理 ULV 及以下配方。",
-  "stellar_quantum_steam.machine.ulv_generator.tooltip": "GTSteam ULV 发电机：输出 8 EU/t，使用 1.9 原始燃料配方。",
+  "stellar_quantum_steam.machine.ulv_generator.tooltip": "输出 8 EU/t；单方块发电机自动销毁全部物品和流体副产物。",
   "block.stellar_quantum_steam.ulv_electric_furnace": "ULV 电炉",
   "block.stellar_quantum_steam.ulv_macerator": "ULV 研磨机",
   "block.stellar_quantum_steam.ulv_alloy_smelter": "ULV 合金炉",

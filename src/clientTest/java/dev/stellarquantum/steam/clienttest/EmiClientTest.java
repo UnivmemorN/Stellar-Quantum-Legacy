@@ -4,7 +4,10 @@ import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
 import dev.stellarquantum.steam.SteamBasicMaterials;
+import dev.stellarquantum.steam.SteamItems;
 import dev.stellarquantum.steam.SteamMachines;
+import dev.stellarquantum.steam.UlvGenerators;
+import dev.stellarquantum.steam.UlvMachines;
 import dev.emi.emi.api.EmiApi;
 import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.recipe.VanillaEmiRecipeCategories;
@@ -98,6 +101,27 @@ public final class EmiClientTest {
                 openPage(minecraft, structure);
                 diagnostics.append(machine).append(" crafting and structure pages opened\n");
             }
+            for (var group : List.of(UlvMachines.DEFINITIONS, UlvGenerators.DEFINITIONS)) {
+                for (var definition : group) {
+                    openCraftingForItem(minecraft, diagnostics, definition.asStack());
+                }
+            }
+            for (var part : List.of(SteamItems.ULV_EMITTER, SteamItems.ULV_SENSOR,
+                    SteamItems.ULV_FIELD_GENERATOR)) {
+                openCraftingForItem(minecraft, diagnostics, part.asStack());
+            }
+            assertItemModel(minecraft, SteamItems.VACUUM_TUBE_COMPONENTS.asStack());
+            checkPages(minecraft, diagnostics, "gtceu:assembler",
+                    "assembler/vacuum_tube_components_copper",
+                    "assembler/vacuum_tube_components_annealed_copper");
+            checkPages(minecraft, diagnostics, "stellar_quantum_steam:ulv_steam_turbine_fuels",
+                    "ulv_steam_turbine_fuels/steam");
+            checkPages(minecraft, diagnostics, "stellar_quantum_steam:ulv_gas_turbine_fuels",
+                    "ulv_gas_turbine_fuels/natural_gas");
+            checkPages(minecraft, diagnostics, "stellar_quantum_steam:ulv_combustion_generator_fuels",
+                    "ulv_combustion_generator_fuels/raw_oil");
+            checkPages(minecraft, diagnostics, "stellar_quantum_steam:ulv_semi_fluid_generator_fuels",
+                    "ulv_semi_fluid_generator_fuels/biomass");
             checkPages(minecraft, diagnostics, "minecraft:crafting",
                     "ulv_electric_motor", "ulv_electric_pump", "ulv_electric_piston", "ulv_conveyor_module",
                     "ulv_robot_arm",
@@ -142,6 +166,19 @@ public final class EmiClientTest {
         } catch (Throwable failure) {
             complete(minecraft, "FAIL\n" + failure + "\n");
         }
+    }
+
+    private static void openCraftingForItem(Minecraft minecraft, StringBuilder diagnostics, ItemStack item) {
+        assertItemModel(minecraft, item);
+        var recipe = EmiApi.getRecipeManager().getRecipes().stream()
+                .filter(candidate -> candidate.getCategory() == VanillaEmiRecipeCategories.CRAFTING)
+                .filter(candidate -> candidate.getId() != null &&
+                        NAMESPACE.equals(candidate.getId().getNamespace()))
+                .filter(candidate -> candidate.getOutputs().stream()
+                        .anyMatch(output -> output.getItemStack().is(item.getItem())))
+                .findFirst().orElseThrow(() -> new AssertionError("Missing crafting page for " + item));
+        openPage(minecraft, recipe);
+        diagnostics.append(recipe.getId()).append(" crafting page opened\n");
     }
 
     private static void assertItemModel(Minecraft minecraft, ItemStack item) {

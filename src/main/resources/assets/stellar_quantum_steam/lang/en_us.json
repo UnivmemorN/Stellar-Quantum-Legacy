@@ -63,7 +63,7 @@
   "stellar_quantum_steam.brick_kiln": "Brick Kiln",
   "gtceu.jei.ore_vein.lignite_vein": "Lignite Vein",
   "stellar_quantum_steam.machine.ulv.tooltip": "GTSteam ULV machine: 8 EU/t input, runs recipes up to ULV tier.",
-  "stellar_quantum_steam.machine.ulv_generator.tooltip": "GTSteam ULV generator: 8 EU/t output, burns the original 1.9 fuels.",
+  "stellar_quantum_steam.machine.ulv_generator.tooltip": "Generates 8 EU/t. Single-block generators discard all item and fluid byproducts.",
   "block.stellar_quantum_steam.ulv_electric_furnace": "ULV Electric Furnace",
   "block.stellar_quantum_steam.ulv_macerator": "ULV Macerator",
   "block.stellar_quantum_steam.ulv_alloy_smelter": "ULV Alloy Smelter",
