@@ -62,6 +62,18 @@ tasks.register('checkEmiClient') {
         if (!result.readLines().contains('PASS')) {
             throw new GradleException("EMI client did not pass:\n${result}\nLog: ${emiTestDirectory}/logs/latest.log")
         }
+        def clientLog = new File(emiTestDirectory, 'logs/latest.log')
+        def lines = clientLog.readLines('UTF-8')
+        def missingModels = []
+        lines.eachWithIndex { line, index ->
+            if (line.contains("Missing textures in model ${mod_id}:") ||
+                    (line.contains('Unable to load model') && line.contains("${mod_id}:"))) {
+                missingModels << line + (index + 1 < lines.size() ? '\n' + lines[index + 1] : '')
+            }
+        }
+        if (!missingModels.isEmpty()) {
+            throw new GradleException('Addon models reference missing assets:\n' + missingModels.unique().join('\n'))
+        }
         logger.lifecycle("EMI client PASS: ${emiTestResult}")
     }
 }
