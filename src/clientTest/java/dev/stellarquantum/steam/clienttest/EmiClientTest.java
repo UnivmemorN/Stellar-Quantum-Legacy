@@ -139,8 +139,13 @@ public final class EmiClientTest {
             }
             assertItemModel(minecraft, SteamItems.VACUUM_TUBE_COMPONENTS.asStack());
             checkPages(minecraft, diagnostics, "gtceu:assembler",
-                    "assembler/vacuum_tube_components_copper",
-                    "assembler/vacuum_tube_components_annealed_copper");
+                    "gtceu:assembler/vacuum_tube_red_alloy",
+                    "gtceu:assembler/vacuum_tube_red_alloy_annealed");
+            for (String deferred : List.of("vacuum_tube_components_copper", "vacuum_tube_components_annealed_copper")) {
+                if (manager.getRecipe(id("assembler/" + deferred)) != null) {
+                    throw new AssertionError("Phase two circuit replacement enabled too early: " + deferred);
+                }
+            }
             for (String upgrade : List.of("storage_upgrade_tier_1", "storage_upgrade_tier_2",
                     "storage_upgrade_tier_3", "void_upgrade")) {
                 assertItemModel(minecraft, item(upgrade));

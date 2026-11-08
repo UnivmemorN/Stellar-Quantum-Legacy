@@ -19,6 +19,10 @@ import java.util.function.Consumer;
  * variant is the cheaper-per-component path because it returns four components instead of two.
  * The component item itself comes from {@link SteamItems} and is supplied by the caller so this
  * class does not own or register any item.
+ *
+ * <p>Phase two only: GTM's input lookup ignores ingredient quantities, so these entries collide
+ * with the native vacuum tube recipes. They stay disabled until the thermal circuit replacement
+ * can also turn the components into usable tubes.
  */
 public final class VacuumComponentRecipes {
     private VacuumComponentRecipes() {}

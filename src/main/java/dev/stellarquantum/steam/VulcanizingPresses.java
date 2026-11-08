@@ -7,7 +7,6 @@ import com.gregtechceu.gtceu.api.machine.MachineDefinition;
 import com.gregtechceu.gtceu.api.machine.property.GTMachineModelProperties;
 import com.gregtechceu.gtceu.api.machine.steam.SimpleSteamMachine;
 import com.gregtechceu.gtceu.api.pattern.util.RelativeDirection;
-import net.minecraft.network.chat.Component;
 
 import java.util.List;
 
@@ -45,7 +44,6 @@ public final class VulcanizingPresses {
                 .recipeModifier(SimpleSteamMachine::recipeModifier)
                 .modelProperty(GTMachineModelProperties.VENT_DIRECTION, RelativeDirection.BACK)
                 .workableSteamHullModel(highPressure, GTCEu.id("block/machines/forming_press"))
-                .tooltips(Component.translatable("stellar_quantum_steam.machine." + name + ".tooltip"))
                 .register();
     }
 }

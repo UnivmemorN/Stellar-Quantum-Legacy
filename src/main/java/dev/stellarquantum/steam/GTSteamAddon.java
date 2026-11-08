@@ -52,7 +52,8 @@ public final class GTSteamAddon implements IGTAddon {
         WoodChainRecipes.addRecipes(provider);
         UlvRecipeTypes.addRecipes(provider);
         UlvAgeRecipes.addRecipes(provider);
-        VacuumComponentRecipes.addRecipes(provider, SteamItems.VACUUM_TUBE_COMPONENTS.get());
+        // Component assembler inputs collide with GTM vacuum tubes even at different amounts.
+        // Enable their replacement together with the thermal circuit chain in phase two.
         GalvanizedSteelChain.addRecipes(provider);
         SteamRubberRecipes.addRecipes(provider);
         StorageUpgrades.addRecipes(provider);
