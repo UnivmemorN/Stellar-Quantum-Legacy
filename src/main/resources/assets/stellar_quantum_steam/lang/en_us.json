@@ -50,6 +50,7 @@
   "item.stellar_quantum_steam.sugar_coal": "Sugar Coke",
   "stellar_quantum_steam.machine.industrial_heat": "Furnace temperature %1$s / 1500 K, auxiliary sections %2$s",
   "material.stellar_quantum_steam.lignite": "Lignite",
+  "material.stellar_quantum_steam.stillage": "Stillage",
   "stellar_quantum_steam.alloy_kiln": "Alloy Kiln",
   "stellar_quantum_steam.brick_kiln": "Brick Kiln",
   "gtceu.jei.ore_vein.lignite_vein": "Lignite Vein"

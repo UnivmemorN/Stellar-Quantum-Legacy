@@ -34,6 +34,8 @@ public final class GTSteamAddon implements IGTAddon {
         SteamCeramics.addRecipes(provider);
         KilnRecipes.addRecipes(provider);
         PrimitiveFuels.addRecipes(provider);
+        LigniteChainRecipes.addRecipes(provider);
+        WoodChainRecipes.addRecipes(provider);
     }
 
     @Override

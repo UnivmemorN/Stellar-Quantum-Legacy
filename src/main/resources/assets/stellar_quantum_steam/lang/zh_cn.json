@@ -50,6 +50,7 @@
   "item.stellar_quantum_steam.sugar_coal": "糖焦炭",
   "stellar_quantum_steam.machine.industrial_heat": "炉温 %1$s / 1500 K，附属炉 %2$s",
   "material.stellar_quantum_steam.lignite": "褐煤",
+  "material.stellar_quantum_steam.stillage": "酒糟液",
   "stellar_quantum_steam.alloy_kiln": "合金窑",
   "stellar_quantum_steam.brick_kiln": "砖窑",
   "gtceu.jei.ore_vein.lignite_vein": "褐煤矿脉"
