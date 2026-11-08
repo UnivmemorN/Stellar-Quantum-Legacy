@@ -3,6 +3,7 @@ package dev.stellarquantum.steam;
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity;
 import com.gregtechceu.gtceu.api.machine.feature.multiblock.IDisplayUIMachine;
 import com.gregtechceu.gtceu.api.machine.feature.multiblock.IMultiPart;
+import com.gregtechceu.gtceu.api.machine.multiblock.MultiblockControllerMachine;
 import com.gregtechceu.gtceu.api.machine.multiblock.MultiblockDisplayText;
 import com.gregtechceu.gtceu.api.machine.multiblock.PartAbility;
 import com.gregtechceu.gtceu.api.machine.multiblock.WorkableMultiblockMachine;
@@ -20,7 +21,6 @@ import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 import static com.gregtechceu.gtceu.api.pattern.Predicates.abilities;
@@ -39,7 +39,7 @@ import static com.gregtechceu.gtceu.api.pattern.Predicates.blocks;
  * structure base, so its UP-only heat output feeds the hatch. The shipped
  * {@code structures/heat_furnace.nbt} includes that real combustor below the housing.</p>
  *
- * <p>Recipes are GTM furnace recipes. Temperature and parallel conversion are owned by
+ * <p>Recipes are GTM furnace recipes. Temperature, heat conversion and overclocking are owned by
  * {@link ThermalProcessing#recipeModifier(int)}; this class only aggregates the input hatch
  * containers into the controller bank and shows stored HU, temperature and progress.</p>
  */
@@ -83,8 +83,8 @@ public final class HeatFurnaceMachine extends WorkableMultiblockMachine implemen
                 .aisle("FFF", "CSC", "#C#")
                 .where('S', Predicates.controller(blocks(definition.getBlock())))
                 .where('C', blocks(GTBlocks.CASING_STEEL_SOLID.get())
-                        // Exactly one heat input hatch; the LV heat ability is declared on the
-                        // hatch definitions with the modern PartAbility builder API.
+                        // Exactly one heat input hatch; the heat ability is declared on every
+                        // hatch tier definition with the modern PartAbility builder API.
                         .or(abilities(ThermalMachines.INPUT_HEAT).setExactLimit(1))
                         .or(abilities(PartAbility.IMPORT_ITEMS).setMinGlobalLimited(1).setMaxGlobalLimited(3))
                         .or(abilities(PartAbility.EXPORT_ITEMS).setMinGlobalLimited(1).setMaxGlobalLimited(3)))
@@ -96,20 +96,57 @@ public final class HeatFurnaceMachine extends WorkableMultiblockMachine implemen
     @Override
     public void onStructureFormed() {
         super.onStructureFormed();
-        List<HeatContainer> containers = new ArrayList<>();
-        for (IMultiPart part : getParts()) {
-            if (part instanceof HeatHatchMachine hatch && !hatch.isExport) {
-                containers.add(hatch.getHeatContainer());
-            }
-        }
-        heatBank = new HeatBank(containers);
+        heatBank = collectHeatBank(this);
     }
 
     @Override
     public void onStructureInvalid() {
         super.onStructureInvalid();
         // Detach the bank so a broken furnace can never keep feeding recipes or conditions.
-        heatBank = new HeatBank(Collections.emptyList());
+        heatBank = HeatBank.empty();
+    }
+
+    //////////////////////////////////////
+    // ***** Shared heat multiblock helpers ******//
+    //////////////////////////////////////
+
+    /**
+     * Pools the containers of every input heat hatch attached to {@code controller}. All heat
+     * multiblock controllers aggregate the same way, so the heat alloy furnace reuses this
+     * instead of duplicating the part walk.
+     */
+    static HeatBank collectHeatBank(MultiblockControllerMachine controller) {
+        List<HeatContainer> containers = new ArrayList<>();
+        for (IMultiPart part : controller.getParts()) {
+            if (part instanceof HeatHatchMachine hatch && !hatch.isExport) {
+                containers.add(hatch.getHeatContainer());
+            }
+        }
+        return new HeatBank(containers);
+    }
+
+    /**
+     * Maximum temperature of the attached input hatches, i.e. the real bank maximum the legacy
+     * source displays. An empty (unformed) bank falls back to the legacy LV value so the display
+     * never reports 0 K.
+     */
+    static int bankMaximumTemperature(HeatBank bank) {
+        int max = -1;
+        for (HeatContainer container : bank.getContainers()) {
+            max = Math.max(max, container.getMaxTemperature());
+        }
+        return max >= 0 ? max : HeatHatchMachine.MAX_TEMPERATURE;
+    }
+
+    /**
+     * Adds the two shared heat readout lines with the controller-specific translation keys. The
+     * temperature maximum is the actual bank maximum, not the LV constant: an MV+ input hatch
+     * must display its real 873 K+ ceiling.
+     */
+    static void addHeatBankDisplayText(List<Component> textList, HeatBank bank,
+                                       String heatKey, String temperatureKey) {
+        textList.add(Component.translatable(heatKey, bank.getHeatStored(), bank.getHeatCapacity()));
+        textList.add(Component.translatable(temperatureKey, bank.getTemperature(), bankMaximumTemperature(bank)));
     }
 
     //////////////////////////////////////
@@ -119,7 +156,7 @@ public final class HeatFurnaceMachine extends WorkableMultiblockMachine implemen
     @Override
     public @NotNull HeatBank getHeatBank() {
         if (heatBank == null) {
-            heatBank = new HeatBank(Collections.emptyList());
+            heatBank = HeatBank.empty();
         }
         return heatBank;
     }
@@ -147,11 +184,9 @@ public final class HeatFurnaceMachine extends WorkableMultiblockMachine implemen
                 .setWorkingStatus(recipeLogic.isWorkingEnabled(), recipeLogic.isActive())
                 .addWorkingStatusLine()
                 .addProgressLine(recipeLogic);
-        HeatBank bank = getHeatBank();
-        textList.add(Component.translatable("stellar_quantum_steam.machine.heat_furnace.heat",
-                bank.getHeatStored(), bank.getHeatCapacity()));
-        textList.add(Component.translatable("stellar_quantum_steam.machine.heat_furnace.temperature",
-                bank.getTemperature(), HeatHatchMachine.MAX_TEMPERATURE));
+        addHeatBankDisplayText(textList, getHeatBank(),
+                "stellar_quantum_steam.machine.heat_furnace.heat",
+                "stellar_quantum_steam.machine.heat_furnace.temperature");
         IDisplayUIMachine.super.addDisplayText(textList);
     }
 }

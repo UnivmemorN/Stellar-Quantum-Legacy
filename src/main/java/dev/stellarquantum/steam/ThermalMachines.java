@@ -3,7 +3,9 @@ package dev.stellarquantum.steam;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.data.RotationState;
+import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity;
 import com.gregtechceu.gtceu.api.machine.MachineDefinition;
+import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.api.machine.MultiblockMachineDefinition;
 import com.gregtechceu.gtceu.api.machine.multiblock.PartAbility;
 import com.gregtechceu.gtceu.api.machine.property.GTMachineModelProperties;
@@ -12,15 +14,25 @@ import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
+import java.util.function.Function;
 
 /**
- * Registration root of the first thermal batch: the lead coal combustor, the LV heat hatches and
- * the heat furnace.
+ * Registration root of the thermal series: all six ordinary and six dense coal, lava and solar
+ * heat sources, the nine input and nine output heat hatch tiers, the heat furnace and the heat
+ * alloy furnace.
  *
- * <p>{@link #INPUT_HEAT} and {@link #OUTPUT_HEAT} are new addon-scoped part abilities. The IDs are
- * prefixed so they can never collide with a future native GTM heat ability. Registration happens
- * during GTM's machine registry event; {@link #init()} only forces class loading from the shared
+ * <p>{@link #LEAD_COAL_COMBUSTOR} and {@link #LV_HEAT_INPUT_HATCH}/{@link #LV_HEAT_OUTPUT_HATCH}
+ * are aliases into the arrays and keep their historical ids ({@code coal_combustor_lead},
+ * {@code lv_heat_input_hatch}, {@code lv_heat_output_hatch}). The arrays hold each definition
+ * exactly once, so {@link #SINGLE_MACHINES} has no duplicate entries.</p>
+ *
+ * <p>{@link #INPUT_HEAT} and {@link #OUTPUT_HEAT} are addon-scoped part abilities, prefixed so
+ * they can never collide with a future native GTM heat ability. Registration happens during
+ * GTM's machine registry event; {@link #init()} only forces class loading from the shared
  * entrypoint.</p>
  */
 public final class ThermalMachines {
@@ -30,56 +42,178 @@ public final class ThermalMachines {
     /** Addon-scoped heat output ability for {@link HeatHatchMachine}. */
     public static final PartAbility OUTPUT_HEAT = new PartAbility("stellar_quantum_steam_output_heat");
 
-    public static final MachineDefinition LEAD_COAL_COMBUSTOR = GTSteamModern.REGISTRATE
-            .machine("coal_combustor_lead", LeadCoalCombustorMachine::new)
-            .tier(GTValues.LV)
-            .rotationState(RotationState.NON_Y_AXIS)
-            .tooltips(Component.translatable("stellar_quantum_steam.machine.heat.startup_hint"))
-            .modelProperty(GTMachineModelProperties.IS_FORMED, false)
-            .simpleModel(ResourceLocation.fromNamespaceAndPath(GTSteamModern.MOD_ID, "block/coal_combustor_lead"))
-            .register();
+    /** Number of source materials: Lead, Bronze, Steel, Invar, Chrome, Titanium. */
+    public static final int SOURCE_TIERS = 6;
+    /** Number of heat hatch tiers: ULV through UV. */
+    public static final int HATCH_TIERS = 9;
 
-    public static final MachineDefinition LV_HEAT_INPUT_HATCH = GTSteamModern.REGISTRATE
-            .machine("lv_heat_input_hatch", holder -> new HeatHatchMachine(holder, false))
-            .tier(GTValues.LV)
-            .rotationState(RotationState.ALL)
-            .abilities(INPUT_HEAT)
-            .tooltips(Component.translatable("stellar_quantum_steam.machine.heat.startup_hint"))
-            .modelProperty(GTMachineModelProperties.IS_FORMED, false)
-            .simpleModel(ResourceLocation.fromNamespaceAndPath(GTSteamModern.MOD_ID, "block/heat_hatch"))
-            .register();
+    /** Machine id suffix per source material, in tier order. */
+    private static final String[] MATERIAL_SUFFIXES = { "lead", "bronze", "steel", "invar", "chrome", "titanium" };
 
-    public static final MachineDefinition LV_HEAT_OUTPUT_HATCH = GTSteamModern.REGISTRATE
-            .machine("lv_heat_output_hatch", holder -> new HeatHatchMachine(holder, true))
-            .tier(GTValues.LV)
-            .rotationState(RotationState.ALL)
-            .abilities(OUTPUT_HEAT)
-            .modelProperty(GTMachineModelProperties.IS_FORMED, false)
-            .simpleModel(ResourceLocation.fromNamespaceAndPath(GTSteamModern.MOD_ID, "block/heat_hatch"))
-            .register();
+    public static final MachineDefinition[] COAL_COMBUSTOR = new MachineDefinition[SOURCE_TIERS];
+    public static final MachineDefinition[] DENSE_COAL_COMBUSTOR = new MachineDefinition[SOURCE_TIERS];
+    public static final MachineDefinition[] LAVA_COMBUSTOR = new MachineDefinition[SOURCE_TIERS];
+    public static final MachineDefinition[] DENSE_LAVA_COMBUSTOR = new MachineDefinition[SOURCE_TIERS];
+    public static final MachineDefinition[] SOLAR_COMBUSTOR = new MachineDefinition[SOURCE_TIERS];
+    public static final MachineDefinition[] DENSE_SOLAR_COMBUSTOR = new MachineDefinition[SOURCE_TIERS];
 
-    public static final MultiblockMachineDefinition HEAT_FURNACE = GTSteamModern.REGISTRATE
-            .multiblock("heat_furnace", HeatFurnaceMachine::new)
-            .rotationState(RotationState.ALL)
-            .appearanceBlock(GTBlocks.CASING_STEEL_SOLID)
-            .recipeType(GTRecipeTypes.FURNACE_RECIPES)
-            .tooltips(Component.translatable("stellar_quantum_steam.machine.heat_furnace.heating_hint"))
-            .tooltips(Component.translatable("stellar_quantum_steam.machine.heat.startup_hint"))
-            // Temperature, heat conversion and parallel policy are owned by the shared
-            // ThermalProcessing implementation; never choose a formula here.
-            .recipeModifier(ThermalProcessing.recipeModifier(HeatFurnaceMachine.PARALLEL_LIMIT), true)
-            .pattern(HeatFurnaceMachine::pattern)
-            .workableCasingModel(GTCEu.id("block/casings/solid/machine_casing_solid_steel"),
-                    GTCEu.id("block/machines/electric_furnace"))
-            .register();
+    public static final MachineDefinition[] HEAT_INPUT_HATCH = new MachineDefinition[HATCH_TIERS];
+    public static final MachineDefinition[] HEAT_OUTPUT_HATCH = new MachineDefinition[HATCH_TIERS];
 
-    /** Single-block machines of the batch, in creative-tab order. */
-    public static final List<MachineDefinition> SINGLE_MACHINES =
-            List.of(LEAD_COAL_COMBUSTOR, LV_HEAT_INPUT_HATCH, LV_HEAT_OUTPUT_HATCH);
+    /** Existing lead coal combustor id, preserved: {@code COAL_COMBUSTOR[0]}. */
+    public static final MachineDefinition LEAD_COAL_COMBUSTOR;
+    /** Existing LV heat input hatch id, preserved: {@code HEAT_INPUT_HATCH[GTValues.LV]}. */
+    public static final MachineDefinition LV_HEAT_INPUT_HATCH;
+    /** Existing LV heat output hatch id, preserved: {@code HEAT_OUTPUT_HATCH[GTValues.LV]}. */
+    public static final MachineDefinition LV_HEAT_OUTPUT_HATCH;
+
+    public static final MultiblockMachineDefinition HEAT_FURNACE;
+    public static final MultiblockMachineDefinition HEAT_ALLOY_FURNACE;
+
+    /** Single-block machines of the batch: 36 sources plus 18 heat hatches, in tab order. */
+    public static final List<MachineDefinition> SINGLE_MACHINES;
     /** Controller machines of the batch. */
-    public static final List<MultiblockMachineDefinition> CONTROLLERS = List.of(HEAT_FURNACE);
+    public static final List<MultiblockMachineDefinition> CONTROLLERS;
+
+    static {
+        for (int i = 0; i < SOURCE_TIERS; i++) {
+            int tier = i + 1;
+            String suffix = MATERIAL_SUFFIXES[i];
+
+            HeatSourceProfile coal = new HeatSourceProfile(HeatSourceProfile.Kind.COAL, tier, false);
+            HeatSourceProfile denseCoal = new HeatSourceProfile(HeatSourceProfile.Kind.COAL, tier, true);
+            HeatSourceProfile lava = new HeatSourceProfile(HeatSourceProfile.Kind.LAVA, tier, false);
+            HeatSourceProfile denseLava = new HeatSourceProfile(HeatSourceProfile.Kind.LAVA, tier, true);
+            HeatSourceProfile solar = new HeatSourceProfile(HeatSourceProfile.Kind.SOLAR, tier, false);
+            HeatSourceProfile denseSolar = new HeatSourceProfile(HeatSourceProfile.Kind.SOLAR, tier, true);
+
+            // Tier 1 ordinary coal is the historical lead combustor with its existing id.
+            COAL_COMBUSTOR[i] = i == 0
+                    ? registerSource("coal_combustor_lead", LeadCoalCombustorMachine.PROFILE,
+                            LeadCoalCombustorMachine::new)
+                    : registerSource("coal_combustor_" + suffix, coal,
+                            holder -> new CoalCombustorMachine(holder, coal));
+            DENSE_COAL_COMBUSTOR[i] = registerSource("dense_coal_combustor_" + suffix, denseCoal,
+                    holder -> new CoalCombustorMachine(holder, denseCoal));
+            LAVA_COMBUSTOR[i] = registerSource("lava_combustor_" + suffix, lava,
+                    holder -> new LavaCombustorMachine(holder, lava));
+            DENSE_LAVA_COMBUSTOR[i] = registerSource("dense_lava_combustor_" + suffix, denseLava,
+                    holder -> new LavaCombustorMachine(holder, denseLava));
+            SOLAR_COMBUSTOR[i] = registerSource("solar_combustor_" + suffix, solar,
+                    holder -> new SolarCombustorMachine(holder, solar));
+            DENSE_SOLAR_COMBUSTOR[i] = registerSource("dense_solar_combustor_" + suffix, denseSolar,
+                    holder -> new SolarCombustorMachine(holder, denseSolar));
+        }
+        LEAD_COAL_COMBUSTOR = COAL_COMBUSTOR[0];
+
+        for (int tier = 0; tier < HATCH_TIERS; tier++) {
+            HEAT_INPUT_HATCH[tier] = registerHeatHatch(tier, false);
+            HEAT_OUTPUT_HATCH[tier] = registerHeatHatch(tier, true);
+        }
+        LV_HEAT_INPUT_HATCH = HEAT_INPUT_HATCH[GTValues.LV];
+        LV_HEAT_OUTPUT_HATCH = HEAT_OUTPUT_HATCH[GTValues.LV];
+
+        HEAT_FURNACE = GTSteamModern.REGISTRATE
+                .multiblock("heat_furnace", HeatFurnaceMachine::new)
+                .rotationState(RotationState.ALL)
+                .appearanceBlock(GTBlocks.CASING_STEEL_SOLID)
+                .recipeType(GTRecipeTypes.FURNACE_RECIPES)
+                .tooltips(Component.translatable("stellar_quantum_steam.machine.heat_furnace.heating_hint"))
+                .tooltips(Component.translatable("stellar_quantum_steam.machine.heat.startup_hint"))
+                // Temperature, heat conversion and parallel policy are owned by the shared
+                // ThermalProcessing implementation; never choose a formula here.
+                .recipeModifier(ThermalProcessing.recipeModifier(HeatFurnaceMachine.PARALLEL_LIMIT), true)
+                .pattern(HeatFurnaceMachine::pattern)
+                .workableCasingModel(GTCEu.id("block/casings/solid/machine_casing_solid_steel"),
+                        GTCEu.id("block/machines/electric_furnace"))
+                .register();
+
+        // Source: the 1.9 heat alloy furnace is a heat-driven alloy smelter with a nominal
+        // parallel limit of eight. Its structure and display are owned by HeatAlloyFurnaceMachine.
+        HEAT_ALLOY_FURNACE = GTSteamModern.REGISTRATE
+                .multiblock("heat_alloy_furnace", HeatAlloyFurnaceMachine::new)
+                .rotationState(RotationState.ALL)
+                .appearanceBlock(GTBlocks.CASING_STEEL_SOLID)
+                .recipeType(GTRecipeTypes.ALLOY_SMELTER_RECIPES)
+                .tooltips(Component.translatable("stellar_quantum_steam.machine.heat.startup_hint"))
+                .recipeModifier(ThermalProcessing.recipeModifier(HeatAlloyFurnaceMachine.PARALLEL_LIMIT), true)
+                .pattern(HeatAlloyFurnaceMachine::pattern)
+                .workableCasingModel(GTCEu.id("block/casings/solid/machine_casing_solid_steel"),
+                        GTCEu.id("block/machines/alloy_smelter"))
+                .register();
+
+        List<MachineDefinition> singles = new ArrayList<>(SOURCE_TIERS * 6 + HATCH_TIERS * 2);
+        Collections.addAll(singles, COAL_COMBUSTOR);
+        Collections.addAll(singles, DENSE_COAL_COMBUSTOR);
+        Collections.addAll(singles, LAVA_COMBUSTOR);
+        Collections.addAll(singles, DENSE_LAVA_COMBUSTOR);
+        Collections.addAll(singles, SOLAR_COMBUSTOR);
+        Collections.addAll(singles, DENSE_SOLAR_COMBUSTOR);
+        Collections.addAll(singles, HEAT_INPUT_HATCH);
+        Collections.addAll(singles, HEAT_OUTPUT_HATCH);
+        SINGLE_MACHINES = List.copyOf(singles);
+
+        CONTROLLERS = List.of(HEAT_FURNACE, HEAT_ALLOY_FURNACE);
+    }
 
     private ThermalMachines() {}
+
+    //////////////////////////////////////
+    // ***** Registration helpers ******//
+    //////////////////////////////////////
+
+    private static MachineDefinition registerSource(String id, HeatSourceProfile profile,
+                                                    Function<IMachineBlockEntity, MetaMachine> factory) {
+        return GTSteamModern.REGISTRATE
+                .machine(id, factory)
+                .tier(profile.tier())
+                .rotationState(RotationState.NON_Y_AXIS)
+                .tooltips(sourceTooltips(profile))
+                .modelProperty(GTMachineModelProperties.IS_FORMED, false)
+                .simpleModel(ResourceLocation.fromNamespaceAndPath(GTSteamModern.MOD_ID, "block/" + id))
+                .register();
+    }
+
+    private static MachineDefinition registerHeatHatch(int tier, boolean isExport) {
+        String id = GTValues.VN[tier].toLowerCase(Locale.ROOT) +
+                (isExport ? "_heat_output_hatch" : "_heat_input_hatch");
+        var builder = GTSteamModern.REGISTRATE
+                .machine(id, holder -> new HeatHatchMachine(holder, tier, isExport))
+                .tier(tier)
+                .rotationState(RotationState.ALL)
+                .abilities(isExport ? OUTPUT_HEAT : INPUT_HEAT)
+                .modelProperty(GTMachineModelProperties.IS_FORMED, false)
+                // Every hatch tier reuses the existing heat hatch model.
+                .simpleModel(ResourceLocation.fromNamespaceAndPath(GTSteamModern.MOD_ID, "block/heat_hatch"));
+        // One shared stats key with the real tier values, so every tier's tooltip is accurate.
+        builder.tooltips(Component.translatable("stellar_quantum_steam.machine.heat_hatch.stats",
+                HeatHatchMachine.capacityForTier(tier), HeatHatchMachine.maxTemperatureForTier(tier),
+                HeatHatchMachine.flowLimitForTier(tier)));
+        if (isExport) {
+            builder.tooltips(Component.translatable("stellar_quantum_steam.machine.heat_output_hatch.tooltip"));
+        } else {
+            builder.tooltips(Component.translatable("stellar_quantum_steam.machine.heat_input_hatch.tooltip"),
+                    Component.translatable("stellar_quantum_steam.machine.heat.startup_hint"));
+        }
+        return builder.register();
+    }
+
+    private static List<Component> sourceTooltips(HeatSourceProfile profile) {
+        List<Component> tooltips = new ArrayList<>();
+        tooltips.add(Component.translatable("stellar_quantum_steam.machine.heat_source.kind." +
+                profile.kind().name().toLowerCase(Locale.ROOT)));
+        if (profile.dense()) {
+            tooltips.add(Component.translatable("stellar_quantum_steam.machine.heat_source.dense"));
+        }
+        tooltips.add(Component.translatable("stellar_quantum_steam.machine.heat_source.stats",
+                profile.capacity(), profile.maxTemperature(), profile.outputLimit(),
+                profile.baseHeatOutput(), profile.heatPerFuelStep(), profile.temperaturePerFuelStep()));
+        tooltips.add(Component.translatable(profile.outputsUpwards()
+                ? "stellar_quantum_steam.machine.heat_source.output_up"
+                : "stellar_quantum_steam.machine.heat_source.output_rear"));
+        tooltips.add(Component.translatable("stellar_quantum_steam.machine.heat.startup_hint"));
+        return tooltips;
+    }
 
     public static void init() {
         // Loading this class registers the definitions during GTM's machine registry event.

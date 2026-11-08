@@ -215,14 +215,27 @@ final class HeatTestRig {
     }
 
     static String describe(LeadCoalCombustorMachine machine) {
+        return describe((dev.stellarquantum.steam.HeatSourceMachine) machine);
+    }
+
+    /** Generic source diagnostics; added for the six expanded source families. */
+    static String describe(dev.stellarquantum.steam.HeatSourceMachine machine) {
         var heat = machine.getHeatContainer();
-        return "combustorHU=" + heat.getHeatStored() + "/" + heat.getHeatCapacity() +
-                " combustorT=" + heat.getTemperature() + "K" +
+        var profile = machine.getProfile();
+        String fuel = "";
+        if (machine instanceof dev.stellarquantum.steam.CoalCombustorMachine coal) {
+            fuel = " input=" + summary(coal.importItems) + " ash=" + summary(coal.exportItems);
+        } else if (machine instanceof dev.stellarquantum.steam.LavaCombustorMachine lava) {
+            fuel = " tank=" + lava.fuelTank.getFluidInTank(0).getAmount() + "/" +
+                    lava.fuelTank.getTankCapacity(0) + " input=" + summary(lava.importItems) +
+                    " out=" + summary(lava.exportItems);
+        }
+        return "source=" + profile.kind() + "/" + profile.tier() + (profile.dense() ? "/dense" : "/ordinary") +
+                " sourceHU=" + heat.getHeatStored() + "/" + heat.getHeatCapacity() +
+                " sourceT=" + heat.getTemperature() + "K" +
                 " burning=" + machine.isBurning() +
-                " fuelLeft=" + machine.getFuelBurnTimeLeft() +
-                "/" + machine.getFuelMaxBurnTime() +
-                " cooldown=" + machine.getCooldownTicks() +
-                " input=" + summary(machine.importItems) + " ash=" + summary(machine.exportItems);
+                " fuelLeft=" + machine.getFuelBurnTimeLeft() + "/" + machine.getFuelMaxBurnTime() +
+                " cooldown=" + machine.getCooldownTicks() + fuel;
     }
 
     static String describe(HeatHatchMachine hatch) {

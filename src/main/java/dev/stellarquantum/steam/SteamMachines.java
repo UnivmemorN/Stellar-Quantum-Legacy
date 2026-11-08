@@ -69,7 +69,7 @@ public final class SteamMachines {
             PrimitiveKilns.ALLOY_KILN, PrimitiveKilns.BRICK_KILN, PrimitiveKilns.PRIMITIVE_FURNACE,
             IndustrialPrimitiveMachines.COKE_OVEN, IndustrialPrimitiveMachines.BLAST_FURNACE,
             RubberMultiblocks.COAGULATION_TANK, RubberMultiblocks.SEPTIC_TANK,
-            ThermalMachines.HEAT_FURNACE);
+            ThermalMachines.HEAT_FURNACE, ThermalMachines.HEAT_ALLOY_FURNACE);
 
     private SteamMachines() {}
 

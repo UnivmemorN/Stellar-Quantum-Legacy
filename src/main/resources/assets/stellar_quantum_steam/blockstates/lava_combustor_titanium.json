@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "stellar_quantum_steam:block/machine/lava_combustor_titanium",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "stellar_quantum_steam:block/machine/lava_combustor_titanium"
+    },
+    "facing=south": {
+      "model": "stellar_quantum_steam:block/machine/lava_combustor_titanium",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stellar_quantum_steam:block/machine/lava_combustor_titanium",
+      "y": 270
+    }
+  }
+}

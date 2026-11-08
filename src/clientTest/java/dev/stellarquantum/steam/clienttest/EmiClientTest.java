@@ -121,8 +121,9 @@ public final class EmiClientTest {
                             .append("model and structure pages opened\n");
                     continue;
                 }
-                // VanillaRecipeHelper stores the thermal controller recipe under shaped/.
-                String craftingPath = machine.equals("heat_furnace") ? "shaped/" : "crafting/";
+                // VanillaRecipeHelper stores both thermal controller recipes under shaped/.
+                String craftingPath = (machine.equals("heat_furnace") || machine.equals("heat_alloy_furnace"))
+                        ? "shaped/" : "crafting/";
                 var crafting = manager.getRecipe(id(craftingPath + machine));
                 if (crafting == null || crafting.getCategory() != VanillaEmiRecipeCategories.CRAFTING) {
                     throw new AssertionError("Missing crafting page for " + machine);
@@ -131,6 +132,30 @@ public final class EmiClientTest {
                 diagnostics.append(machine).append(" crafting and structure pages opened\n");
             }
             openCraftingForItem(minecraft, diagnostics, ThermalMachines.LEAD_COAL_COMBUSTOR.asStack());
+            // All 36 source definitions need a real inventory model and a shaped crafting page.
+            for (var group : List.of(ThermalMachines.COAL_COMBUSTOR,
+                    ThermalMachines.DENSE_COAL_COMBUSTOR, ThermalMachines.LAVA_COMBUSTOR,
+                    ThermalMachines.DENSE_LAVA_COMBUSTOR, ThermalMachines.SOLAR_COMBUSTOR,
+                    ThermalMachines.DENSE_SOLAR_COMBUSTOR)) {
+                for (var definition : group) {
+                    assertItemModel(minecraft, definition.asStack());
+                    var crafting = manager.getRecipe(id("shaped/" + definition.getId().getPath()));
+                    if (crafting == null || crafting.getCategory() != VanillaEmiRecipeCategories.CRAFTING) {
+                        throw new AssertionError("Missing shaped crafting page for " + definition.getId());
+                    }
+                    openPage(minecraft, crafting);
+                    diagnostics.append(definition.getId().getPath()).append(" crafting page opened\n");
+                }
+            }
+            // All 18 heat hatch tiers need an inventory model only: the audited source registers no
+            // hatch crafting recipe, so no crafting page may be required or invented.
+            for (var group : List.of(ThermalMachines.HEAT_INPUT_HATCH,
+                    ThermalMachines.HEAT_OUTPUT_HATCH)) {
+                for (var definition : group) {
+                    assertItemModel(minecraft, definition.asStack());
+                }
+            }
+            diagnostics.append("36 source crafts/models and 18 hatch models verified\n");
             assertItemModel(minecraft, ThermalMachines.LV_HEAT_INPUT_HATCH.asStack());
             assertItemModel(minecraft, ThermalMachines.LV_HEAT_OUTPUT_HATCH.asStack());
             for (var group : List.of(UlvMachines.DEFINITIONS, UlvGenerators.DEFINITIONS,

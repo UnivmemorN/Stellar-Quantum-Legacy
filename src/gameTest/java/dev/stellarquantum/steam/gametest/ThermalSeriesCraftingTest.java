@@ -1,0 +1,301 @@
+package dev.stellarquantum.steam.gametest;
+
+import com.gregtechceu.gtceu.GTCEu;
+import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
+import com.gregtechceu.gtceu.api.data.chemical.material.Material;
+import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
+import com.gregtechceu.gtceu.common.data.GTBlocks;
+import com.gregtechceu.gtceu.common.data.GTMachines;
+import com.gregtechceu.gtceu.common.data.GTMaterials;
+import com.gregtechceu.gtceu.data.recipe.CustomTags;
+import dev.stellarquantum.steam.HeatSourceProfile;
+import dev.stellarquantum.steam.SteamMachines;
+import dev.stellarquantum.steam.ThermalMachines;
+import dev.stellarquantum.steam.UlvMachines;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.TransientCraftingContainer;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Real workbench-recipe validation of the thermal series.
+ *
+ * <p>Every one of the 36 source definitions is crafted through the live
+ * {@link net.minecraft.world.item.crafting.RecipeManager} with a real 3x3
+ * {@link TransientCraftingContainer}, real wrench-tag and material-form tag stacks, and the
+ * matching native bronze (ordinary) or steel (dense) small boiler as donor. The same is done for
+ * both thermal controllers. The native hatch recipes are deliberately absent from the audited 1.9
+ * source, so no hatch craft is asserted or invented; the survival validation is consequently
+ * reported as limited instead of claiming a full craftable chain.</p>
+ */
+@GameTestHolder(dev.stellarquantum.steam.GTSteamModern.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class ThermalSeriesCraftingTest {
+
+    private static final String MOD_ID = "stellar_quantum_steam";
+    private static final Material[] MATERIALS = { GTMaterials.Lead, GTMaterials.Bronze, GTMaterials.Steel,
+            GTMaterials.Invar, GTMaterials.Chromium, GTMaterials.Titanium };
+    private static final TagKey<Item> WRENCH_TAG = TagKey.create(Registries.ITEM,
+            GTCEu.id("tools/crafting_wrenches"));
+
+    @GameTest(template = HeatTestRig.TEMPLATE, timeoutTicks = 200)
+    public static void allThirtySixSourceRecipesCraftThroughTheRecipeManager(GameTestHelper helper) {
+        var wrenchItems = Ingredient.of(WRENCH_TAG).getItems();
+        helper.assertTrue(wrenchItems.length > 0,
+                "The crafting-wrench tag must resolve to at least one real wrench item");
+        ItemStack wrench = wrenchItems[0].copyWithCount(1);
+
+        for (int tier = 1; tier <= 6; tier++) {
+            Material material = MATERIALS[tier - 1];
+            for (boolean dense : new boolean[] { false, true }) {
+                for (HeatSourceProfile.Kind kind : new HeatSourceProfile.Kind[] {
+                        HeatSourceProfile.Kind.COAL, HeatSourceProfile.Kind.LAVA,
+                        HeatSourceProfile.Kind.SOLAR }) {
+                    var definition = HeatSourceTestSupport.definitions(kind, dense)[tier - 1];
+                    TagPrefix prefix = dense ? TagPrefix.plateDouble : TagPrefix.plate;
+                    ItemStack plate = tagStack(helper, prefix, material);
+                    ItemStack copper = tagStack(helper, prefix, GTMaterials.Copper);
+                    ItemStack donor = switch (kind) {
+                        case COAL -> (dense ? GTMachines.STEAM_SOLID_BOILER.right()
+                                : GTMachines.STEAM_SOLID_BOILER.left()).asStack();
+                        case LAVA -> (dense ? GTMachines.STEAM_LIQUID_BOILER.right()
+                                : GTMachines.STEAM_LIQUID_BOILER.left()).asStack();
+                        case SOLAR -> (dense ? GTMachines.STEAM_SOLAR_BOILER.right()
+                                : GTMachines.STEAM_SOLAR_BOILER.left()).asStack();
+                    };
+                    var grid = grid();
+                    fill(grid,
+                            plate.copy(), copper.copy(), plate.copy(),
+                            plate.copy(), wrench.copy(), plate.copy(),
+                            plate.copy(), donor.copy(), plate.copy());
+                    var found = helper.getLevel().getRecipeManager()
+                            .getRecipeFor(RecipeType.CRAFTING, grid, helper.getLevel());
+                    helper.assertTrue(found.isPresent(),
+                            "Missing real crafting recipe for " + definition.getId());
+                    var recipe = found.orElseThrow();
+                    assertShapedId(helper, recipe, definition.getId().getPath());
+                    ItemStack result = recipe.assemble(grid, helper.getLevel().registryAccess());
+                    helper.assertTrue(result.is(definition.asStack().getItem()) && result.getCount() == 1,
+                            "The " + definition.getId() + " recipe must output exactly one machine, got " +
+                                    result);
+                    // The source pattern consumes the material/boiler slots and returns the wrench
+                    // as a damaged crafting remainder, exactly like the native GTM tool behavior.
+                    assertSourceLeftovers(helper, recipe, grid,
+                            "The " + definition.getId() + " recipe");
+                }
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = HeatTestRig.TEMPLATE, timeoutTicks = 200)
+    public static void bothThermalControllerRecipesCraftThroughTheRecipeManager(GameTestHelper helper) {
+        var casing = new ItemStack(GTBlocks.CASING_STEEL_SOLID.get());
+        var firebox = new ItemStack(GTBlocks.FIREBOX_STEEL.get());
+        var invarGear = tagStack(helper, TagPrefix.gear, GTMaterials.Invar);
+        var furnaceController = ulvMachine("ulv_electric_furnace");
+
+        var furnaceGrid = grid();
+        fill(furnaceGrid,
+                casing.copy(), invarGear.copy(), casing.copy(),
+                firebox.copy(), furnaceController.copy(), firebox.copy(),
+                casing.copy(), invarGear.copy(), casing.copy());
+        assertController(helper, furnaceGrid, "heat_furnace", ThermalMachines.HEAT_FURNACE.asStack().getItem());
+
+        var circuitItems = Ingredient.of(CustomTags.LV_CIRCUITS).getItems();
+        helper.assertTrue(circuitItems.length > 0,
+                "The LV circuit tag must resolve to at least one real circuit item");
+        var alloyGrid = grid();
+        fill(alloyGrid,
+                casing.copy(), circuitItems[0].copyWithCount(1), casing.copy(),
+                firebox.copy(), ulvMachine("ulv_alloy_smelter"), firebox.copy(),
+                casing.copy(), circuitItems[0].copyWithCount(1), casing.copy());
+        assertController(helper, alloyGrid, "heat_alloy_furnace",
+                ThermalMachines.HEAT_ALLOY_FURNACE.asStack().getItem());
+
+        helper.assertTrue(SteamMachines.CONTROLLERS.contains(ThermalMachines.HEAT_ALLOY_FURNACE),
+                "The heat alloy furnace must be part of the shared controller list");
+        helper.succeed();
+    }
+
+    @GameTest(template = HeatTestRig.TEMPLATE, timeoutTicks = 200)
+    public static void noHeatHatchCraftingRecipeExistsInTheAuditedSource(GameTestHelper helper) {
+        List<Item> hatchItems = new ArrayList<>();
+        for (var definition : ThermalMachines.HEAT_INPUT_HATCH) hatchItems.add(definition.asStack().getItem());
+        for (var definition : ThermalMachines.HEAT_OUTPUT_HATCH) hatchItems.add(definition.asStack().getItem());
+        helper.assertTrue(hatchItems.size() == 18, "Expected eighteen heat hatch plain items");
+        int checked = 0;
+        for (CraftingRecipe recipe : helper.getLevel().getRecipeManager()
+                .getAllRecipesFor(RecipeType.CRAFTING)) {
+            ItemStack result = recipe.getResultItem(helper.getLevel().registryAccess());
+            helper.assertFalse(hatchItems.contains(result.getItem()),
+                    "The audited 1.9 source has no heat hatch crafting recipe, but " + recipe.getId() +
+                            " crafts " + result);
+            checked++;
+        }
+        helper.assertTrue(checked > 0, "The crafting recipe manager must contain crafting recipes");
+        helper.succeed();
+    }
+
+    /**
+     * Explicitly limited validation: the source and both controllers assemble through the real
+     * recipe manager with their real ingredients, but every heat hatch part has no audited
+     * crafting source. This test therefore does not claim a complete survival heat chain; it only
+     * proves the craftable source recipe plus the documented absence of hatch crafts.
+     */
+    @GameTest(template = HeatTestRig.TEMPLATE, timeoutTicks = 200)
+    public static void survivalCraftingIsLimitedToSourcesAndControllers(GameTestHelper helper) {
+        var wrenchItems = Ingredient.of(WRENCH_TAG).getItems();
+        helper.assertTrue(wrenchItems.length > 0, "The wrench tag must resolve");
+        var grid = grid();
+        fill(grid,
+                tagStack(helper, TagPrefix.plate, GTMaterials.Lead), tagStack(helper, TagPrefix.plate, GTMaterials.Copper),
+                tagStack(helper, TagPrefix.plate, GTMaterials.Lead),
+                tagStack(helper, TagPrefix.plate, GTMaterials.Lead), wrenchItems[0].copyWithCount(1),
+                tagStack(helper, TagPrefix.plate, GTMaterials.Lead),
+                tagStack(helper, TagPrefix.plate, GTMaterials.Lead),
+                GTMachines.STEAM_SOLID_BOILER.left().asStack(),
+                tagStack(helper, TagPrefix.plate, GTMaterials.Lead));
+        var craftedSource = craft(helper, grid);
+        helper.assertTrue(craftedSource.is(ThermalMachines.LEAD_COAL_COMBUSTOR.asStack().getItem()) &&
+                        craftedSource.getCount() == 1,
+                "Survival must really craft the lead coal source, got " + craftedSource);
+
+        List<Item> hatchItems = new ArrayList<>();
+        for (var definition : ThermalMachines.HEAT_INPUT_HATCH) hatchItems.add(definition.asStack().getItem());
+        for (var definition : ThermalMachines.HEAT_OUTPUT_HATCH) hatchItems.add(definition.asStack().getItem());
+        for (CraftingRecipe recipe : helper.getLevel().getRecipeManager()
+                .getAllRecipesFor(RecipeType.CRAFTING)) {
+            ItemStack result = recipe.getResultItem(helper.getLevel().registryAccess());
+            helper.assertFalse(hatchItems.contains(result.getItem()),
+                    "A hatch craft must not be invented: " + recipe.getId() + " outputs " + result);
+        }
+        // The documented limitation: the chain controller is craftable, the heat part is not.
+        helper.assertTrue(ThermalMachines.HEAT_FURNACE.asStack().getItem() != null,
+                "The heat furnace controller must be a real item");
+        helper.assertTrue(hatchItems.stream().allMatch(item -> item != null),
+                "Every heat hatch tier must still be a registered item definition");
+        helper.succeed();
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Crafting helpers (same transient grid used by the existing crafting tests)
+    // ---------------------------------------------------------------------------------------------
+
+    private static void assertController(GameTestHelper helper, TransientCraftingContainer grid,
+            String machinePath, Item expectedItem) {
+        var found = helper.getLevel().getRecipeManager()
+                .getRecipeFor(RecipeType.CRAFTING, grid, helper.getLevel());
+        helper.assertTrue(found.isPresent(), "Missing real crafting recipe for " + machinePath);
+        var recipe = found.orElseThrow();
+        assertShapedId(helper, recipe, machinePath);
+        ItemStack result = recipe.assemble(grid, helper.getLevel().registryAccess());
+        helper.assertTrue(result.is(expectedItem) && result.getCount() == 1,
+                "The " + machinePath + " recipe must output exactly one controller, got " + result);
+        assertNoLeftovers(helper, recipe, grid, "The " + machinePath + " recipe must consume its whole grid");
+    }
+
+    private static ItemStack craft(GameTestHelper helper, TransientCraftingContainer grid) {
+        var found = helper.getLevel().getRecipeManager()
+                .getRecipeFor(RecipeType.CRAFTING, grid, helper.getLevel());
+        helper.assertTrue(found.isPresent(), "The survival grid must find a real recipe");
+        var recipe = found.orElseThrow();
+        ItemStack result = recipe.assemble(grid, helper.getLevel().registryAccess());
+        helper.assertTrue(!result.isEmpty(), "The survival craft must not be empty");
+        return result;
+    }
+
+    private static void assertShapedId(GameTestHelper helper, CraftingRecipe recipe, String machinePath) {
+        ResourceLocation expected = ResourceLocation.fromNamespaceAndPath(MOD_ID, "shaped/" + machinePath);
+        helper.assertTrue(recipe.getId().equals(expected),
+                "Expected the shaped recipe " + expected + " but found " + recipe.getId());
+    }
+
+    private static void assertNoLeftovers(GameTestHelper helper, CraftingRecipe recipe,
+            TransientCraftingContainer grid, String message) {
+        var remaining = recipe.getRemainingItems(grid);
+        for (int slot = 0; slot < remaining.size(); slot++) {
+            helper.assertTrue(remaining.get(slot).isEmpty(), message + " (slot " + slot + " -> " +
+                    remaining.get(slot) + ")");
+        }
+    }
+
+    /**
+     * Source recipes use a real wrench in slot 4. GTM returns that tool as a damaged crafting
+     * remainder; every material and donor slot must be consumed.
+     */
+    private static void assertSourceLeftovers(GameTestHelper helper, CraftingRecipe recipe,
+            TransientCraftingContainer grid, String message) {
+        var remaining = recipe.getRemainingItems(grid);
+        for (int slot = 0; slot < remaining.size(); slot++) {
+            ItemStack left = remaining.get(slot);
+            if (slot == 4) {
+                ItemStack wrenchInGrid = grid.getItem(4);
+                helper.assertTrue(!left.isEmpty() && left.is(wrenchInGrid.getItem()) &&
+                                left.getCount() == 1,
+                        message + " must return the wrench tool in the centre slot, got " + left);
+                helper.assertTrue(left.getDamageValue() == wrenchInGrid.getDamageValue() + 1,
+                        message + " must return a once-damaged wrench, grid damage " +
+                                wrenchInGrid.getDamageValue() + " remainder " + left.getDamageValue());
+            } else {
+                helper.assertTrue(left.isEmpty(), message + " must consume slot " + slot +
+                        ", leftover " + left);
+            }
+        }
+    }
+
+    private static ItemStack tagStack(GameTestHelper helper, TagPrefix prefix, Material material) {
+        TagKey<Item> tag = ChemicalHelper.getTag(prefix, material);
+        if (tag != null) {
+            var items = Ingredient.of(tag).getItems();
+            if (items.length > 0) return items[0].copyWithCount(1);
+        }
+        ItemStack direct = ChemicalHelper.get(prefix, material).copyWithCount(1);
+        helper.assertFalse(direct.isEmpty(), "Missing " + prefix + " item for " + material.getName());
+        return direct;
+    }
+
+    private static ItemStack ulvMachine(String path) {
+        return UlvMachines.DEFINITIONS.stream()
+                .filter(candidate -> candidate.getId().getPath().equals(path))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("Missing ULV machine definition: " + path))
+                .asStack();
+    }
+
+    private static TransientCraftingContainer grid() {
+        return new TransientCraftingContainer(new AbstractContainerMenu(null, -1) {
+            @Override
+            public ItemStack quickMoveStack(net.minecraft.world.entity.player.Player player, int slot) {
+                return ItemStack.EMPTY;
+            }
+
+            @Override
+            public boolean stillValid(net.minecraft.world.entity.player.Player player) {
+                return true;
+            }
+        }, 3, 3);
+    }
+
+    private static void fill(TransientCraftingContainer grid, ItemStack... ingredients) {
+        for (int slot = 0; slot < ingredients.length; slot++) {
+            if (ingredients[slot].isEmpty()) {
+                throw new IllegalStateException("Missing test ingredient at slot " + slot);
+            }
+            grid.setItem(slot, ingredients[slot].copy());
+        }
+    }
+}

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "stellar_quantum_steam:block/machine/coal_combustor_chrome",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "stellar_quantum_steam:block/machine/coal_combustor_chrome"
+    },
+    "facing=south": {
+      "model": "stellar_quantum_steam:block/machine/coal_combustor_chrome",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stellar_quantum_steam:block/machine/coal_combustor_chrome",
+      "y": 270
+    }
+  }
+}

@@ -1,5 +1,6 @@
 package dev.stellarquantum.steam;
 
+import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.api.gui.GuiTextures;
 import com.gregtechceu.gtceu.api.gui.UITemplate;
@@ -23,13 +24,24 @@ import org.jetbrains.annotations.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 
 /**
- * LV heat hatch, the multiblock heat port of the thermal foundation.
+ * Multiblock heat hatch, the heat port of the thermal foundation, registered for tiers ULV..UV.
  *
- * <p>Both variants hold 2048 HU at up to 673 K. The input hatch accepts heat from every face and
- * owns no output allowance; the output hatch only pushes heat through its front face. The
- * container is a real recipe handler trait, so the heat recipe capability sees it directly once
- * the part is attached to a controller. The part ability is declared on the machine definitions in
- * {@link ThermalMachines} with the modern {@code PartAbility} builder API.</p>
+ * <p>Every tier follows the 1.9 source formula verbatim:</p>
+ * <ul>
+ *     <li>capacity: {@code GTValues.V[tier] * 64} HU;</li>
+ *     <li>maximum temperature: {@code (tier + 1) * 200 + 273} K;</li>
+ *     <li>maximum transfer: {@code GTValues.V[tier] * 20} HU/t.</li>
+ * </ul>
+ *
+ * <p>The input variant accepts heat from every face and owns no output allowance; the output
+ * variant only pushes heat through its front face. The container is a real recipe handler trait,
+ * so the heat recipe capability sees it directly once the part is attached to a controller. The
+ * part ability is declared on the machine definitions in {@link ThermalMachines} with the modern
+ * {@code PartAbility} builder API.</p>
+ *
+ * <p>The two-argument constructor is the pre-existing LV entry point and keeps the old class and
+ * definition IDs working; it delegates to tier {@link GTValues#LV}, whose values are exactly the
+ * legacy {@link #HEAT_CAPACITY}, {@link #MAX_TEMPERATURE} and {@link #HEAT_FLOW_LIMIT}.</p>
  */
 @ParametersAreNonnullByDefault
 public final class HeatHatchMachine extends MultiblockPartMachine implements IHeatHost, IUIMachine {
@@ -37,10 +49,15 @@ public final class HeatHatchMachine extends MultiblockPartMachine implements IHe
     private static final ManagedFieldHolder MANAGED_FIELD_HOLDER = new ManagedFieldHolder(
             HeatHatchMachine.class, MultiblockPartMachine.MANAGED_FIELD_HOLDER);
 
+    /** Legacy LV capacity (2048 HU); equals {@link #capacityForTier(int)} for {@link GTValues#LV}. */
     public static final long HEAT_CAPACITY = 2048L;
+    /** Legacy LV maximum temperature (673 K); equals {@link #maxTemperatureForTier(int)} for LV. */
     public static final int MAX_TEMPERATURE = 673;
+    /** Legacy LV maximum transfer (640 HU/t); equals {@link #flowLimitForTier(int)} for LV. */
     public static final long HEAT_FLOW_LIMIT = 640L;
 
+    /** Voltage tier of this hatch; the container's capacity/temperature/flow are derived from it. */
+    public final int tier;
     public final boolean isExport;
     @Persisted
     @DescSynced
@@ -49,12 +66,56 @@ public final class HeatHatchMachine extends MultiblockPartMachine implements IHe
     @Nullable
     private TickableSubscription tickSubscription;
 
+    /** Legacy two-argument entry point: an LV hatch, exactly as before the tier expansion. */
     public HeatHatchMachine(IMachineBlockEntity holder, boolean isExport) {
+        this(holder, GTValues.LV, isExport);
+    }
+
+    public HeatHatchMachine(IMachineBlockEntity holder, int tier, boolean isExport) {
         super(holder);
+        checkTier(tier);
+        this.tier = tier;
         this.isExport = isExport;
+        long capacity = capacityForTier(tier);
+        int maxTemperature = maxTemperatureForTier(tier);
+        long flowLimit = flowLimitForTier(tier);
         this.heatContainer = isExport
-                ? new HeatContainer(this, HEAT_CAPACITY, MAX_TEMPERATURE, 0L, HEAT_FLOW_LIMIT, IO.OUT)
-                : new HeatContainer(this, HEAT_CAPACITY, MAX_TEMPERATURE, HEAT_FLOW_LIMIT, 0L, IO.IN);
+                ? new HeatContainer(this, capacity, maxTemperature, 0L, flowLimit, IO.OUT)
+                : new HeatContainer(this, capacity, maxTemperature, flowLimit, 0L, IO.IN);
+    }
+
+    /**
+     * Guards the source formulas against an invalid tier: {@code GTValues.V} is the only table
+     * they read, so an out-of-range index must fail at construction instead of producing a
+     * nonsense container.
+     */
+    private static void checkTier(int tier) {
+        if (tier < GTValues.ULV || tier >= GTValues.V.length) {
+            throw new IllegalArgumentException("Heat hatch tier out of range: " + tier);
+        }
+    }
+
+    /** Source capacity formula: {@code V[tier] * 64} HU. */
+    public static long capacityForTier(int tier) {
+        checkTier(tier);
+        return GTValues.V[tier] * 64L;
+    }
+
+    /** Source temperature formula: {@code (tier + 1) * 200 + 273} K. */
+    public static int maxTemperatureForTier(int tier) {
+        checkTier(tier);
+        return (tier + 1) * 200 + 273;
+    }
+
+    /** Source transfer formula: {@code V[tier] * 20} HU/t. */
+    public static long flowLimitForTier(int tier) {
+        checkTier(tier);
+        return GTValues.V[tier] * 20L;
+    }
+
+    /** Voltage tier this hatch was constructed with. */
+    public int getTier() {
+        return tier;
     }
 
     @Override

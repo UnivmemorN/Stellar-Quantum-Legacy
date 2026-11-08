@@ -8,7 +8,9 @@ import com.gregtechceu.gtceu.api.machine.MachineDefinition;
 import com.gregtechceu.gtceu.common.data.GTBlocks;
 import com.gregtechceu.gtceu.common.data.GTMachines;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
+import com.gregtechceu.gtceu.data.recipe.CustomTags;
 import com.gregtechceu.gtceu.data.recipe.VanillaRecipeHelper;
+import it.unimi.dsi.fastutil.Pair;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.FinishedRecipe;
 import net.minecraft.resources.ResourceLocation;
@@ -20,27 +22,50 @@ import net.minecraft.world.item.crafting.Ingredient;
 import java.util.function.Consumer;
 
 /**
- * Workbench recipes of the first thermal batch. Only the two source recipes are added: the lead
- * coal combustor and the heat furnace. There is deliberately no heat hatch recipe, because the 1.9
- * source has no crafting entry for either hatch.
+ * Workbench recipes of the thermal series, taken verbatim from GTSteam 1.9 {@code ULVAge}.
  *
- * <p>{@link VanillaRecipeHelper} wraps the given id as {@code stellar_quantum_steam:shaped/<path>},
- * so the advancement files unlock exactly that id.</p>
+ * <p>All 36 heat sources use the same 3x3 pattern:</p>
+ * <pre>
+ * P C P
+ * P w P
+ * P H P
+ * </pre>
+ * <p>where {@code P} is the source material plate (ordinary sources) or double plate (dense
+ * sources), {@code C} is the copper plate / double plate, {@code w} is the wrench tool and
+ * {@code H} is the matching native bronze (ordinary) or steel (dense) small boiler: solid fuel for
+ * coal, liquid fuel for lava and solar for the solar source. Recipe ids equal the machine ids
+ * ({@code coal_combustor_lead}, {@code dense_lava_combustor_titanium}, ...), which is what the
+ * generated advancement files unlock.</p>
+ *
+ * <p>The heat furnace recipe is unchanged. The heat alloy furnace is {@code CGC / FMF / CGC} with
+ * steel solid casing, steel firebox, our ULV alloy smelter controller and the LV circuit tag.</p>
+ *
+ * <p>There is deliberately no heat hatch recipe: the full pinned GTQT 1.9 archive and the 1.8.7
+ * pack scripts contain no hatch crafting source, so none is invented here.</p>
  */
 final class ThermalCrafting {
+
+    private static final Material[] MATERIALS = { GTMaterials.Lead, GTMaterials.Bronze, GTMaterials.Steel,
+            GTMaterials.Invar, GTMaterials.Chromium, GTMaterials.Titanium };
+    private static final String[] MATERIAL_SUFFIXES = { "lead", "bronze", "steel", "invar", "chrome", "titanium" };
 
     private ThermalCrafting() {}
 
     static void addRecipes(Consumer<FinishedRecipe> provider) {
-        // Source: PCP / PwP / PHP with lead plates, copper plates, a wrench and the bronze
-        // solid-fuel boiler as the firebox donor.
-        VanillaRecipeHelper.addShapedRecipe(provider, id("coal_combustor_lead"),
-                ThermalMachines.LEAD_COAL_COMBUSTOR.asStack(),
-                "PCP", "PwP", "PHP",
-                'P', material(TagPrefix.plate, GTMaterials.Lead),
-                'C', material(TagPrefix.plate, GTMaterials.Copper),
-                'w', wrench(),
-                'H', GTMachines.STEAM_SOLID_BOILER.left().asStack());
+        for (int i = 0; i < MATERIALS.length; i++) {
+            Material material = MATERIALS[i];
+            String suffix = MATERIAL_SUFFIXES[i];
+
+            addSourceRecipes(provider, "coal_combustor_" + suffix,
+                    ThermalMachines.COAL_COMBUSTOR[i], ThermalMachines.DENSE_COAL_COMBUSTOR[i],
+                    material, GTMachines.STEAM_SOLID_BOILER);
+            addSourceRecipes(provider, "lava_combustor_" + suffix,
+                    ThermalMachines.LAVA_COMBUSTOR[i], ThermalMachines.DENSE_LAVA_COMBUSTOR[i],
+                    material, GTMachines.STEAM_LIQUID_BOILER);
+            addSourceRecipes(provider, "solar_combustor_" + suffix,
+                    ThermalMachines.SOLAR_COMBUSTOR[i], ThermalMachines.DENSE_SOLAR_COMBUSTOR[i],
+                    material, GTMachines.STEAM_SOLAR_BOILER);
+        }
 
         // Source: CGC / FMF / CGC with steel solid casing, steel firebox, an invar gear and our
         // ULV electric furnace as the controller donor.
@@ -50,14 +75,44 @@ final class ThermalCrafting {
                 'C', new ItemStack(GTBlocks.CASING_STEEL_SOLID.get()),
                 'G', material(TagPrefix.gear, GTMaterials.Invar),
                 'F', new ItemStack(GTBlocks.FIREBOX_STEEL.get()),
-                'M', ulvElectricFurnace());
+                'M', ulvMachine("ulv_electric_furnace"));
+
+        // Source: CGC / FMF / CGC with steel solid casing, steel firebox, our ULV alloy smelter
+        // controller and the LV circuit tag.
+        VanillaRecipeHelper.addShapedRecipe(provider, id("heat_alloy_furnace"),
+                ThermalMachines.HEAT_ALLOY_FURNACE.asStack(),
+                "CGC", "FMF", "CGC",
+                'C', new ItemStack(GTBlocks.CASING_STEEL_SOLID.get()),
+                'F', new ItemStack(GTBlocks.FIREBOX_STEEL.get()),
+                'M', ulvMachine("ulv_alloy_smelter"),
+                'G', CustomTags.LV_CIRCUITS);
     }
 
-    private static ItemStack ulvElectricFurnace() {
+    private static void addSourceRecipes(Consumer<FinishedRecipe> provider, String baseId,
+                                        MachineDefinition source, MachineDefinition dense,
+                                        Material material, Pair<MachineDefinition, MachineDefinition> boiler) {
+        VanillaRecipeHelper.addShapedRecipe(provider, id(baseId),
+                source.asStack(),
+                "PCP", "PwP", "PHP",
+                'P', material(TagPrefix.plate, material),
+                'C', material(TagPrefix.plate, GTMaterials.Copper),
+                'w', wrench(),
+                'H', boiler.left().asStack());
+
+        VanillaRecipeHelper.addShapedRecipe(provider, id("dense_" + baseId),
+                dense.asStack(),
+                "PCP", "PwP", "PHP",
+                'P', material(TagPrefix.plateDouble, material),
+                'C', material(TagPrefix.plateDouble, GTMaterials.Copper),
+                'w', wrench(),
+                'H', boiler.right().asStack());
+    }
+
+    private static ItemStack ulvMachine(String path) {
         MachineDefinition definition = UlvMachines.DEFINITIONS.stream()
-                .filter(candidate -> candidate.getId().getPath().equals("ulv_electric_furnace"))
+                .filter(candidate -> candidate.getId().getPath().equals(path))
                 .findFirst()
-                .orElseThrow(() -> new IllegalStateException("Missing ULV electric furnace definition"));
+                .orElseThrow(() -> new IllegalStateException("Missing ULV machine definition: " + path));
         return definition.asStack();
     }
 
