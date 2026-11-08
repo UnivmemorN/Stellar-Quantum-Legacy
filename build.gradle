@@ -144,7 +144,7 @@ tasks.matching { it.name == 'runGameTestServer' }.configureEach {
     doFirst {
         standardOutput = new org.apache.commons.io.output.TeeOutputStream(System.out, launchOutput)
         // Also capture stderr so ERROR lines on that stream cannot bypass acceptance.
-        standardError = new org.apache.commons.io.output.TeeOutputStream(System.err, launchErrorOutput)
+        errorOutput = new org.apache.commons.io.output.TeeOutputStream(System.err, launchErrorOutput)
     }
     doLast {
         // Keep stdout/stderr contiguous (lines never interleave) and judge this launch as a whole.
