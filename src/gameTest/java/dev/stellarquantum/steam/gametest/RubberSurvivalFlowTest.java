@@ -98,6 +98,7 @@ public final class RubberSurvivalFlowTest {
         long[] pressStarted = new long[1];
         ItemStack[] catalystMagnesia = new ItemStack[1];
         ItemStack[] spareMagnesia = new ItemStack[1];
+        boolean[] reactorStarted = new boolean[1];
 
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(tank.isFormed(),
@@ -156,10 +157,17 @@ public final class RubberSurvivalFlowTest {
                     transferLatex(helper, extractor, latex.tank, latexDelivered);
                     var extractorLogic = extractor.getRecipeLogic();
                     var reactorLogic = reactor.getRecipeLogic();
+                    if (!reactorStarted[0] && reactorLogic.isWorking()) {
+                        var actual = reactorLogic.getLastRecipe();
+                        helper.assertTrue(actual != null && MAGNESIA_RECIPE.equals(actual.id),
+                                "The catalyst must come from the native magnesite reactor recipe");
+                        helper.assertTrue(reactorLogic.getDuration() == 240,
+                                "The LV reactor must run 240 ticks, got " + reactorLogic.getDuration());
+                        reactorStarted[0] = true;
+                    }
                     boolean extractorDone = count(extractor.importItems, stickyResin) == 0 &&
                             latexDelivered[0] == 4200 && !extractorLogic.isWorking();
-                    boolean reactorDone = !reactorLogic.isWorking() &&
-                            reactorLogic.getLastRecipe() != null &&
+                    boolean reactorDone = reactorStarted[0] && !reactorLogic.isWorking() &&
                             count(reactor.exportItems, magnesiaDust) == 2;
                     helper.assertTrue(extractorDone && reactorDone,
                             "Waiting for the real feed: extractor working=" + extractorLogic.isWorking() +
@@ -171,20 +179,13 @@ public final class RubberSurvivalFlowTest {
                                     " waiting=" + reactorLogic.getWaitingReason());
                 })
                 .thenExecute(() -> {
-                    var reactorLogic = reactor.getRecipeLogic();
-                    var recipe = reactorLogic.getLastRecipe();
-                    helper.assertTrue(recipe != null && MAGNESIA_RECIPE.equals(recipe.id),
-                            "Expected the native chemical reactor recipe " + MAGNESIA_RECIPE + ", got " +
-                                    (recipe == null ? "null" : recipe.id));
+                    helper.assertTrue(reactorStarted[0], "The real catalyst recipe must have run");
                     var loaded = loadedRecipe(helper, MAGNESIA_RECIPE);
                     helper.assertTrue(loaded.duration == 240,
                             "The native magnesia recipe must keep its 240 ticks, got " + loaded.duration);
                     helper.assertTrue(loaded.getInputEUt().getTotalEU() == 30,
                             "The native magnesia recipe must keep its 30 EU/t, got " +
                                     loaded.getInputEUt().getTotalEU());
-                    helper.assertTrue(reactorLogic.getDuration() == 240,
-                            "The LV reactor must run the native 240 ticks without overclocking, got " +
-                                    reactorLogic.getDuration());
                     FluidStack carbonDioxide = reactor.exportFluids.getFluidInTank(0);
                     helper.assertTrue(carbonDioxide.getAmount() == 1000 &&
                                     carbonDioxide.isFluidEqual(GTMaterials.CarbonDioxide.getFluid(1)),

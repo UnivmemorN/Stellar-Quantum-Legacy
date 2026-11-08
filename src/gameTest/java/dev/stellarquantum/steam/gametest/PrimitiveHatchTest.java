@@ -25,7 +25,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(GTSteamModern.MOD_ID)
 @PrefixGameTestTemplate(false)
 public class PrimitiveHatchTest {
-    @GameTest(template = "alloy_kiln", timeoutTicks = 450)
+    @GameTest(template = "primitive_hatch_transfer", timeoutTicks = 450)
     public static void movesItemsBetweenBarrelsThroughTheFormedKiln(GameTestHelper helper) {
         var inlet = new BlockPos(1, 3, 0);
         var outlet = new BlockPos(1, 3, 2);
@@ -37,6 +37,8 @@ public class PrimitiveHatchTest {
         helper.setBlock(outlet.above(), Blocks.BARREL);
         var source = (BarrelBlockEntity) helper.getBlockEntity(inlet.above());
         var dest = (BarrelBlockEntity) helper.getBlockEntity(outlet.above());
+        source.clearContent();
+        dest.clearContent();
         var kiln = (PrimitiveWorkableMachine) MetaMachine.getMachine(helper.getLevel(),
                 helper.absolutePos(new BlockPos(1, 2, 0)));
         helper.startSequence()
@@ -54,7 +56,10 @@ public class PrimitiveHatchTest {
                             "The input hatch must accept lava for the controller");
                 })
                 .thenWaitUntil(() -> helper.assertTrue(dest.getItem(0).is(SteamCeramics.BURNED_CERAMIC_TILES.get())
-                        && dest.getItem(0).getCount() == 1, "The export hatch must deliver the fired tile"))
+                        && dest.getItem(0).getCount() == 1, "The export hatch must deliver one fired tile, got " +
+                        dest.getItem(0) + "; formed=" + kiln.isFormed() +
+                        "; status=" + kiln.getRecipeLogic().getStatus() +
+                        "; progress=" + kiln.getRecipeLogic().getProgress()))
                 .thenExecute(() -> helper.setBlock(new BlockPos(0, 1, 0), Blocks.AIR))
                 .thenWaitUntil(() -> helper.assertFalse(kiln.isFormed(), "Removing a wall must disconnect the hatches"))
                 .thenExecute(() -> source.setItem(0, SteamCeramics.UNBURNED_CERAMIC_TILES.asStack()))

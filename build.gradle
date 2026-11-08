@@ -72,6 +72,15 @@ def prepareGameTestWorld = tasks.register('prepareGameTestWorld') {
         }
         controlledKeys.each { key -> properties.setProperty(key, controlled.getProperty(key)) }
 
+        // GameTest fixtures must not inherit old barrels, inventories or registry snapshots.
+        // Only a direct child of this project's isolated test-server directory may be reset.
+        def allowedDirectory = project.projectDir.toPath().toAbsolutePath().normalize().resolve('run/gameTestServer')
+        def generatedWorld = new File(gameTestServerDirectory, gameTestWorld).canonicalFile
+        if (!gameTestServerDirectory.canonicalFile.toPath().equals(allowedDirectory) ||
+                !generatedWorld.parentFile.equals(gameTestServerDirectory.canonicalFile)) {
+            throw new GradleException('GameTest world reset must stay directly inside run/gameTestServer')
+        }
+        delete generatedWorld
         serverProperties.parentFile.mkdirs()
         serverProperties.withWriter('UTF-8') { properties.store(it, 'Minecraft server properties') }
     }
