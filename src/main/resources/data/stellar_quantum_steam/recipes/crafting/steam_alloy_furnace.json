@@ -1,0 +1,27 @@
+{
+  "result": {
+    "count": 1,
+    "item": "stellar_quantum_steam:steam_alloy_furnace"
+  },
+  "key": {
+    "M": {
+      "item": "gtceu:lp_steam_alloy_smelter"
+    },
+    "F": {
+      "item": "gtceu:bronze_firebox_casing"
+    },
+    "G": {
+      "tag": "gtceu:circuits/ulv"
+    },
+    "C": {
+      "item": "gtceu:steam_machine_casing"
+    }
+  },
+  "category": "misc",
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CGC",
+    "FMF",
+    "CGC"
+  ]
+}

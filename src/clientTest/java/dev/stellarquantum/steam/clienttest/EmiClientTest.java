@@ -3,6 +3,7 @@ package dev.stellarquantum.steam.clienttest;
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
+import dev.stellarquantum.steam.SteamBasicMaterials;
 import dev.stellarquantum.steam.SteamMachines;
 import dev.emi.emi.api.EmiApi;
 import dev.emi.emi.api.recipe.EmiRecipe;
@@ -117,16 +118,26 @@ public final class EmiClientTest {
             checkPages(minecraft, diagnostics, "gtceu:forge_hammer", "gtceu:forge_hammer/cobblestone_to_gravel");
             checkPages(minecraft, diagnostics, "gtceu:extractor", "gtceu:extractor/extract_coke_oven_bricks");
             checkPages(minecraft, diagnostics, "gtceu:alloy_smelter",
-                    "alloy_smelter/burned_ceramic_tiles", "alloy_smelter/galvanized_ceramic_tile");
+                    "alloy_smelter/burned_ceramic_tiles", "alloy_smelter/galvanized_ceramic_tile",
+                    "gtceu:alloy_smelter/andesite");
+            checkPages(minecraft, diagnostics, "gtceu:ingot_molding", "gtceu:alloy_smelter/glass_bottle");
+            checkPages(minecraft, diagnostics, "gtceu:brewery",
+                    "gtceu:brewery/biomass_from_potato", "gtceu:brewery/lubricant_from_creosote_and_redstone");
             for (String item : List.of("ulv_electric_pump", "ulv_electric_piston", "ulv_conveyor_module",
                     "ulv_robot_arm",
                     "bone_ceramic_clay_dust",
                     "unburned_ceramic_tiles", "burned_ceramic_tiles", "galvanized_ceramic_tile",
                     "galvanized_porcelain_tiles", "primitive_import_hatch", "primitive_export_hatch",
+                    "sealed_wood_wall", "sealed_wood_bottom",
                     "cactus_charcoal", "cactus_coal", "sugar_charcoal", "sugar_coal")) {
                 assertItemModel(minecraft, new ItemStack(ForgeRegistries.ITEMS.getValue(id(item))));
             }
             assertItemModel(minecraft, ChemicalHelper.get(TagPrefix.rotor, GTMaterials.WroughtIron));
+            assertItemModel(minecraft, ChemicalHelper.get(TagPrefix.ingot, SteamBasicMaterials.GALVANIZED_STEEL));
+            assertItemModel(minecraft, ChemicalHelper.get(TagPrefix.plate, SteamBasicMaterials.GALVANIZED_STEEL));
+            assertItemModel(minecraft, ChemicalHelper.get(TagPrefix.gear, SteamBasicMaterials.GALVANIZED_STEEL));
+            assertItemModel(minecraft, ChemicalHelper.get(TagPrefix.frameGt, SteamBasicMaterials.SEALED_WOOD));
+            assertItemModel(minecraft, ChemicalHelper.get(TagPrefix.plate, SteamBasicMaterials.SEALED_WOOD));
             complete(minecraft, diagnostics + "PASS\n");
         } catch (Throwable failure) {
             complete(minecraft, "FAIL\n" + failure + "\n");

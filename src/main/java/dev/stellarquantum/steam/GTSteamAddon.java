@@ -39,6 +39,7 @@ public final class GTSteamAddon implements IGTAddon {
         UlvRecipeTypes.addRecipes(provider);
         UlvAgeRecipes.addRecipes(provider);
         VacuumComponentRecipes.addRecipes(provider, SteamItems.VACUUM_TUBE_COMPONENTS.get());
+        GalvanizedSteelChain.addRecipes(provider);
     }
 
     @Override

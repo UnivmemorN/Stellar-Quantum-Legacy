@@ -24,6 +24,7 @@ public final class GTSteamModern {
         SteamItems.init();
         PrimitiveFuels.init();
         SteamCeramics.init();
+        SteamWoodBlocks.init();
         bus.addGenericListener(GTRecipeType.class, this::registerRecipeTypes);
         bus.addGenericListener(MachineDefinition.class, this::registerMachines);
         bus.addListener(this::addCreativeItems);
@@ -64,6 +65,8 @@ public final class GTSteamModern {
             event.accept(SteamCeramics.BURNED_CERAMIC_TILES.asStack());
             event.accept(SteamCeramics.GALVANIZED_CERAMIC_TILE.asStack());
             event.accept(SteamCeramics.GALVANIZED_PORCELAIN_TILES.asStack());
+            event.accept(SteamWoodBlocks.SEALED_WOOD_WALL.asStack());
+            event.accept(SteamWoodBlocks.SEALED_WOOD_BOTTOM.asStack());
             event.accept(PrimitiveFuels.CACTUS_CHARCOAL.asStack());
             event.accept(PrimitiveFuels.CACTUS_COAL.asStack());
             event.accept(PrimitiveFuels.SUGAR_CHARCOAL.asStack());
@@ -75,6 +78,10 @@ public final class GTSteamModern {
             event.accept(ChemicalHelper.get(TagPrefix.dust, SteamCeramics.BONE_CERAMIC_CLAY));
             event.accept(ChemicalHelper.get(TagPrefix.dustSmall, SteamCeramics.BONE_CERAMIC_CLAY));
             event.accept(ChemicalHelper.get(TagPrefix.dustTiny, SteamCeramics.BONE_CERAMIC_CLAY));
+            GTMaterialItems.MATERIAL_ITEMS.column(SteamBasicMaterials.GALVANIZED_STEEL).values()
+                    .forEach(item -> event.accept(item.asStack()));
+            GTMaterialItems.MATERIAL_ITEMS.column(SteamBasicMaterials.SEALED_WOOD).values()
+                    .forEach(item -> event.accept(item.asStack()));
         }
         if (event.getTab() == GTCreativeModeTabs.MATERIAL_BLOCK.get()) {
             GTMaterialBlocks.MATERIAL_BLOCKS.column(PrimitiveLignite.LIGNITE).values()

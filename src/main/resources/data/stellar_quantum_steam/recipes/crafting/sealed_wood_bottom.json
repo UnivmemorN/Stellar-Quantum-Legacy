@@ -1,0 +1,30 @@
+{
+  "result": {
+    "count": 1,
+    "item": "stellar_quantum_steam:sealed_wood_bottom"
+  },
+  "key": {
+    "h": {
+      "tag": "gtceu:tools/crafting_hammers"
+    },
+    "P": {
+      "tag": "forge:plates/sealed_wood"
+    },
+    "F": {
+      "tag": "forge:frames/iron"
+    },
+    "Q": {
+      "tag": "forge:screws/iron"
+    },
+    "w": {
+      "tag": "gtceu:tools/crafting_wrenches"
+    }
+  },
+  "category": "misc",
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PQP",
+    "hFw",
+    "PQP"
+  ]
+}

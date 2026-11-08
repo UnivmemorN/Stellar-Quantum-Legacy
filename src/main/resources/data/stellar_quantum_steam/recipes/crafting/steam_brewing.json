@@ -1,0 +1,27 @@
+{
+  "result": {
+    "count": 1,
+    "item": "stellar_quantum_steam:steam_brewing"
+  },
+  "key": {
+    "M": {
+      "item": "stellar_quantum_steam:ulv_electric_pump"
+    },
+    "F": {
+      "tag": "forge:frames/sealed_wood"
+    },
+    "G": {
+      "tag": "gtceu:circuits/ulv"
+    },
+    "C": {
+      "item": "stellar_quantum_steam:sealed_wood_wall"
+    }
+  },
+  "category": "misc",
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CGC",
+    "FMF",
+    "CGC"
+  ]
+}

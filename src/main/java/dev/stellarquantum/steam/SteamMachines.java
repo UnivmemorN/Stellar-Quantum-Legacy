@@ -56,9 +56,11 @@ public final class SteamMachines {
     public static final MultiblockMachineDefinition STEAM_BENDER = SteamBender.DEFINITION;
     public static final MultiblockMachineDefinition STEAM_HAMMER = SteamHammer.DEFINITION;
     public static final MultiblockMachineDefinition STEAM_EXTRACTOR = SteamExtractor.DEFINITION;
+    public static final MultiblockMachineDefinition STEAM_ALLOY_FURNACE = SteamAlloyFurnace.DEFINITION;
+    public static final MultiblockMachineDefinition STEAM_BREWING = SteamBrewing.DEFINITION;
     public static final List<MultiblockMachineDefinition> CONTROLLERS = List.of(
             STEAM_CENTRIFUGE, STEAM_WIRE_MILL, STEAM_COMPRESSOR, STEAM_ORE_WASHER, STEAM_MIXER, STEAM_SIFTER,
-            STEAM_LATHE, STEAM_BENDER, STEAM_HAMMER, STEAM_EXTRACTOR,
+            STEAM_LATHE, STEAM_BENDER, STEAM_HAMMER, STEAM_EXTRACTOR, STEAM_ALLOY_FURNACE, STEAM_BREWING,
             PrimitiveKilns.ALLOY_KILN, PrimitiveKilns.BRICK_KILN, PrimitiveKilns.PRIMITIVE_FURNACE,
             IndustrialPrimitiveMachines.COKE_OVEN, IndustrialPrimitiveMachines.BLAST_FURNACE);
 

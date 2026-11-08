@@ -18,5 +18,9 @@ public final class SteamMaterialParts {
         if (!GTMaterials.WroughtIron.hasFlag(MaterialFlags.GENERATE_SMALL_GEAR)) {
             GTMaterials.WroughtIron.addFlags(MaterialFlags.GENERATE_SMALL_GEAR);
         }
+        // GTSteam 1.9 sealed wood bottoms are framed with iron; GTM 7.5.3 ships no iron frames.
+        if (!GTMaterials.Iron.hasFlag(MaterialFlags.GENERATE_FRAME)) {
+            GTMaterials.Iron.addFlags(MaterialFlags.GENERATE_FRAME);
+        }
     }
 }
