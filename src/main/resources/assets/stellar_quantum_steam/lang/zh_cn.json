@@ -117,5 +117,10 @@
   "material.stellar_quantum_steam.latex": "乳胶",
   "material.stellar_quantum_steam.resin": "树脂",
   "stellar_quantum_steam.coagulation": "凝固",
-  "stellar_quantum_steam.sap_collector": "乳胶采集"
+  "stellar_quantum_steam.sap_collector": "乳胶采集",
+  "block.stellar_quantum_steam.bronze_vulcanizing_press": "蒸汽硫化压机（青铜）",
+  "stellar_quantum_steam.machine.bronze_vulcanizing_press.tooltip": "用硫粉和挤压模具硫化乳胶粉。低压运行时工时翻倍。",
+  "block.stellar_quantum_steam.steel_vulcanizing_press": "蒸汽硫化压机（钢）",
+  "stellar_quantum_steam.machine.steel_vulcanizing_press.tooltip": "用硫粉和挤压模具硫化乳胶粉。高压运行时为基础工时。",
+  "stellar_quantum_steam.vulcanizing_press": "蒸汽硫化压机"
 }

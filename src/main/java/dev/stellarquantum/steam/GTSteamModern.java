@@ -38,12 +38,14 @@ public final class GTSteamModern {
         UlvGenerators.init();
         SteamMachines.init();
         LatexCollectorMachines.init();
+        VulcanizingPresses.init();
     }
 
     private void registerRecipeTypes(GTCEuAPI.RegisterEvent<ResourceLocation, GTRecipeType> event) {
         KilnRecipes.init();
         UlvRecipeTypes.init();
         SteamRubberRecipes.init();
+        VulcanizingRecipes.init();
     }
 
     private void addCreativeItems(BuildCreativeModeTabContentsEvent event) {
@@ -52,6 +54,7 @@ public final class GTSteamModern {
             UlvMachines.DEFINITIONS.forEach(machine -> event.accept(machine.asStack()));
             UlvGenerators.DEFINITIONS.forEach(machine -> event.accept(machine.asStack()));
             LatexCollectorMachines.ALL.forEach(machine -> event.accept(machine.asStack()));
+            VulcanizingPresses.DEFINITIONS.forEach(machine -> event.accept(machine.asStack()));
             event.accept(PrimitiveHatches.IMPORT_HATCH.asStack());
             event.accept(PrimitiveHatches.EXPORT_HATCH.asStack());
         }

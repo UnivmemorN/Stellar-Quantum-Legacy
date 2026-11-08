@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "stellar_quantum_steam:block/machine/steel_vulcanizing_press",
+      "x": 90
+    },
+    "facing=east": {
+      "model": "stellar_quantum_steam:block/machine/steel_vulcanizing_press",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "stellar_quantum_steam:block/machine/steel_vulcanizing_press"
+    },
+    "facing=south": {
+      "model": "stellar_quantum_steam:block/machine/steel_vulcanizing_press",
+      "y": 180
+    },
+    "facing=up": {
+      "gtceu:z": 180,
+      "model": "stellar_quantum_steam:block/machine/steel_vulcanizing_press",
+      "x": 270
+    },
+    "facing=west": {
+      "model": "stellar_quantum_steam:block/machine/steel_vulcanizing_press",
+      "y": 270
+    }
+  }
+}

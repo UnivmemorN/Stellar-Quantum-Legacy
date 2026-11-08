@@ -117,5 +117,10 @@
   "material.stellar_quantum_steam.latex": "Latex",
   "material.stellar_quantum_steam.resin": "Resin",
   "stellar_quantum_steam.coagulation": "Coagulation",
-  "stellar_quantum_steam.sap_collector": "Latex Collection"
+  "stellar_quantum_steam.sap_collector": "Latex Collection",
+  "block.stellar_quantum_steam.bronze_vulcanizing_press": "Bronze Steam Vulcanizing Press",
+  "stellar_quantum_steam.machine.bronze_vulcanizing_press.tooltip": "Vulcanizes latex dust with sulfur in an extruder mold. Low pressure runs at double duration.",
+  "block.stellar_quantum_steam.steel_vulcanizing_press": "Steel Steam Vulcanizing Press",
+  "stellar_quantum_steam.machine.steel_vulcanizing_press.tooltip": "Vulcanizes latex dust with sulfur in an extruder mold. High pressure runs at the base duration.",
+  "stellar_quantum_steam.vulcanizing_press": "Steam Vulcanizing Press"
 }
