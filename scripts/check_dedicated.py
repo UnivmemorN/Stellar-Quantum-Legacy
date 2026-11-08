@@ -117,7 +117,7 @@ def run_suite(suite, server_dir):
     results.mkdir(parents=True, exist_ok=True)
     session = Path(tempfile.mkdtemp(prefix="check-", dir=results))
     (session / "exchange").mkdir()
-    for world in ("restart", "thermal", "chemistry", "tracking"):
+    for world in ("restart", "thermal", "chemistry", "tracking", "coal-tower", "coal-cracking"):
         server_config = session / "worlds" / world / "serverconfig"
         server_config.mkdir(parents=True)
         (server_config / "forge-server.toml").write_text(
@@ -158,6 +158,19 @@ def run_suite(suite, server_dir):
                 wait_for(scenario, lambda: finished(server, session, scenario))
                 if not (session / "worlds/chemistry/level.dat").is_file():
                     raise RuntimeError("Dedicated server did not save the native HU chemistry fixture in this run's world")
+    if suite in ("coal-chemistry-restart", "all"):
+        # Four real JVMs on two isolated coal-chain worlds: the tower pair preheats a real high
+        # pressure combustor, distills eight real coal at 873 K, halts around twenty working ticks
+        # and finishes the same batch after the restart; the cracking pair does the same with
+        # 1000 mB coal tar plus 1000 mB steam cracked into synthesis gas.
+        for world, scenarios in (("coal-tower", ("coal-tower-restart-save", "coal-tower-restart-resume")),
+                                 ("coal-cracking", ("coal-cracking-restart-save", "coal-cracking-restart-resume"))):
+            for scenario in scenarios:
+                with ExitStack() as stack:
+                    server = launch(stack, java, session, server_dir, port, scenario)
+                    wait_for(scenario, lambda: finished(server, session, scenario))
+                    if not (session / "worlds" / world / "level.dat").is_file():
+                        raise RuntimeError(f"Dedicated server did not save the {world} fixture in this run's world")
     if suite in ("tracking", "all"):
         with ExitStack() as stack:
             server = launch(stack, java, session, server_dir, port, "tracking-server")
@@ -178,7 +191,7 @@ def run_suite(suite, server_dir):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("suite", choices=["restart", "thermal-restart", "thermal-chemistry-restart",
-                                          "tracking", "all"], default="all", nargs="?")
+                                          "coal-chemistry-restart", "tracking", "all"], default="all", nargs="?")
     parser.add_argument("--server-dir", type=Path, default=ROOT / "run/dedicatedTestServer",
                         help="dedicated test instance with its own EULA, whitelist and configuration")
     args = parser.parse_args()

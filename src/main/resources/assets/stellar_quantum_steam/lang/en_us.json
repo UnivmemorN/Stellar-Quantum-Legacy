@@ -302,5 +302,20 @@
   "stellar_quantum_steam.machine.low_pressure_solid_combustor.tooltip": "Low pressure solid multiblock heat source. Supplies consumers through heat output hatches.",
   "stellar_quantum_steam.machine.low_pressure_fluid_combustor.tooltip": "Low pressure fluid multiblock heat source. Supplies consumers through heat output hatches.",
   "stellar_quantum_steam.machine.high_pressure_solid_combustor.tooltip": "High pressure solid multiblock heat source. Supplies consumers through heat output hatches.",
-  "stellar_quantum_steam.machine.high_pressure_fluid_combustor.tooltip": "High pressure fluid multiblock heat source. Supplies consumers through heat output hatches."
+  "stellar_quantum_steam.machine.high_pressure_fluid_combustor.tooltip": "High pressure fluid multiblock heat source. Supplies consumers through heat output hatches.",
+  "material.stellar_quantum_steam.raw_coal_gas": "Raw Coal Gas",
+  "material.stellar_quantum_steam.raw_coal_tar": "Raw Coal Tar",
+  "material.stellar_quantum_steam.calcimine": "Calcimine",
+  "material.stellar_quantum_steam.sulfuric_waste_fluid": "Sulfur-bearing Waste Fluid",
+  "material.stellar_quantum_steam.asphalt": "Asphalt",
+  "block.stellar_quantum_steam.heat_distillation_tower": "Heat Distillation Tower",
+  "block.stellar_quantum_steam.heat_cracking_unit": "Heat Cracking Unit",
+  "stellar_quantum_steam.heat_distillation": "Heat Distillation",
+  "stellar_quantum_steam.heat_cracking": "Heat Cracking",
+  "stellar_quantum_steam.machine.heat_distillation_tower.tooltip": "One native HU parallel; 1–8 body layers with at most one fluid output hatch per layer. Missing or blocked output space prevents input consumption.",
+  "stellar_quantum_steam.machine.heat_cracking_unit.tooltip": "One native HU parallel. Uses two separate fluid input hatches and preserves every recipe output.",
+  "stellar_quantum_steam.machine.heat_distillation_tower.heat": "Heat: %s / %s HU",
+  "stellar_quantum_steam.machine.heat_distillation_tower.temperature": "Temperature: %s / %s K",
+  "stellar_quantum_steam.machine.heat_cracking_unit.heat": "Heat: %s / %s HU",
+  "stellar_quantum_steam.machine.heat_cracking_unit.temperature": "Temperature: %s / %s K"
 }

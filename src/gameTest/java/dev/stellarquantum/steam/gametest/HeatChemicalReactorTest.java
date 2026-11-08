@@ -936,9 +936,31 @@ public final class HeatChemicalReactorTest {
                         " HU left, found " + rig.machine().getHeatStored() + "; " + rig.describe());
     }
 
+    /**
+     * The seven audited rubber/resin native ids. The coal chain extends the same heat_chemical map
+     * with two more entries, so these law tests must select the exact old ids instead of assuming
+     * the map holds only them.
+     */
+    private static final List<String> OLD_NATIVE_IDS = List.of(
+            "heat_chemical/sticky_resin_to_pulp",
+            "heat_chemical/pulp_to_whey",
+            "heat_chemical/sticky_resin_acid_to_whey",
+            "heat_chemical/latex_to_dust_sulfuric",
+            "heat_chemical/latex_to_dust_acetic",
+            "heat_chemical/resin_to_dust_sulfuric",
+            "heat_chemical/resin_to_dust_acetic");
+
     private static List<GTRecipe> nativeRecipes(GameTestHelper helper) {
-        return new ArrayList<>(helper.getLevel().getRecipeManager()
-                .getAllRecipesFor(NativeHeatRecipes.HEAT_CHEMICAL_RECIPES));
+        List<GTRecipe> recipes = new ArrayList<>();
+        for (GTRecipe recipe : helper.getLevel().getRecipeManager()
+                .getAllRecipesFor(NativeHeatRecipes.HEAT_CHEMICAL_RECIPES)) {
+            if (OLD_NATIVE_IDS.contains(recipe.getId().getPath())) recipes.add(recipe);
+        }
+        helper.assertTrue(recipes.size() == OLD_NATIVE_IDS.size(),
+                "The seven audited native rubber/resin recipes must stay loaded under their exact " +
+                        "ids, found " + recipes.size() + " of " + OLD_NATIVE_IDS.size() + ": " +
+                        recipes.stream().map(recipe -> recipe.getId().toString()).toList());
+        return recipes;
     }
 
     private static Fluid fluid(com.gregtechceu.gtceu.api.data.chemical.material.Material material) {

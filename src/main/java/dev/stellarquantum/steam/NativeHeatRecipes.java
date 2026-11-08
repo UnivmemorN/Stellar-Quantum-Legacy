@@ -130,8 +130,11 @@ public final class NativeHeatRecipes {
      * Marks a builder as a native HU recipe: the HU/t tick input (a real
      * {@link HeatRecipeCapability#CAP} content) and the declared temperature condition. No EU is
      * written here, deliberately.
+     *
+     * <p>Package-visible so that {@link CoalHeatRecipes} can declare its own native HU maps with
+     * exactly the same HU/t and temperature semantics.</p>
      */
-    private static GTRecipeBuilder heat(GTRecipeBuilder builder, int duration, long heatPerTick, int kelvin) {
+    static GTRecipeBuilder heat(GTRecipeBuilder builder, int duration, long heatPerTick, int kelvin) {
         builder.duration(duration);
         builder.tickInput.put(HeatRecipeCapability.CAP, HeatRecipeCapability.makeHeatContent(heatPerTick));
         builder.addCondition(new TemperatureCondition(kelvin));

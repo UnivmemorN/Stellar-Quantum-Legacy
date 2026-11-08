@@ -3,6 +3,7 @@ package dev.stellarquantum.steam.dedicatedtest;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
+import com.gregtechceu.gtceu.api.machine.multiblock.WorkableMultiblockMachine;
 import com.gregtechceu.gtceu.common.data.GTMachines;
 import com.gregtechceu.gtceu.common.machine.multiblock.part.FluidHatchPartMachine;
 import com.gregtechceu.gtceu.common.machine.multiblock.part.ItemBusPartMachine;
@@ -178,6 +179,82 @@ public final class ThermalChemistryRig {
                           HeatHatchMachine heatInput, ItemBusPartMachine itemInput,
                           ItemBusPartMachine itemOutput, List<FluidHatchPartMachine> fluidInputs,
                           List<FluidHatchPartMachine> fluidOutputs) {}
+
+    /**
+     * A production coal-chain consumer placed from its shipped structure template: the heat
+     * distillation tower or the heat cracking unit. The LV heat input hatch of the template is
+     * replaced by a fresh MV hatch (same position and facing) after the preheat, because the 873 K
+     * producer would be clamped to 673 K by the shipped LV hatch. Nothing else is changed: every
+     * other port is the real template part.
+     */
+    public record CoalConsumer(BlockPos origin, WorkableMultiblockMachine machine, HeatHatchMachine heatInput,
+                               ItemBusPartMachine itemInput, ItemBusPartMachine itemOutput,
+                               List<FluidHatchPartMachine> fluidInputs,
+                               List<FluidHatchPartMachine> fluidOutputs) {}
+
+    /**
+     * Places a shipped coal-chain production template and returns its real materialized parts.
+     * The caller must place the real producer first and preheat it; this helper only installs the
+     * consumer, exactly like {@link #placeReactor(ServerLevel, BlockPos)}.
+     */
+    public static CoalConsumer placeCoalConsumer(ServerLevel level, String structurePath, BlockPos origin,
+                                                 int sizeX, int sizeY, int sizeZ) {
+        var template = level.getServer().getStructureManager().getOrCreate(
+                ResourceLocation.fromNamespaceAndPath("stellar_quantum_steam", structurePath));
+        var size = template.getSize();
+        if (size.getX() != sizeX || size.getY() != sizeY || size.getZ() != sizeZ) {
+            throw new AssertionError("Real " + structurePath + " template is missing or not " + sizeX + "x"
+                    + sizeY + "x" + sizeZ + ": " + size);
+        }
+        if (!template.placeInWorld(level, origin, origin, new StructurePlaceSettings(), level.random, 3)) {
+            throw new AssertionError("Could not place the real " + structurePath + " template at " + origin);
+        }
+
+        BlockPos controller = null;
+        BlockPos heatInputPosition = null;
+        BlockPos itemInput = null;
+        BlockPos itemOutput = null;
+        List<FluidHatchPartMachine> fluidInputs = new ArrayList<>();
+        List<FluidHatchPartMachine> fluidOutputs = new ArrayList<>();
+        for (BlockPos position : BlockPos.betweenClosed(origin,
+                origin.offset(sizeX - 1, sizeY - 1, sizeZ - 1))) {
+            BlockPos pos = position.immutable();
+            MetaMachine meta = MetaMachine.getMachine(level, pos);
+            if (meta instanceof WorkableMultiblockMachine workable) {
+                controller = pos;
+            } else if (meta instanceof HeatHatchMachine hatch && !hatch.isExport) {
+                heatInputPosition = pos;
+            } else if (meta instanceof ItemBusPartMachine bus) {
+                IO io = bus.getInventory().getHandlerIO();
+                if (io.support(IO.IN)) itemInput = pos;
+                if (io.support(IO.OUT)) itemOutput = pos;
+            } else if (meta instanceof FluidHatchPartMachine hatch) {
+                IO io = hatch.tank.getHandlerIO();
+                if (io.support(IO.IN)) fluidInputs.add(hatch);
+                if (io.support(IO.OUT)) fluidOutputs.add(hatch);
+            }
+        }
+        require(controller != null, structurePath + " blueprint is missing its controller");
+        require(heatInputPosition != null, structurePath + " blueprint is missing its heat input hatch");
+
+        // The shipped template always carries the LV hatch; the 873 K producer needs MV. Preserve
+        // the authored facing (up for both machines) so the adjacent producer face still matches.
+        Direction facing = level.getBlockState(heatInputPosition).hasProperty(BlockStateProperties.FACING)
+                ? level.getBlockState(heatInputPosition).getValue(BlockStateProperties.FACING)
+                : Direction.UP;
+        level.setBlockAndUpdate(heatInputPosition,
+                facing(ThermalMachines.HEAT_INPUT_HATCH[GTValues.MV].getBlock(), facing));
+        HeatHatchMachine heatInput = machine(level, heatInputPosition, HeatHatchMachine.class);
+        require(!heatInput.isExport, "Replaced " + structurePath + " heat hatch must be an input hatch");
+        require(heatInput.getHeatContainer().getMaxTemperature() == 873,
+                "MV heat input hatch must accept 873 K, found "
+                        + heatInput.getHeatContainer().getMaxTemperature() + " K");
+
+        return new CoalConsumer(origin, machine(level, controller, WorkableMultiblockMachine.class), heatInput,
+                itemInput == null ? null : machine(level, itemInput, ItemBusPartMachine.class),
+                itemOutput == null ? null : machine(level, itemOutput, ItemBusPartMachine.class),
+                List.copyOf(fluidInputs), List.copyOf(fluidOutputs));
+    }
 
     // ------------------------------------------------------------------ block/machine access
 

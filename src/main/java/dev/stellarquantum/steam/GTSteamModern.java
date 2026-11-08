@@ -61,9 +61,10 @@ public final class GTSteamModern {
         UlvRecipeTypes.init();
         SteamRubberRecipes.init();
         VulcanizingRecipes.init();
-        // The native HU map must be registered while the recipe type registry is open, before
-        // any machine definition references it.
+        // The native HU maps must be registered while the recipe type registry is open, before
+        // any machine definition references them.
         NativeHeatRecipes.init();
+        CoalHeatRecipes.init();
     }
 
     private void registerHeatConditions(GTCEuAPI.RegisterEvent<String, RecipeConditionType> event) {
@@ -120,6 +121,8 @@ public final class GTSteamModern {
             event.accept(ChemicalHelper.get(TagPrefix.dust, SteamCeramics.BONE_CERAMIC_CLAY));
             event.accept(ChemicalHelper.get(TagPrefix.dustSmall, SteamCeramics.BONE_CERAMIC_CLAY));
             event.accept(ChemicalHelper.get(TagPrefix.dustTiny, SteamCeramics.BONE_CERAMIC_CLAY));
+            // The coal chain's only item form; every other coal chemistry material is a fluid/gas.
+            event.accept(ChemicalHelper.get(TagPrefix.dust, CoalChemistryMaterials.ASPHALT));
             GTMaterialItems.MATERIAL_ITEMS.column(SteamBasicMaterials.GALVANIZED_STEEL).values()
                     .forEach(item -> event.accept(item.asStack()));
             GTMaterialItems.MATERIAL_ITEMS.column(SteamBasicMaterials.SEALED_WOOD).values()

@@ -8,13 +8,17 @@ import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.machine.multiblock.part.FluidHatchPartMachine;
 import com.gregtechceu.gtceu.common.machine.multiblock.part.ItemBusPartMachine;
 import com.gregtechceu.gtceu.common.machine.multiblock.steam.SteamParallelMultiblockMachine;
+import dev.stellarquantum.steam.CoalChemistryMaterials;
 import dev.stellarquantum.steam.GTSteamModern;
 import dev.stellarquantum.steam.SteamCeramics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
@@ -114,12 +118,68 @@ public class SteamMixerTest {
                 }).thenSucceed();
     }
 
+    @GameTest(template = "steam_mixer", timeoutTicks = 400)
+    public static void calcimineSurvivesTheRealMixerWithExactProductAndLeftovers(GameTestHelper helper) {
+        var mixer = new Mixer(helper);
+        var quicklime = ChemicalHelper.get(TagPrefix.dust, GTMaterials.Quicklime).getItem();
+        var water = GTMaterials.Water.getFluid(1).getFluid();
+        var calcimine = CoalChemistryMaterials.CALCIMINE.getFluid(1).getFluid();
+        long[] start = new long[1];
+        helper.startSequence()
+                .thenWaitUntil(mixer::awaitFormation)
+                .thenExecute(() -> {
+                    mixer.fillSteam();
+                    // The declared wash is 2 quicklime + 1000 water -> exactly 1000 calcimine.
+                    // One extra quicklime and 200 mB water must survive the batch untouched.
+                    mixer.fillWater(1200);
+                    mixer.insertQuicklime(3);
+                })
+                .thenWaitUntil(mixer::awaitWork)
+                .thenExecute(() -> {
+                    var logic = mixer.machine.getRecipeLogic();
+                    var recipe = logic.getLastRecipe();
+                    var id = ResourceLocation.fromNamespaceAndPath(GTSteamModern.MOD_ID, "mixer/calcimine");
+                    helper.assertTrue(recipe != null && recipe.id.equals(id) && recipe.parallels == 1 &&
+                                    logic.getProgress() == 0 && logic.getDuration() == 37,
+                            "Expected one " + id + " batch over 37 ticks, observed " +
+                                    (recipe == null ? "no recipe" : recipe.id + " x" + recipe.parallels) +
+                                    " at " + logic.getProgress() + "/" + logic.getDuration());
+                    start[0] = helper.getLevel().getGameTime();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(mixer.fluidOutputAmount(calcimine) >= 1000,
+                        "Waiting for the real calcimine batch"))
+                .thenExecute(() -> {
+                    helper.assertTrue(helper.getLevel().getGameTime() - start[0] == WORK_TICKS,
+                            "The calcimine batch must finish after the actual 37 server ticks");
+                    helper.assertTrue(mixer.fluidOutputAmount(calcimine) == 1000,
+                            "Two quicklime and 1000 water must yield exactly 1000 mB calcimine, found " +
+                                    mixer.fluidOutputAmount(calcimine));
+                })
+                .thenIdle(40)
+                .thenExecute(() -> {
+                    helper.assertTrue(!mixer.machine.getRecipeLogic().isWorking() &&
+                                    mixer.fluidOutputAmount(calcimine) == 1000,
+                            "The calcimine must stay in the output tank without a second batch");
+                    helper.assertTrue(mixer.quicklimeCount() == 1,
+                            "The extra quicklime must stay untouched, found " + mixer.quicklimeCount());
+                    helper.assertTrue(mixer.fluidInputAmount(water) == 200,
+                            "The extra 200 mB water must stay untouched, found " +
+                                    mixer.fluidInputAmount(water));
+                    helper.assertTrue(mixer.steamAmount() == 16000 - 740,
+                            "One calcimine batch must consume exactly 740 mB steam, found " +
+                                    mixer.steamAmount() + " mB left");
+                }).thenSucceed();
+    }
+
     static final class Mixer {
         private final GameTestHelper helper;
         final SteamParallelMultiblockMachine machine;
         final IItemHandler input;
         final IItemHandler output;
         final NotifiableFluidTank steam;
+        private final FluidHatchPartMachine fluidInput;
+        private final FluidHatchPartMachine fluidOutput;
+        private final Item quicklime = ChemicalHelper.get(TagPrefix.dust, GTMaterials.Quicklime).getItem();
         private final ItemStack[] ingredients = {
                 ChemicalHelper.get(TagPrefix.dust, GTMaterials.Stone), ChemicalHelper.get(TagPrefix.dust, GTMaterials.Clay),
                 ChemicalHelper.get(TagPrefix.dust, GTMaterials.Bone)
@@ -131,6 +191,8 @@ public class SteamMixerTest {
             input = ((ItemBusPartMachine) machineAt(1, 2, 0)).getInventory();
             output = ((ItemBusPartMachine) machineAt(3, 2, 0)).getInventory();
             steam = ((FluidHatchPartMachine) machineAt(2, 1, 0)).tank;
+            fluidInput = (FluidHatchPartMachine) machineAt(1, 1, 0);
+            fluidOutput = (FluidHatchPartMachine) machineAt(3, 1, 0);
         }
 
         private MetaMachine machineAt(int x, int y, int z) {
@@ -148,6 +210,48 @@ public class SteamMixerTest {
         void fillSteam() {
             helper.assertTrue(steam.fill(GTMaterials.Steam.getFluid(16000), FluidAction.EXECUTE) == 16000,
                     "The steam hatch must accept 16000 mB");
+        }
+
+        void fillWater(int amount) {
+            helper.assertTrue(fluidInput.tank.fillInternal(
+                            new FluidStack(GTMaterials.Water.getFluid(1).getFluid(), amount), FluidAction.EXECUTE) ==
+                            amount,
+                    "The mixer fluid input must accept " + amount + " mB water");
+        }
+
+        void insertQuicklime(int count) {
+            helper.assertTrue(input.insertItem(0, new ItemStack(quicklime, count), false).isEmpty(),
+                    "The mixer item input must accept " + count + " quicklime");
+        }
+
+        int quicklimeCount() {
+            int count = 0;
+            for (int slot = 0; slot < input.getSlots(); slot++) {
+                var stack = input.getStackInSlot(slot);
+                if (stack.is(quicklime)) count += stack.getCount();
+            }
+            return count;
+        }
+
+        int fluidInputAmount(Fluid fluid) {
+            return storedAmount(fluidInput, fluid);
+        }
+
+        int fluidOutputAmount(Fluid fluid) {
+            return storedAmount(fluidOutput, fluid);
+        }
+
+        private static int storedAmount(FluidHatchPartMachine hatch, Fluid fluid) {
+            int amount = 0;
+            for (int tank = 0; tank < hatch.tank.getTanks(); tank++) {
+                FluidStack stored = hatch.tank.getFluidInTank(tank);
+                if (stored.getFluid() == fluid) amount += stored.getAmount();
+            }
+            return amount;
+        }
+
+        int steamAmount() {
+            return steam.getFluidInTank(0).getAmount();
         }
 
         void load(int stone, int clay, int bone) {

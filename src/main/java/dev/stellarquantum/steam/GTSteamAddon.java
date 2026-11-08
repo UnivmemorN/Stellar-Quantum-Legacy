@@ -68,6 +68,9 @@ public final class GTSteamAddon implements IGTAddon {
         ThermalCrafting.addRecipes(provider);
         PrimitiveCombustorCrafting.addRecipes(provider);
         NativeHeatRecipes.addRecipes(provider);
+        // The coal chain adds twelve native HU entries, including two chemical entries that
+        // extend the same map as the seven rubber entries above.
+        CoalHeatRecipes.addRecipes(provider);
     }
 
     @Override

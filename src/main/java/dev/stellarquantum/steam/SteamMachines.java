@@ -84,6 +84,8 @@ public final class SteamMachines {
                 ThermalMachines.HEAT_FURNACE, ThermalMachines.HEAT_ALLOY_FURNACE);
         controllers.addAll(PrimitiveCombustors.CONTROLLERS);
         controllers.add(ThermalMachines.HEAT_CHEMICAL_REACTOR);
+        controllers.add(ThermalMachines.HEAT_DISTILLATION_TOWER);
+        controllers.add(ThermalMachines.HEAT_CRACKING_UNIT);
         CONTROLLERS = List.copyOf(controllers);
     }
 

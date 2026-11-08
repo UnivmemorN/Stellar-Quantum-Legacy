@@ -59,6 +59,7 @@ public final class EmiClientTest {
      */
     private static final Set<String> SHAPED_CONTROLLERS = Set.of(
             "heat_furnace", "heat_alloy_furnace", "heat_chemical_reactor",
+            "heat_distillation_tower", "heat_cracking_unit",
             "low_pressure_solid_combustor", "low_pressure_fluid_combustor",
             "high_pressure_solid_combustor", "high_pressure_fluid_combustor");
     /**
@@ -82,16 +83,30 @@ public final class EmiClientTest {
             "gtceu:centrifuge/rubber_log_separation");
     /**
      * Fixed audited law of every native HU page: HU/t and declared temperature. The client test
-     * asserts these literal values instead of copying the production recipe formulas.
+     * asserts these literal values instead of copying the production recipe formulas. The nineteen
+     * pages are the seven rubber/resin entries plus the twelve coal-chain entries, keyed by the
+     * type-prefixed recipe id (the same ids the recipe manager and the data pack use).
      */
-    private static final Map<String, long[]> NATIVE_PAGE_LAWS = Map.of(
-            "heat_chemical/sticky_resin_to_pulp", new long[] { 14, 573 },
-            "heat_chemical/pulp_to_whey", new long[] { 14, 573 },
-            "heat_chemical/sticky_resin_acid_to_whey", new long[] { 30, 673 },
-            "heat_chemical/latex_to_dust_sulfuric", new long[] { 30, 673 },
-            "heat_chemical/latex_to_dust_acetic", new long[] { 30, 673 },
-            "heat_chemical/resin_to_dust_sulfuric", new long[] { 30, 673 },
-            "heat_chemical/resin_to_dust_acetic", new long[] { 30, 673 });
+    private static final Map<String, long[]> NATIVE_PAGE_LAWS = Map.ofEntries(
+            Map.entry("heat_chemical/sticky_resin_to_pulp", new long[] { 14, 573 }),
+            Map.entry("heat_chemical/pulp_to_whey", new long[] { 14, 573 }),
+            Map.entry("heat_chemical/sticky_resin_acid_to_whey", new long[] { 30, 673 }),
+            Map.entry("heat_chemical/latex_to_dust_sulfuric", new long[] { 30, 673 }),
+            Map.entry("heat_chemical/latex_to_dust_acetic", new long[] { 30, 673 }),
+            Map.entry("heat_chemical/resin_to_dust_sulfuric", new long[] { 30, 673 }),
+            Map.entry("heat_chemical/resin_to_dust_acetic", new long[] { 30, 673 }),
+            Map.entry("heat_chemical/raw_coal_gas_desulfurization", new long[] { 10, 573 }),
+            Map.entry("heat_chemical/raw_coal_tar_purification", new long[] { 10, 573 }),
+            Map.entry("heat_distillation/coal_dry_distillation", new long[] { 15, 573 }),
+            Map.entry("heat_distillation/lignite_dry_distillation", new long[] { 15, 573 }),
+            Map.entry("heat_distillation/sulfuric_waste_recovery", new long[] { 20, 623 }),
+            Map.entry("heat_distillation/coal_tar_to_creosote", new long[] { 20, 598 }),
+            Map.entry("heat_distillation/coal_gas_fractionation", new long[] { 10, 573 }),
+            Map.entry("heat_distillation/synthesis_gas_fractionation", new long[] { 20, 573 }),
+            Map.entry("heat_distillation/methane_rich_gas_fractionation", new long[] { 25, 598 }),
+            Map.entry("heat_distillation/ethylene_rich_gas_fractionation", new long[] { 25, 598 }),
+            Map.entry("heat_cracking/coal_tar_steam_cracking", new long[] { 30, 598 }),
+            Map.entry("heat_cracking/coal_tar_hydrogen_cracking", new long[] { 30, 598 }));
     private static final long START = System.nanoTime();
     private static boolean finished;
     private static boolean windowHidden;
@@ -212,32 +227,63 @@ public final class EmiClientTest {
                 openPage(minecraft, casingCraft);
                 diagnostics.append(casingId.getPath()).append(" casing page opened\n");
             }
-            // The seven native HU recipe pages are checked on the actual GTRecipeWidget that both
-            // GTEmiRecipe and the real EMI page construct from the loaded GTRecipe. This reads the
-            // real WidgetGroup/LabelWidget children instead of walking arbitrary screen objects.
-            var heatCategory = id("heat_chemical");
+            // The nineteen native HU recipe pages are checked on the actual GTRecipeWidget that
+            // both GTEmiRecipe and the real EMI page construct from the loaded GTRecipe. This
+            // reads the real WidgetGroup/LabelWidget children instead of walking arbitrary screen
+            // objects. The twelve coal-chain entries extend the old seven across three types.
+            var nativeCategories = Set.of(
+                    id("heat_chemical"), id("heat_distillation"), id("heat_cracking"));
             var nativePages = manager.getRecipes().stream()
-                    .filter(recipe -> recipe.getCategory().getId().equals(heatCategory))
+                    .filter(recipe -> nativeCategories.contains(recipe.getCategory().getId()))
                     .toList();
-            if (nativePages.size() != 7) {
-                throw new AssertionError("Expected 7 native HU recipe pages under " + heatCategory +
-                        ", found " + nativePages.size());
-            }
+            var seenNativePages = new java.util.HashSet<String>();
             for (var page : nativePages) {
+                String path = recipePath(page);
+                if (!NATIVE_PAGE_LAWS.containsKey(path)) {
+                    throw new AssertionError("Unexpected native HU recipe page " + page.getId());
+                }
+                if (!seenNativePages.add(path)) {
+                    throw new AssertionError("Duplicate native HU recipe page " + page.getId());
+                }
                 openPage(minecraft, page);
                 var loaded = minecraft.level.getRecipeManager().byKey(page.getId()).orElse(null);
                 if (!(loaded instanceof GTRecipe gtRecipe)) {
                     throw new AssertionError("The opened native HU page " + page.getId() +
                             " must be backed by a loaded GTRecipe, found " + loaded);
                 }
-                assertNativeHuPage(recipePath(page), gtRecipe);
+                assertNativeHuPage(path, gtRecipe);
             }
-            diagnostics.append("7 native HU pages render exactly their declared HU and temperature " +
-                    "labels without an EU placeholder\n");
+            if (!seenNativePages.equals(NATIVE_PAGE_LAWS.keySet())) {
+                var missing = new java.util.TreeSet<>(NATIVE_PAGE_LAWS.keySet());
+                missing.removeAll(seenNativePages);
+                throw new AssertionError("Missing native HU pages " + missing);
+            }
+            diagnostics.append(NATIVE_PAGE_LAWS.size())
+                    .append(" native HU pages render exactly their declared HU and temperature " +
+                            "labels without an EU placeholder\n");
             for (var definition : PrimitiveCombustors.CONTROLLERS) {
                 assertItemModel(minecraft, definition.asStack());
             }
             assertItemModel(minecraft, ThermalMachines.HEAT_CHEMICAL_REACTOR.asStack());
+            // The two new coal-chain controllers: a real inventory model, the multiblock info page
+            // and the shaped workbench page they register.
+            for (var definition : List.of(ThermalMachines.HEAT_DISTILLATION_TOWER,
+                    ThermalMachines.HEAT_CRACKING_UNIT)) {
+                String machine = definition.getId().getPath();
+                assertItemModel(minecraft, definition.asStack());
+                var structure = manager.getRecipe(id(machine));
+                if (structure == null ||
+                        !structure.getCategory().getId().toString().equals("gtceu:multiblock_info")) {
+                    throw new AssertionError("Missing multiblock page for " + machine);
+                }
+                openPage(minecraft, structure);
+                var crafting = manager.getRecipe(id("shaped/" + machine));
+                if (crafting == null || crafting.getCategory() != VanillaEmiRecipeCategories.CRAFTING) {
+                    throw new AssertionError("Missing shaped crafting page for " + machine);
+                }
+                openPage(minecraft, crafting);
+                diagnostics.append(machine).append(" model, structure and crafting pages opened\n");
+            }
             for (var group : List.of(UlvMachines.DEFINITIONS, UlvGenerators.DEFINITIONS,
                     LatexCollectorMachines.ALL, VulcanizingPresses.DEFINITIONS)) {
                 for (var definition : group) {

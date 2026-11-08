@@ -77,6 +77,7 @@ public final class TrackingClient {
     private static boolean connectionStarted;
     private static boolean configuredWindow;
     private static boolean nativeRecipeChecked;
+    private static boolean coalChainRecipesChecked;
     private static BlockEntity initialProducerEntity;
     /** Last materialized heat-hatch state, reported by the bounded timeout. */
     private static String heatHatchDiagnostic = "heat hatch state not sampled yet";
@@ -505,6 +506,12 @@ public final class TrackingClient {
             }
             nativeRecipeChecked = true;
         }
+        if (!coalChainRecipesChecked) {
+            if (!coalChainRecipesReady(minecraft)) {
+                return false;
+            }
+            coalChainRecipesChecked = true;
+        }
         TrackingProtocol.log("ASSERT " + (reloaded ? "reloaded" : "initial") + " producer "
                 + producerDiagnostic);
         return true;
@@ -598,6 +605,49 @@ public final class TrackingClient {
                 + " heat=" + heat + "HU/t temperature=" + temperature + "K EU=0 whey=1000mB"
                 + " huLabels=" + labels.size() + " heatLabelY=" + heatLabel.getPositionY()
                 + " yOffset=" + yOffset.getValue());
+        return true;
+    }
+
+    /**
+     * Verifies the twelve new coal-chain native HU recipes in the recipe manager copy that the real
+     * network round trip delivered to this client. The server has already asserted every entry
+     * against the exact source declaration and published a canonical fingerprint; the client
+     * requires each synced copy to match that fingerprint AND the shared exact declaration:
+     * duration, HU/t, temperature, no EU at all and the complete fluid plus item output list.
+     */
+    private static boolean coalChainRecipesReady(Minecraft minecraft) throws Exception {
+        if (!TrackingProtocol.has("coal-recipes")) {
+            producerDiagnostic = "server coal-chain recipe fingerprints are not published yet";
+            return false;
+        }
+        Map<String, String> serverFingerprints = TrackingProtocol.readProperties("coal-recipes");
+        for (CoalRecipeSync.Spec spec : CoalRecipeSync.SPECS) {
+            ResourceLocation id = CoalRecipeSync.id(spec);
+            var raw = minecraft.level.getRecipeManager().byKey(id);
+            if (raw.isEmpty()) {
+                producerDiagnostic = "client recipe manager has not received " + id + " yet";
+                return false;
+            }
+            if (!(raw.get() instanceof GTRecipe recipe)) {
+                throw new AssertionError("Client stores coal-chain recipe " + id + " as "
+                        + raw.get().getClass().getName() + " instead of a GTRecipe");
+            }
+            String expected = serverFingerprints.get("recipe." + spec.path());
+            if (expected == null) {
+                throw new AssertionError("Server coal-chain observation is missing 'recipe."
+                        + spec.path() + "'");
+            }
+            String actual = CoalRecipeSync.fingerprint(recipe);
+            if (!actual.equals(expected)) {
+                throw new AssertionError("Synced coal-chain recipe " + id
+                        + " differs from the server copy: client='" + actual
+                        + "' server='" + expected + "'");
+            }
+            CoalRecipeSync.requireMatches(recipe, spec, "synced");
+        }
+        TrackingProtocol.log("ASSERT synced " + CoalRecipeSync.SPECS.size()
+                + " new coal-chain native HU recipes: duration/HU/t/temperature/EU0 and complete "
+                + "fluid+item outputs exact, server fingerprints identical");
         return true;
     }
 

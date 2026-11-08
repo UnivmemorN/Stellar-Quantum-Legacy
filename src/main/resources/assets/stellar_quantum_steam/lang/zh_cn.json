@@ -302,5 +302,20 @@
   "stellar_quantum_steam.machine.low_pressure_solid_combustor.tooltip": "低压固体多方块热源；通过热输出仓向消费者供热。",
   "stellar_quantum_steam.machine.low_pressure_fluid_combustor.tooltip": "低压流体多方块热源；通过热输出仓向消费者供热。",
   "stellar_quantum_steam.machine.high_pressure_solid_combustor.tooltip": "高压固体多方块热源；通过热输出仓向消费者供热。",
-  "stellar_quantum_steam.machine.high_pressure_fluid_combustor.tooltip": "高压流体多方块热源；通过热输出仓向消费者供热。"
+  "stellar_quantum_steam.machine.high_pressure_fluid_combustor.tooltip": "高压流体多方块热源；通过热输出仓向消费者供热。",
+  "material.stellar_quantum_steam.raw_coal_gas": "粗煤气",
+  "material.stellar_quantum_steam.raw_coal_tar": "粗煤焦油",
+  "material.stellar_quantum_steam.calcimine": "石灰浆",
+  "material.stellar_quantum_steam.sulfuric_waste_fluid": "含硫废液",
+  "material.stellar_quantum_steam.asphalt": "沥青",
+  "block.stellar_quantum_steam.heat_distillation_tower": "热力蒸馏塔",
+  "block.stellar_quantum_steam.heat_cracking_unit": "热力裂化炉",
+  "stellar_quantum_steam.heat_distillation": "热力蒸馏",
+  "stellar_quantum_steam.heat_cracking": "热力裂化",
+  "stellar_quantum_steam.machine.heat_distillation_tower.tooltip": "单并行原生 HU 蒸馏；塔身 1–8 层，每层最多一个流体输出仓，出口不足或堵塞时停止接料。",
+  "stellar_quantum_steam.machine.heat_cracking_unit.tooltip": "单并行原生 HU 裂化；使用两个独立流体输入仓，保留配方全部产物。",
+  "stellar_quantum_steam.machine.heat_distillation_tower.heat": "热量：%s / %s HU",
+  "stellar_quantum_steam.machine.heat_distillation_tower.temperature": "温度：%s / %s K",
+  "stellar_quantum_steam.machine.heat_cracking_unit.heat": "热量：%s / %s HU",
+  "stellar_quantum_steam.machine.heat_cracking_unit.temperature": "温度：%s / %s K"
 }

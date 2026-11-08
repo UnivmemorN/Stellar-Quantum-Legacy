@@ -99,6 +99,28 @@ final class ThermalCrafting {
                 'P', material(TagPrefix.pipeLargeFluid, GTMaterials.Steel),
                 'M', SteamItems.ULV_ELECTRIC_PUMP.asStack(),
                 'H', new ItemStack(GTBlocks.CASING_STEEL_SOLID.get()));
+
+        // Source heat distillation tower: CBC / FMF / CBC with the LV circuit tag in each corner,
+        // a large steel fluid pipe at the top and bottom middle, the ULV electric pump and steel
+        // solid casing.
+        VanillaRecipeHelper.addShapedRecipe(provider, id("heat_distillation_tower"),
+                ThermalMachines.HEAT_DISTILLATION_TOWER.asStack(),
+                "CBC", "FMF", "CBC",
+                'C', CustomTags.LV_CIRCUITS,
+                'B', material(TagPrefix.pipeLargeFluid, GTMaterials.Steel),
+                'F', SteamItems.ULV_ELECTRIC_PUMP.asStack(),
+                'M', new ItemStack(GTBlocks.CASING_STEEL_SOLID.get()));
+
+        // Source heat cracking unit: CEC / PHP / CEC with a copper spring on each corner (the
+        // source uses the spring, not a coil), the LV circuit tag, the ULV electric pump and
+        // steel solid casing.
+        VanillaRecipeHelper.addShapedRecipe(provider, id("heat_cracking_unit"),
+                ThermalMachines.HEAT_CRACKING_UNIT.asStack(),
+                "CEC", "PHP", "CEC",
+                'C', material(TagPrefix.spring, GTMaterials.Copper),
+                'E', SteamItems.ULV_ELECTRIC_PUMP.asStack(),
+                'P', CustomTags.LV_CIRCUITS,
+                'H', new ItemStack(GTBlocks.CASING_STEEL_SOLID.get()));
     }
 
     private static void addSourceRecipes(Consumer<FinishedRecipe> provider, String baseId,

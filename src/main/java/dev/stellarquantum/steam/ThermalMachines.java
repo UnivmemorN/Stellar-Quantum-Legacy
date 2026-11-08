@@ -70,6 +70,8 @@ public final class ThermalMachines {
     public static final MultiblockMachineDefinition HEAT_FURNACE;
     public static final MultiblockMachineDefinition HEAT_ALLOY_FURNACE;
     public static final MultiblockMachineDefinition HEAT_CHEMICAL_REACTOR;
+    public static final MultiblockMachineDefinition HEAT_DISTILLATION_TOWER;
+    public static final MultiblockMachineDefinition HEAT_CRACKING_UNIT;
 
     /** Single-block machines of the batch: 36 sources plus 18 heat hatches, in tab order. */
     public static final List<MachineDefinition> SINGLE_MACHINES;
@@ -159,6 +161,41 @@ public final class ThermalMachines {
                         GTCEu.id("block/machines/chemical_reactor"))
                 .register();
 
+        // Native HU heat distillation tower: the source stacked 3x3 tower with a repeatable
+        // tank-wall body. Its fluid outputs are pooled by the generic workable recipe logic, so the
+        // native distillation-tower logic (which trims fractions to the available hatch count) is
+        // deliberately not used. Non-Y-axis facing keeps the structure upright and the generated
+        // front-facing blockstate matches the two native overlays already shipped in GTM.
+        HEAT_DISTILLATION_TOWER = GTSteamModern.REGISTRATE
+                .multiblock("heat_distillation_tower", HeatDistillationTowerMachine::new)
+                .rotationState(RotationState.NON_Y_AXIS)
+                .allowExtendedFacing(false)
+                .appearanceBlock(GTBlocks.CASING_STEEL_SOLID)
+                .recipeType(CoalHeatRecipes.HEAT_DISTILLATION_RECIPES)
+                .tooltips(Component.translatable("stellar_quantum_steam.machine.heat.startup_hint"))
+                .recipeModifier(NativeHeatProcessing.recipeModifier(HeatDistillationTowerMachine.PARALLEL_LIMIT),
+                        true)
+                .pattern(HeatDistillationTowerMachine::pattern)
+                .workableCasingModel(GTCEu.id("block/casings/solid/machine_casing_solid_steel"),
+                        GTCEu.id("block/multiblock/distillation_tower"))
+                .register();
+
+        // Native HU heat cracking unit: the source 5x3x3 shell with exactly two fluid inputs, one
+        // fluid output and one heat input. Same generic HU modifier and bank handling as the tower.
+        HEAT_CRACKING_UNIT = GTSteamModern.REGISTRATE
+                .multiblock("heat_cracking_unit", HeatCrackingUnitMachine::new)
+                .rotationState(RotationState.NON_Y_AXIS)
+                .allowExtendedFacing(false)
+                .appearanceBlock(GTBlocks.CASING_STEEL_SOLID)
+                .recipeType(CoalHeatRecipes.HEAT_CRACKING_RECIPES)
+                .tooltips(Component.translatable("stellar_quantum_steam.machine.heat.startup_hint"))
+                .recipeModifier(NativeHeatProcessing.recipeModifier(HeatCrackingUnitMachine.PARALLEL_LIMIT),
+                        true)
+                .pattern(HeatCrackingUnitMachine::pattern)
+                .workableCasingModel(GTCEu.id("block/casings/solid/machine_casing_solid_steel"),
+                        GTCEu.id("block/multiblock/cracking_unit"))
+                .register();
+
         List<MachineDefinition> singles = new ArrayList<>(SOURCE_TIERS * 6 + HATCH_TIERS * 2);
         Collections.addAll(singles, COAL_COMBUSTOR);
         Collections.addAll(singles, DENSE_COAL_COMBUSTOR);
@@ -170,7 +207,8 @@ public final class ThermalMachines {
         Collections.addAll(singles, HEAT_OUTPUT_HATCH);
         SINGLE_MACHINES = List.copyOf(singles);
 
-        CONTROLLERS = List.of(HEAT_FURNACE, HEAT_ALLOY_FURNACE, HEAT_CHEMICAL_REACTOR);
+        CONTROLLERS = List.of(HEAT_FURNACE, HEAT_ALLOY_FURNACE, HEAT_CHEMICAL_REACTOR,
+                HEAT_DISTILLATION_TOWER, HEAT_CRACKING_UNIT);
     }
 
     private ThermalMachines() {}

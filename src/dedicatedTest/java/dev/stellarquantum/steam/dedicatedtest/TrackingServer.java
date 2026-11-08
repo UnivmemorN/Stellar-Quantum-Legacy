@@ -167,13 +167,17 @@ public final class TrackingServer {
             nativeRecipeId = findNativeRecipeId(level);
             TrackingProtocol.writeProperties("producer-initial", initialProducerSnapshot);
             TrackingProtocol.write("native-recipe-id", nativeRecipeId);
+            // Verify every new coal-chain native HU recipe against the exact source declaration
+            // and publish canonical fingerprints for the network-synced client copy.
+            TrackingProtocol.writeProperties("coal-recipes", verifyCoalChainRecipes(level));
             TrackingProtocol.log("ASSERT producer frozen unformed=true throttle="
                     + initialProducerSnapshot.get("throttle") + " burnProgress="
                     + initialProducerSnapshot.get("burnProgress") + " temperature="
                     + initialProducerSnapshot.get("temperature") + "K heat="
                     + initialProducerSnapshot.get("heatStored") + " capacity="
                     + initialProducerSnapshot.get("heatCapacity")
-                    + "; native HU recipe=" + nativeRecipeId);
+                    + "; native HU recipe=" + nativeRecipeId
+                    + "; coal-chain native HU recipes=" + CoalRecipeSync.SPECS.size());
             TrackingProtocol.log("ASSERT dedicated=true; formed=true before player joins controller=" + controller);
             TrackingProtocol.write("server-ready", "ready");
             phase = Phase.WAIT_FOR_PLAYER;
@@ -453,6 +457,32 @@ public final class TrackingServer {
                     + "(400 ticks, 30 HU/t, 673 K, whey 1000), found " + matches.size());
         }
         return matches.get(0).id.toString();
+    }
+
+    /**
+     * Verifies the twelve new coal-chain native HU recipes against the exact source declaration and
+     * returns canonical server-side fingerprints keyed by recipe path. The client compares its
+     * network-synced copies against these fingerprints.
+     */
+    private static Map<String, String> verifyCoalChainRecipes(Level level) {
+        if (!(level instanceof net.minecraft.server.level.ServerLevel serverLevel)) {
+            throw new AssertionError("Coal-chain recipe inspection requires a server level");
+        }
+        Map<String, GTRecipe> recipes = new LinkedHashMap<>();
+        for (Recipe<?> raw : serverLevel.getRecipeManager().getRecipes()) {
+            if (raw instanceof GTRecipe recipe) recipes.put(recipe.id.toString(), recipe);
+        }
+        Map<String, String> fingerprints = new LinkedHashMap<>();
+        for (CoalRecipeSync.Spec spec : CoalRecipeSync.SPECS) {
+            GTRecipe recipe = recipes.get(CoalRecipeSync.id(spec).toString());
+            if (recipe == null) {
+                throw new AssertionError("The recipe manager is missing coal-chain recipe "
+                        + CoalRecipeSync.id(spec));
+            }
+            CoalRecipeSync.requireMatches(recipe, spec, "server");
+            fingerprints.put("recipe." + spec.path(), CoalRecipeSync.fingerprint(recipe));
+        }
+        return fingerprints;
     }
 
     private static long heatOf(GTRecipe recipe) {
