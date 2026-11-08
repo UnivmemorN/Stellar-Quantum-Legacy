@@ -67,7 +67,8 @@ tasks.register('checkEmiClient') {
         def missingModels = []
         lines.eachWithIndex { line, index ->
             if (line.contains("Missing textures in model ${mod_id}:") ||
-                    (line.contains('Unable to load model') && line.contains("${mod_id}:"))) {
+                    (line.contains('Unable to load model') && line.contains("${mod_id}:")) ||
+                    (line.contains('Exception loading blockstate definition') && line.contains("${mod_id}:"))) {
                 missingModels << line + (index + 1 < lines.size() ? '\n' + lines[index + 1] : '')
             }
         }

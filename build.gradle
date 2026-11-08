@@ -144,7 +144,15 @@ tasks.named('processResources', ProcessResources) {
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 tasks.named('jar') { finalizedBy 'reobfJar' }
 apply from: 'gradle/startup-diagnostics.gradle'
-tasks.named('check') { dependsOn 'runGameTestServer', 'selfTestStartupDiagnostics' }
+tasks.register('checkHeatKernel', JavaExec) {
+    group = 'verification'
+    description = 'Check heat arithmetic without launching Minecraft.'
+    dependsOn 'testClasses'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.stellarquantum.steam.heat.HeatKernelChecks'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }
+}
+tasks.named('check') { dependsOn 'runGameTestServer', 'selfTestStartupDiagnostics', 'checkHeatKernel' }
 tasks.matching { it.name == 'runGameTestServer' }.configureEach {
     dependsOn prepareGameTestWorld
     // Forge 47 can exit with status 0 on a mod-loading error, before starting any tests.

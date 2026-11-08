@@ -5,12 +5,17 @@ import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
 import com.gregtechceu.gtceu.api.machine.MachineDefinition;
 import com.gregtechceu.gtceu.api.recipe.GTRecipeType;
+import com.gregtechceu.gtceu.api.recipe.condition.RecipeConditionType;
 import com.gregtechceu.gtceu.api.registry.registrate.GTRegistrate;
 import com.gregtechceu.gtceu.common.data.GTCreativeModeTabs;
 import com.gregtechceu.gtceu.common.data.GTMaterialBlocks;
 import com.gregtechceu.gtceu.common.data.GTMaterialItems;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraftforge.common.MinecraftForge;
+import dev.stellarquantum.steam.heat.HeatCapability;
+import dev.stellarquantum.steam.heat.ThermalRecipeRegistries;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
@@ -29,6 +34,9 @@ public final class GTSteamModern {
         UtilityBlocks.init();
         StorageUpgrades.init();
         bus.addGenericListener(GTRecipeType.class, this::registerRecipeTypes);
+        bus.addGenericListener(RecipeConditionType.class, this::registerHeatConditions);
+        bus.addListener(HeatCapability::registerCapabilities);
+        MinecraftForge.EVENT_BUS.addGenericListener(BlockEntity.class, HeatCapability::attachCapabilities);
         bus.addGenericListener(MachineDefinition.class, this::registerMachines);
         bus.addListener(this::addCreativeItems);
         REGISTRATE.registerEventListeners(bus);
@@ -41,6 +49,7 @@ public final class GTSteamModern {
         SteamMachines.init();
         LatexCollectorMachines.init();
         VulcanizingPresses.init();
+        ThermalMachines.init();
     }
 
     private void registerRecipeTypes(GTCEuAPI.RegisterEvent<ResourceLocation, GTRecipeType> event) {
@@ -50,6 +59,10 @@ public final class GTSteamModern {
         VulcanizingRecipes.init();
     }
 
+    private void registerHeatConditions(GTCEuAPI.RegisterEvent<String, RecipeConditionType> event) {
+        ThermalRecipeRegistries.registerConditions(event);
+    }
+
     private void addCreativeItems(BuildCreativeModeTabContentsEvent event) {
         if (event.getTab() == GTCreativeModeTabs.MACHINE.get()) {
             SteamMachines.CONTROLLERS.forEach(machine -> event.accept(machine.asStack()));
@@ -57,6 +70,7 @@ public final class GTSteamModern {
             UlvGenerators.DEFINITIONS.forEach(machine -> event.accept(machine.asStack()));
             LatexCollectorMachines.ALL.forEach(machine -> event.accept(machine.asStack()));
             VulcanizingPresses.DEFINITIONS.forEach(machine -> event.accept(machine.asStack()));
+            ThermalMachines.SINGLE_MACHINES.forEach(machine -> event.accept(machine.asStack()));
             event.accept(PrimitiveHatches.IMPORT_HATCH.asStack());
             event.accept(PrimitiveHatches.EXPORT_HATCH.asStack());
         }

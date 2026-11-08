@@ -1,6 +1,7 @@
 package dev.stellarquantum.steam.gametest;
 
 import dev.stellarquantum.steam.SteamMachines;
+import dev.stellarquantum.steam.ThermalMachines;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -18,6 +19,24 @@ import net.minecraftforge.registries.ForgeRegistries;
 @GameTestHolder("stellar_quantum_steam")
 @PrefixGameTestTemplate(false)
 public class SteamEnvironmentTest {
+    @GameTest(template = "empty")
+    public static void showsThermalStartupInstructionsOnce(GameTestHelper helper) {
+        String key = "stellar_quantum_steam.machine.heat.startup_hint";
+        String instruction = Component.translatable(key).getString();
+        helper.assertFalse(instruction.equals(key), "Missing translation " + key);
+        for (var machine : java.util.List.of(ThermalMachines.LEAD_COAL_COMBUSTOR,
+                ThermalMachines.LV_HEAT_INPUT_HATCH, ThermalMachines.HEAT_FURNACE)) {
+            for (var flag : new TooltipFlag[]{TooltipFlag.NORMAL, TooltipFlag.ADVANCED}) {
+                long count = machine.asStack().getTooltipLines(null, flag).stream()
+                        .map(Component::getString).filter(instruction::equals).count();
+                helper.assertTrue(count == 1,
+                        "Expected one preheating instruction on " + machine.getId() + " with " + flag +
+                                ", found " + count);
+            }
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void showsEachControllerDescriptionOnce(GameTestHelper helper) {
         for (var machine : SteamMachines.CONTROLLERS) {

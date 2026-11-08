@@ -68,7 +68,8 @@ public final class SteamMachines {
             STEAM_SOLAR_BOILER, STEAM_WATER_PUMP, LARGE_FLUID_TANK, SCALABLE_STORAGE,
             PrimitiveKilns.ALLOY_KILN, PrimitiveKilns.BRICK_KILN, PrimitiveKilns.PRIMITIVE_FURNACE,
             IndustrialPrimitiveMachines.COKE_OVEN, IndustrialPrimitiveMachines.BLAST_FURNACE,
-            RubberMultiblocks.COAGULATION_TANK, RubberMultiblocks.SEPTIC_TANK);
+            RubberMultiblocks.COAGULATION_TANK, RubberMultiblocks.SEPTIC_TANK,
+            ThermalMachines.HEAT_FURNACE);
 
     private SteamMachines() {}
 

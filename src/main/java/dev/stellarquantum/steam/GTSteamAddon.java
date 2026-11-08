@@ -3,6 +3,7 @@ package dev.stellarquantum.steam;
 import com.gregtechceu.gtceu.api.addon.GTAddon;
 import com.gregtechceu.gtceu.api.addon.IGTAddon;
 import com.gregtechceu.gtceu.api.registry.registrate.GTRegistrate;
+import dev.stellarquantum.steam.heat.ThermalRecipeRegistries;
 import net.minecraft.data.recipes.FinishedRecipe;
 import net.minecraft.resources.ResourceLocation;
 
@@ -37,6 +38,11 @@ public final class GTSteamAddon implements IGTAddon {
     public void initializeAddon() {}
 
     @Override
+    public void registerRecipeCapabilities() {
+        ThermalRecipeRegistries.registerCapabilities();
+    }
+
+    @Override
     public void registerCovers() {
         SteamConveyor.register();
         SteamPump.register();
@@ -59,6 +65,7 @@ public final class GTSteamAddon implements IGTAddon {
         StorageUpgrades.addRecipes(provider);
         VulcanizingRecipes.addCraftingRecipes(provider);
         VulcanizingRecipes.addLatexRecipes(provider, SteamRubberMaterials.LATEX);
+        ThermalCrafting.addRecipes(provider);
     }
 
     @Override

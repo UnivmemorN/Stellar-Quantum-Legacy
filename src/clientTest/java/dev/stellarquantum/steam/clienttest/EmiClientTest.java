@@ -7,6 +7,7 @@ import dev.stellarquantum.steam.LatexCollectorMachines;
 import dev.stellarquantum.steam.SteamBasicMaterials;
 import dev.stellarquantum.steam.SteamItems;
 import dev.stellarquantum.steam.SteamMachines;
+import dev.stellarquantum.steam.ThermalMachines;
 import dev.stellarquantum.steam.UlvGenerators;
 import dev.stellarquantum.steam.UlvMachines;
 import dev.stellarquantum.steam.VulcanizingPresses;
@@ -120,13 +121,18 @@ public final class EmiClientTest {
                             .append("model and structure pages opened\n");
                     continue;
                 }
-                var crafting = manager.getRecipe(id("crafting/" + machine));
+                // VanillaRecipeHelper stores the thermal controller recipe under shaped/.
+                String craftingPath = machine.equals("heat_furnace") ? "shaped/" : "crafting/";
+                var crafting = manager.getRecipe(id(craftingPath + machine));
                 if (crafting == null || crafting.getCategory() != VanillaEmiRecipeCategories.CRAFTING) {
                     throw new AssertionError("Missing crafting page for " + machine);
                 }
                 openPage(minecraft, crafting);
                 diagnostics.append(machine).append(" crafting and structure pages opened\n");
             }
+            openCraftingForItem(minecraft, diagnostics, ThermalMachines.LEAD_COAL_COMBUSTOR.asStack());
+            assertItemModel(minecraft, ThermalMachines.LV_HEAT_INPUT_HATCH.asStack());
+            assertItemModel(minecraft, ThermalMachines.LV_HEAT_OUTPUT_HATCH.asStack());
             for (var group : List.of(UlvMachines.DEFINITIONS, UlvGenerators.DEFINITIONS,
                     LatexCollectorMachines.ALL, VulcanizingPresses.DEFINITIONS)) {
                 for (var definition : group) {

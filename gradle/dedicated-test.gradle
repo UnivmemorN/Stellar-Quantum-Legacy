@@ -12,28 +12,35 @@ dependencies {
 // The launcher selects one physical process at a time. Normal development runs use their own setup.
 if (project.hasProperty('dedicatedScenario')) {
     def scenario = project.property('dedicatedScenario')
-    if (!(scenario in ['restart-save', 'restart-resume', 'tracking-server', 'tracking-client'])) {
+    if (!(scenario in ['restart-save', 'restart-resume', 'thermal-restart-save', 'thermal-restart-resume',
+            'tracking-server', 'tracking-client'])) {
         throw new GradleException("Unknown dedicated test scenario: ${scenario}")
     }
     def sessionDir = file(project.property('dedicatedRun'))
     def port = project.property('dedicatedPort').toString()
     def isClient = scenario == 'tracking-client'
+    def isThermalRestart = scenario.startsWith('thermal-restart')
+    // Restart probes share one state file between their save and resume processes; thermal batch
+    // state is kept apart so neither suite can observe the other's measurements.
+    def stateFile = new File(sessionDir, isThermalRestart ? 'thermal-restart.properties' : 'restart.properties')
+    def worldName = isThermalRestart ? 'thermal' : (scenario.startsWith('restart') ? 'restart' : 'tracking')
     minecraft.runs.named(isClient ? 'client' : 'server').configure {
         workingDirectory isClient ? new File(sessionDir, 'client') : file(project.property('dedicatedServerDir'))
         property 'sq.test.scenario', scenario
         property 'sq.test.result', new File(sessionDir, "${scenario}.txt").absolutePath
-        property 'sq.test.state', new File(sessionDir, 'restart.properties').absolutePath
+        property 'sq.test.state', stateFile.absolutePath
         property 'sq.test.exchange', new File(sessionDir, 'exchange').absolutePath
         property 'sq.test.port', port
         mods {
             "${mod_id}" { source sourceSets.dedicatedTest }
         }
         if (isClient) {
-            args '--quickPlayMultiplayer', "127.0.0.1:${port}", '--username', 'SQDedicatedTest',
+            // The test client connects after its title screen and network initialization settle.
+            args '--username', 'SQDedicatedTest',
                     '--width', '800', '--height', '480'
         } else {
             args '--port', port, '--universe', new File(sessionDir, 'worlds').absolutePath,
-                    '--world', scenario.startsWith('restart') ? 'restart' : 'tracking'
+                    '--world', worldName
         }
     }
 }

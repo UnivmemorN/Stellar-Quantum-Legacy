@@ -1,4 +1,4 @@
-"""Run Forge restart and multiplayer tracking checks with isolated test worlds."""
+"""Run Forge restart, thermal heat-furnace restart and multiplayer tracking checks in isolated worlds."""
 
 import argparse
 from contextlib import contextmanager, ExitStack
@@ -116,7 +116,7 @@ def run_suite(suite, server_dir):
     results.mkdir(parents=True, exist_ok=True)
     session = Path(tempfile.mkdtemp(prefix="check-", dir=results))
     (session / "exchange").mkdir()
-    for world in ("restart", "tracking"):
+    for world in ("restart", "thermal", "tracking"):
         server_config = session / "worlds" / world / "serverconfig"
         server_config.mkdir(parents=True)
         (server_config / "forge-server.toml").write_text(
@@ -124,7 +124,8 @@ def run_suite(suite, server_dir):
     (session / "client/config").mkdir(parents=True)
     (session / "client/config/fml.toml").write_text(
         "versionCheck = false\nearlyWindowControl = false\n", encoding="utf-8")
-    (session / "client/options.txt").write_text("pauseOnLostFocus:false\n", encoding="utf-8")
+    (session / "client/options.txt").write_text(
+        "pauseOnLostFocus:false\nonboardAccessibility:false\nskipMultiplayerWarning:true\n", encoding="utf-8")
     print(f"Isolated run: {session}", flush=True)
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -136,6 +137,15 @@ def run_suite(suite, server_dir):
                 wait_for(scenario, lambda: finished(server, session, scenario))
                 if not (session / "worlds/restart/level.dat").is_file():
                     raise RuntimeError("Dedicated server did not save the restart fixture in this run's world")
+    if suite in ("thermal-restart", "all"):
+        # Two real JVMs on the same isolated world: the first halts mid-recipe and saves, the second
+        # verifies the restored heat/fuel/recipe state before its first machine tick, then finishes.
+        for scenario in ("thermal-restart-save", "thermal-restart-resume"):
+            with ExitStack() as stack:
+                server = launch(stack, java, session, server_dir, port, scenario)
+                wait_for(scenario, lambda: finished(server, session, scenario))
+                if not (session / "worlds/thermal/level.dat").is_file():
+                    raise RuntimeError("Dedicated server did not save the thermal fixture in this run's world")
     if suite in ("tracking", "all"):
         with ExitStack() as stack:
             server = launch(stack, java, session, server_dir, port, "tracking-server")
@@ -155,7 +165,7 @@ def run_suite(suite, server_dir):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("suite", choices=["restart", "tracking", "all"], default="all", nargs="?")
+    parser.add_argument("suite", choices=["restart", "thermal-restart", "tracking", "all"], default="all", nargs="?")
     parser.add_argument("--server-dir", type=Path, default=ROOT / "run/dedicatedTestServer",
                         help="dedicated test instance with its own EULA, whitelist and configuration")
     args = parser.parse_args()

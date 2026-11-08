@@ -55,8 +55,35 @@ final class TrackingProtocol {
     }
 
     static BlockPos position() throws IOException {
-        String[] coordinates = read("position").split(",");
+        return position("position");
+    }
+
+    private static BlockPos position(String name) throws IOException {
+        String[] coordinates = read(name).split(",");
         return new BlockPos(Integer.parseInt(coordinates[0]), Integer.parseInt(coordinates[1]),
                 Integer.parseInt(coordinates[2]));
+    }
+
+    /**
+     * First standalone heat hatch position used by the tracking acceptance.
+     *
+     * <p>Derived from the protocol controller position: the block is placed twelve blocks above
+     * the controller (far above the 5x5x5 steam centrifuge fixture) and two blocks inside the
+     * controller's own chunk. The server and client must derive the same position, so neither
+     * side trusts a separate coordinate file.</p>
+     */
+    static BlockPos heatInputPosition(BlockPos controller) {
+        return heatHatchPosition(controller, 2);
+    }
+
+    /** Second standalone heat hatch position; non-adjacent to {@link #heatInputPosition}. */
+    static BlockPos heatOutputPosition(BlockPos controller) {
+        return heatHatchPosition(controller, 4);
+    }
+
+    private static BlockPos heatHatchPosition(BlockPos controller, int chunkOffset) {
+        // Chunk-local offsets keep both hatches in the controller chunk for any placement origin.
+        return new BlockPos((controller.getX() & ~15) + chunkOffset, controller.getY() + 12,
+                (controller.getZ() & ~15) + chunkOffset);
     }
 }

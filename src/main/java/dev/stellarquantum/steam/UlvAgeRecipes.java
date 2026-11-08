@@ -28,7 +28,7 @@ import java.util.stream.Stream;
  * <p>The recipes are the original 1.12 patterns with their GTCE ingredients mapped to
  * GTM 7.5.3 item forms and the {@code gtceu:circuits/ulv} tag.  {@link VanillaRecipeHelper}
  * stores them under {@code stellar_quantum_steam:shaped/<id>}, which is also what the
- * advancements unlock.  Heat-source combustors are intentionally not ported.</p>
+ * advancements unlock. Heat-source combustors are registered separately by {@link ThermalCrafting}.</p>
  */
 public final class UlvAgeRecipes {
     private UlvAgeRecipes() {}
