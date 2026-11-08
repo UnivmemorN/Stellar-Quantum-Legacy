@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PCP",
+    "AMA",
+    "PCP"
+  ],
+  "key": {
+    "P": {
+      "item": "gtceu:mv_electric_pump"
+    },
+    "C": {
+      "tag": "forge:glass"
+    },
+    "A": {
+      "item": "gtceu:steel_normal_fluid_pipe"
+    },
+    "M": {
+      "item": "gtceu:mv_machine_hull"
+    }
+  },
+  "result": {
+    "item": "stellar_quantum_steam:latex_collector_mv"
+  }
+}

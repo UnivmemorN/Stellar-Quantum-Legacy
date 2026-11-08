@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PhP",
+    "QFQ",
+    "PwP"
+  ],
+  "key": {
+    "P": {
+      "tag": "forge:plates/treated_wood"
+    },
+    "Q": {
+      "tag": "forge:plates/steel"
+    },
+    "F": {
+      "tag": "forge:frames/treated_wood"
+    },
+    "h": {
+      "tag": "gtceu:tools/crafting_hammers"
+    },
+    "w": {
+      "tag": "gtceu:tools/crafting_wrenches"
+    }
+  },
+  "result": {
+    "item": "stellar_quantum_steam:reinforced_treated_wood_wall"
+  }
+}

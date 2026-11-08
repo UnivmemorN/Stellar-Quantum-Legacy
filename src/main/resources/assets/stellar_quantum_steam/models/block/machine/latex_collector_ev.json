@@ -1,0 +1,51 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "gtceu:machine",
+  "machine": "stellar_quantum_steam:latex_collector_ev",
+  "variants": {
+    "recipe_logic_status=idle": {
+      "model": {
+        "parent": "gtceu:block/casings/voltage/ev",
+        "textures": {
+          "overlay_front": "stellar_quantum_steam:block/machines/sap_collector/overlay_front",
+          "overlay_front_emissive": "stellar_quantum_steam:block/machines/sap_collector/overlay_front_emissive",
+          "overlay_top": "stellar_quantum_steam:block/machines/sap_collector/overlay_top",
+          "overlay_top_emissive": "stellar_quantum_steam:block/machines/sap_collector/overlay_top_emissive"
+        }
+      }
+    },
+    "recipe_logic_status=suspend": {
+      "model": {
+        "parent": "gtceu:block/casings/voltage/ev",
+        "textures": {
+          "overlay_front": "stellar_quantum_steam:block/machines/sap_collector/overlay_front",
+          "overlay_front_emissive": "stellar_quantum_steam:block/machines/sap_collector/overlay_front_emissive",
+          "overlay_top": "stellar_quantum_steam:block/machines/sap_collector/overlay_top",
+          "overlay_top_emissive": "stellar_quantum_steam:block/machines/sap_collector/overlay_top_emissive"
+        }
+      }
+    },
+    "recipe_logic_status=waiting": {
+      "model": {
+        "parent": "gtceu:block/casings/voltage/ev",
+        "textures": {
+          "overlay_front": "stellar_quantum_steam:block/machines/sap_collector/overlay_front_active",
+          "overlay_front_emissive": "stellar_quantum_steam:block/machines/sap_collector/overlay_front_active_emissive",
+          "overlay_top": "stellar_quantum_steam:block/machines/sap_collector/overlay_top_active",
+          "overlay_top_emissive": "stellar_quantum_steam:block/machines/sap_collector/overlay_top_active_emissive"
+        }
+      }
+    },
+    "recipe_logic_status=working": {
+      "model": {
+        "parent": "gtceu:block/casings/voltage/ev",
+        "textures": {
+          "overlay_front": "stellar_quantum_steam:block/machines/sap_collector/overlay_front_active",
+          "overlay_front_emissive": "stellar_quantum_steam:block/machines/sap_collector/overlay_front_active_emissive",
+          "overlay_top": "stellar_quantum_steam:block/machines/sap_collector/overlay_top_active",
+          "overlay_top_emissive": "stellar_quantum_steam:block/machines/sap_collector/overlay_top_active_emissive"
+        }
+      }
+    }
+  }
+}

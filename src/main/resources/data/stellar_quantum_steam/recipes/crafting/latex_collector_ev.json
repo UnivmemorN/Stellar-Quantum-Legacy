@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PCP",
+    "AMA",
+    "PCP"
+  ],
+  "key": {
+    "P": {
+      "item": "gtceu:ev_electric_pump"
+    },
+    "C": {
+      "item": "gtceu:tempered_glass"
+    },
+    "A": {
+      "item": "gtceu:titanium_normal_fluid_pipe"
+    },
+    "M": {
+      "item": "gtceu:ev_machine_hull"
+    }
+  },
+  "result": {
+    "item": "stellar_quantum_steam:latex_collector_ev"
+  }
+}

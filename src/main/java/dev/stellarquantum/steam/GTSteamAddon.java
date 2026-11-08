@@ -4,11 +4,25 @@ import com.gregtechceu.gtceu.api.addon.GTAddon;
 import com.gregtechceu.gtceu.api.addon.IGTAddon;
 import com.gregtechceu.gtceu.api.registry.registrate.GTRegistrate;
 import net.minecraft.data.recipes.FinishedRecipe;
+import net.minecraft.resources.ResourceLocation;
 
+import java.util.List;
 import java.util.function.Consumer;
 
 @GTAddon
 public final class GTSteamAddon implements IGTAddon {
+    /**
+     * GTM 7.5.3 refuses a second recipe with the same inputs in a recipe type. These exact
+     * vanilla GTCEu recipes are replaced by the GTSteam 1.9 rubber entries registered below.
+     */
+    private static final List<ResourceLocation> REPLACED_NATIVE_RUBBER_RECIPES = List.of(
+            ResourceLocation.fromNamespaceAndPath("gtceu", "extractor/raw_rubber_from_resin"),
+            ResourceLocation.fromNamespaceAndPath("gtceu", "extractor/raw_rubber_from_leaves"),
+            ResourceLocation.fromNamespaceAndPath("gtceu", "extractor/raw_rubber_from_log"),
+            ResourceLocation.fromNamespaceAndPath("gtceu", "extractor/raw_rubber_from_sapling"),
+            ResourceLocation.fromNamespaceAndPath("gtceu", "extractor/raw_rubber_from_slime"),
+            ResourceLocation.fromNamespaceAndPath("gtceu", "centrifuge/sticky_resin_separation"),
+            ResourceLocation.fromNamespaceAndPath("gtceu", "centrifuge/rubber_log_separation"));
     @Override
     public GTRegistrate getRegistrate() {
         return GTSteamModern.REGISTRATE;
@@ -40,6 +54,12 @@ public final class GTSteamAddon implements IGTAddon {
         UlvAgeRecipes.addRecipes(provider);
         VacuumComponentRecipes.addRecipes(provider, SteamItems.VACUUM_TUBE_COMPONENTS.get());
         GalvanizedSteelChain.addRecipes(provider);
+        SteamRubberRecipes.addRecipes(provider);
+    }
+
+    @Override
+    public void removeRecipes(Consumer<ResourceLocation> consumer) {
+        REPLACED_NATIVE_RUBBER_RECIPES.forEach(consumer);
     }
 
     @Override

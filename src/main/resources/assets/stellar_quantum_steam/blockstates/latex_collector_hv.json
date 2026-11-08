@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "stellar_quantum_steam:block/machine/latex_collector_hv"
+    },
+    "facing=east": {
+      "model": "stellar_quantum_steam:block/machine/latex_collector_hv",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stellar_quantum_steam:block/machine/latex_collector_hv",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stellar_quantum_steam:block/machine/latex_collector_hv",
+      "y": 270
+    }
+  }
+}

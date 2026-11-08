@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PRP",
+    "sQh",
+    "PSP"
+  ],
+  "key": {
+    "P": {
+      "item": "minecraft:bricks"
+    },
+    "R": {
+      "tag": "forge:rotors/iron"
+    },
+    "Q": {
+      "item": "gtceu:wood_large_fluid_pipe"
+    },
+    "S": {
+      "tag": "forge:screws/iron"
+    },
+    "s": {
+      "tag": "gtceu:tools/crafting_saws"
+    },
+    "h": {
+      "tag": "gtceu:tools/crafting_hammers"
+    }
+  },
+  "result": {
+    "item": "stellar_quantum_steam:septic_tank"
+  }
+}

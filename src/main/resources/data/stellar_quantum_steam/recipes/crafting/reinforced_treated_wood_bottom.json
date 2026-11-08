@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PhP",
+    "QFQ",
+    "PwP"
+  ],
+  "key": {
+    "P": {
+      "tag": "forge:plates/treated_wood"
+    },
+    "Q": {
+      "tag": "forge:rods/iron"
+    },
+    "F": {
+      "tag": "forge:frames/steel"
+    },
+    "h": {
+      "tag": "gtceu:tools/crafting_hammers"
+    },
+    "w": {
+      "tag": "gtceu:tools/crafting_wrenches"
+    }
+  },
+  "result": {
+    "item": "stellar_quantum_steam:reinforced_treated_wood_bottom"
+  }
+}

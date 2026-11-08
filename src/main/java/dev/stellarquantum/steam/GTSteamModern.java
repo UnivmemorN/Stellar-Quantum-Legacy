@@ -25,6 +25,7 @@ public final class GTSteamModern {
         PrimitiveFuels.init();
         SteamCeramics.init();
         SteamWoodBlocks.init();
+        SteamRubberCasingBlocks.init();
         bus.addGenericListener(GTRecipeType.class, this::registerRecipeTypes);
         bus.addGenericListener(MachineDefinition.class, this::registerMachines);
         bus.addListener(this::addCreativeItems);
@@ -36,11 +37,13 @@ public final class GTSteamModern {
         UlvMachines.init();
         UlvGenerators.init();
         SteamMachines.init();
+        LatexCollectorMachines.init();
     }
 
     private void registerRecipeTypes(GTCEuAPI.RegisterEvent<ResourceLocation, GTRecipeType> event) {
         KilnRecipes.init();
         UlvRecipeTypes.init();
+        SteamRubberRecipes.init();
     }
 
     private void addCreativeItems(BuildCreativeModeTabContentsEvent event) {
@@ -48,6 +51,7 @@ public final class GTSteamModern {
             SteamMachines.CONTROLLERS.forEach(machine -> event.accept(machine.asStack()));
             UlvMachines.DEFINITIONS.forEach(machine -> event.accept(machine.asStack()));
             UlvGenerators.DEFINITIONS.forEach(machine -> event.accept(machine.asStack()));
+            LatexCollectorMachines.ALL.forEach(machine -> event.accept(machine.asStack()));
             event.accept(PrimitiveHatches.IMPORT_HATCH.asStack());
             event.accept(PrimitiveHatches.EXPORT_HATCH.asStack());
         }
@@ -75,6 +79,12 @@ public final class GTSteamModern {
         if (event.getTab() == GTCreativeModeTabs.MATERIAL_ITEM.get()) {
             GTMaterialItems.MATERIAL_ITEMS.column(PrimitiveLignite.LIGNITE).values()
                     .forEach(item -> event.accept(item.asStack()));
+            for (var material : new com.gregtechceu.gtceu.api.data.chemical.material.Material[] {
+                    SteamRubberMaterials.LATEX, SteamRubberMaterials.RESIN,
+                    SteamRubberMaterials.RAW_RUBBER_PRECIPITATE}) {
+                GTMaterialItems.MATERIAL_ITEMS.column(material).values()
+                        .forEach(item -> event.accept(item.asStack()));
+            }
             event.accept(ChemicalHelper.get(TagPrefix.dust, SteamCeramics.BONE_CERAMIC_CLAY));
             event.accept(ChemicalHelper.get(TagPrefix.dustSmall, SteamCeramics.BONE_CERAMIC_CLAY));
             event.accept(ChemicalHelper.get(TagPrefix.dustTiny, SteamCeramics.BONE_CERAMIC_CLAY));

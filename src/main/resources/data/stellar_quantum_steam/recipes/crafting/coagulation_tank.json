@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PRP",
+    "sQh",
+    "PSP"
+  ],
+  "key": {
+    "P": {
+      "tag": "forge:plates/treated_wood"
+    },
+    "R": {
+      "tag": "forge:rotors/steel"
+    },
+    "Q": {
+      "item": "gtceu:treated_wood_large_fluid_pipe"
+    },
+    "S": {
+      "tag": "forge:screws/steel"
+    },
+    "s": {
+      "tag": "gtceu:tools/crafting_saws"
+    },
+    "h": {
+      "tag": "gtceu:tools/crafting_hammers"
+    }
+  },
+  "result": {
+    "item": "stellar_quantum_steam:coagulation_tank"
+  }
+}

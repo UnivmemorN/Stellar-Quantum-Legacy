@@ -13,6 +13,7 @@ import com.gregtechceu.gtceu.common.data.GTItems;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
 import dev.stellarquantum.steam.GTSteamModern;
+import dev.stellarquantum.steam.SteamRubberMaterials;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -32,22 +33,30 @@ import static dev.stellarquantum.steam.gametest.SteamTestRig.count;
 @GameTestHolder(GTSteamModern.MOD_ID)
 @PrefixGameTestTemplate(false)
 public class SteamExtractorTest {
-    private static final ResourceLocation RESIN = GTCEu.id("extractor/raw_rubber_from_resin");
     private static final ResourceLocation BRICKS = GTCEu.id("extractor/extract_coke_oven_bricks");
+    private static final ResourceLocation PRIMITIVE_BRICKS = GTCEu.id("extractor/extract_primitive_bricks");
 
     @GameTest(template = "steam_extractor", timeoutTicks = 600)
-    public static void extractsFiveStickyResinAsFourThenOne(GameTestHelper helper) {
-        var rubber = ChemicalHelper.get(TagPrefix.dust, GTMaterials.RawRubber).getItem();
-        SteamTestRig.extractor(helper).runFullThenTail(helper, RESIN, GTItems.STICKY_RESIN.get(), rubber, 4, 3, 55)
+    public static void extractsFiveCokeBrickBlocksAsFourThenOne(GameTestHelper helper) {
+        SteamTestRig.extractor(helper).runFullThenTail(helper, BRICKS,
+                        GTBlocks.CASING_COKE_BRICKS.get().asItem(), GTItems.COKE_OVEN_BRICK.get(), 4, 4, 112)
                 .thenSucceed();
     }
 
     @GameTest(template = "steam_extractor", timeoutTicks = 600)
-    public static void runsResinAndCokeBricksAsSeparateBatches(GameTestHelper helper) {
-        var rubber = ChemicalHelper.get(TagPrefix.dust, GTMaterials.RawRubber).getItem();
+    public static void runsTwoDifferentBrickRecipesAsSeparateBatches(GameTestHelper helper) {
         SteamTestRig.extractor(helper).checkMixedInputs(helper,
-                new SteamTestRig.Portion(RESIN, GTItems.STICKY_RESIN.get(), rubber, 3),
-                new SteamTestRig.Portion(BRICKS, GTBlocks.CASING_COKE_BRICKS.get().asItem(), GTItems.COKE_OVEN_BRICK.get(), 4));
+                new SteamTestRig.Portion(BRICKS, GTBlocks.CASING_COKE_BRICKS.get().asItem(),
+                        GTItems.COKE_OVEN_BRICK.get(), 4),
+                new SteamTestRig.Portion(PRIMITIVE_BRICKS, GTBlocks.CASING_PRIMITIVE_BRICKS.get().asItem(),
+                        GTItems.FIRECLAY_BRICK.get(), 4));
+    }
+
+    @GameTest(template = "steam_extractor", timeoutTicks = 600)
+    public static void rejectsReplacementResinToLatexWithoutAFluidOutlet(GameTestHelper helper) {
+        assertBlocked(helper,
+                ResourceLocation.fromNamespaceAndPath(GTSteamModern.MOD_ID, "extractor/rubber/sticky_resin_to_latex"),
+                GTItems.STICKY_RESIN.get(), SteamRubberMaterials.LATEX.getFluid(600), ItemStack.EMPTY, false);
     }
 
     @GameTest(template = "steam_extractor", timeoutTicks = 600)
@@ -96,7 +105,6 @@ public class SteamExtractorTest {
         h.assertTrue(recipe.getInputEUt().getTotalEU() > 0 && recipe.getInputEUt().getTotalEU() <= 32,
                 id + " must fit the steam machine voltage limit");
         var rig = SteamTestRig.extractor(h);
-        var rubber = ChemicalHelper.get(TagPrefix.dust, GTMaterials.RawRubber).getItem();
         rig.start(h)
                 .thenExecute(() -> {
                     var ports = rig.machine().getCapabilitiesFlat().get(IO.OUT);
@@ -120,10 +128,10 @@ public class SteamExtractorTest {
                     assertUntouched(h, rig, input);
                     // The import bus disallows external extraction. Replace its slot as in the player UI.
                     rig.input().setStackInSlot(0, ItemStack.EMPTY);
-                    rig.load(h, 0, GTItems.STICKY_RESIN.asStack());
+                    rig.load(h, 0, GTBlocks.CASING_COKE_BRICKS.get().asItem().getDefaultInstance());
                 })
-                .thenWaitUntil(() -> h.assertTrue(count(rig.output(), rubber) == 3,
-                        "A known valid resin recipe must finish on the same formed and fuelled machine"))
+                .thenWaitUntil(() -> h.assertTrue(count(rig.output(), GTItems.COKE_OVEN_BRICK.get()) == 4,
+                        "A known valid item-only recipe must finish on the same formed and fuelled machine"))
                 .thenExecute(() -> h.assertTrue(rig.steam().getFluidInTank(0).getAmount() < SteamTestRig.SUPPLY,
                         "The valid control must consume steam"))
                 .thenSucceed();

@@ -62,11 +62,12 @@ public final class SteamMachines {
             STEAM_CENTRIFUGE, STEAM_WIRE_MILL, STEAM_COMPRESSOR, STEAM_ORE_WASHER, STEAM_MIXER, STEAM_SIFTER,
             STEAM_LATHE, STEAM_BENDER, STEAM_HAMMER, STEAM_EXTRACTOR, STEAM_ALLOY_FURNACE, STEAM_BREWING,
             PrimitiveKilns.ALLOY_KILN, PrimitiveKilns.BRICK_KILN, PrimitiveKilns.PRIMITIVE_FURNACE,
-            IndustrialPrimitiveMachines.COKE_OVEN, IndustrialPrimitiveMachines.BLAST_FURNACE);
+            IndustrialPrimitiveMachines.COKE_OVEN, IndustrialPrimitiveMachines.BLAST_FURNACE,
+            RubberMultiblocks.COAGULATION_TANK, RubberMultiblocks.SEPTIC_TANK);
 
     private SteamMachines() {}
 
     public static void init() {
-        // Loading this class registers its definitions during GTM's machine registry event.
+        LatexCollectorMachines.init();
     }
 }
