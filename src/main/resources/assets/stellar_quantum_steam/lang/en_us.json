@@ -300,7 +300,7 @@
   "stellar_quantum_steam.machine.primitive_combustor.status.disabled": "Disabled",
   "stellar_quantum_steam.machine.primitive_combustor.throttle_modify": "Adjust throttle",
   "stellar_quantum_steam.machine.primitive_combustor.stats": "Rated output: %s HU/t; maximum: %s K; fuel duration multiplier: %s.",
-  "stellar_quantum_steam.machine.primitive_combustor.fuel.fluid": "Uses native gas turbine fuels first, then combustion generator fuels. Each ignition consumes 100 times the recipe fluid amount.",
+  "stellar_quantum_steam.machine.primitive_combustor.fuel.fluid": "Uses native gas turbine fuels first, then the eight 1.9 semi-fluid fuels. Each ignition consumes 100 times the recipe fluid amount.",
   "stellar_quantum_steam.machine.primitive_combustor.fuel.solid": "Uses solid furnace fuel and rejects fluid containers. This multiblock produces no ash.",
   "stellar_quantum_steam.machine.primitive_combustor.preheat_hint": "Form and preheat the combustor with its output heat hatches installed, then connect the consumer input hatch. Full output stores keep burning and warming; excess heat is discarded.",
   "stellar_quantum_steam.machine.primitive_combustor.throttle_hint": "Throttle: 1–100%, minimum output 25 HU/t. Changes apply at the next ignition; the current burn keeps its original parameters.",

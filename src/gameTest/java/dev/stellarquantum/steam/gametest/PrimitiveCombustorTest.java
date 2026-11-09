@@ -10,6 +10,7 @@ import com.gregtechceu.gtceu.api.recipe.content.Content;
 import com.gregtechceu.gtceu.api.recipe.ingredient.FluidIngredient;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
+import dev.stellarquantum.steam.IndustrialCombustorFuels;
 import dev.stellarquantum.steam.PrimitiveCombustorMachine;
 import dev.stellarquantum.steam.PrimitiveCombustorProfile;
 import dev.stellarquantum.steam.PrimitiveCombustors;
@@ -428,8 +429,8 @@ public final class PrimitiveCombustorTest {
                 blockedController, 1);
         Fuel gasFuel = findFuel(helper, GTRecipeTypes.GAS_TURBINE_FUELS, GTMaterials.Methane.getFluid(1).getFluid());
         helper.assertTrue(gasFuel != null, "The loaded gas turbine fuel map must contain methane");
-        Fuel semiFuel = findFuel(helper, GTRecipeTypes.COMBUSTION_GENERATOR_FUELS, null);
-        helper.assertTrue(semiFuel != null, "The loaded combustion generator map must contain a liquid fuel");
+        Fuel semiFuel = findFuel(helper, IndustrialCombustorFuels.SEMI_FLUID_FUELS, Fluids.LAVA);
+        helper.assertTrue(semiFuel != null, "The addon semi-fluid map must contain the real lava row");
         int gasAmount = gasFuel.input().getAmount();
         int semiAmount = semiFuel.input().getAmount();
 
@@ -486,12 +487,12 @@ public final class PrimitiveCombustorTest {
                             "The semi-fluid hatch must take the fixture");
                 })
                 .thenWaitUntil(() -> helper.assertTrue(semi.machine().isBurning(),
-                        "Waiting for the combustion generator fuel; " + semi.describe()))
+                        "Waiting for the semi-fluid fuel; " + semi.describe()))
                 .thenExecute(() -> {
                     helper.assertTrue(semi.fuelAmount() == 0,
                             "Exactly amount*100 mB must be consumed, found " + semi.fuelAmount() + " left");
                     helper.assertTrue(semi.machine().getBurnDuration() == expectedFluidDuration(semiFuel, 4, true),
-                            "Combustion fuel duration must follow (EU*duration)/8*2 x4, expected " +
+                            "Semi-fluid duration must follow (EU*duration)/8*2 x4, expected " +
                                     expectedFluidDuration(semiFuel, 4, true) + "; " + semi.describe());
                 })
                 .thenSucceed();
@@ -521,12 +522,258 @@ public final class PrimitiveCombustorTest {
         return copy;
     }
 
-    private static int expectedFluidDuration(Fuel fuel, int runtimeMultiplier, boolean combustion) {
+    private static int expectedFluidDuration(Fuel fuel, int runtimeMultiplier, boolean semiFluid) {
         long eu = Math.abs(fuel.recipe().getOutputEUt().getTotalEU());
-        long burned = combustion
+        long burned = semiFluid
                 ? eu * fuel.recipe().duration / 8L * 2L
                 : eu * fuel.recipe().duration / 8L / 2L;
         return Math.max(1, (int) Math.min(Integer.MAX_VALUE, burned * runtimeMultiplier));
+    }
+
+    /**
+     * The real lava row of the addon 1.9 semi-fluid map: 5 mB / 1 tick at 32 EU/t. One paid batch
+     * is 500 mB, giving 8 raw ticks x4 = 32 low pressure and x3 = 24 high pressure working ticks.
+     */
+    @GameTest(template = PrimitiveThermalRig.TEMPLATE, timeoutTicks = 300)
+    public static void lowAndHighPressureFluidProducersBurnTheRealLavaRowWithTheExactLedger(
+            GameTestHelper helper) {
+        assertSemiFluidLedger(helper, Fluids.LAVA, 5, 1, 32, 24, "lava");
+    }
+
+    /**
+     * The real heavy fuel row of the addon 1.9 semi-fluid map: 8 mB / 15 ticks at 32 EU/t. One paid
+     * batch is 800 mB, giving 120 raw ticks x4 = 480 low pressure and x3 = 360 high pressure ticks.
+     */
+    @GameTest(template = PrimitiveThermalRig.TEMPLATE, timeoutTicks = 900)
+    public static void lowAndHighPressureFluidProducersBurnTheRealHeavyFuelRowWithTheExactLedger(
+            GameTestHelper helper) {
+        assertSemiFluidLedger(helper, GTMaterials.HeavyFuel.getFluid(1).getFluid(), 8, 15,
+                480, 360, "heavy fuel");
+    }
+
+    /**
+     * Pure diesel is a real native combustion-generator fuel, but neither fluid primitive reads that
+     * map: it is absent from gas turbine fuels and from the addon 1.9 semi-fluid map, so it must
+     * stay untouched and never light the controller.
+     */
+    @GameTest(template = PrimitiveThermalRig.TEMPLATE, timeoutTicks = 250)
+    public static void pureDieselIsNeverAPrimitiveFluidFuelEvenThoughItIsACombustionFuel(
+            GameTestHelper helper) {
+        BlockPos lowController = new BlockPos(3, 2, 2);
+        BlockPos highController = new BlockPos(9, 2, 2);
+        var low = PrimitiveThermalRig.buildProducer(helper,
+                PrimitiveCombustorProfile.LOW_PRESSURE_FLUID, lowController, 1);
+        var high = PrimitiveThermalRig.buildProducer(helper,
+                PrimitiveCombustorProfile.HIGH_PRESSURE_FLUID, highController, 1);
+        var dieselFluid = GTMaterials.Diesel.getFluid(1).getFluid();
+        Fuel diesel = findFuel(helper, GTRecipeTypes.COMBUSTION_GENERATOR_FUELS, dieselFluid);
+        helper.assertTrue(diesel != null,
+                "The native combustion-generator map must contain the real diesel fuel");
+        helper.assertTrue(diesel.input().getAmount() == 1,
+                "The native diesel row must keep its 1 mB input, found " + diesel.input().getAmount());
+        FluidStack pureDiesel = GTMaterials.Diesel.getFluid(1000);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(low.machine().isFormed() &&
+                                high.machine().isFormed(),
+                        "Waiting for both fluid producers; low=" + low.describe() +
+                                " high=" + high.describe()))
+                .thenExecute(() -> {
+                    helper.assertTrue(low.fillFuel(pureDiesel.copy()) == 1000,
+                            "The low pressure tank must take the pure diesel fixture; " + low.describe());
+                    helper.assertTrue(high.fillFuel(pureDiesel.copy()) == 1000,
+                            "The high pressure tank must take the pure diesel fixture; " + high.describe());
+                })
+                .thenIdle(25)
+                .thenExecute(() -> {
+                    assertRejectedFluid(helper, low, 1000, "diesel");
+                    assertRejectedFluid(helper, high, 1000, "diesel");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Shared ledger for one real semi-fluid row on both pressures. The first insert is one mB short
+     * of a paid batch, then the tank is topped up to exactly one batch plus an observable
+     * remainder. Both burns must snapshot their duration, emit one nominal HU tick per working
+     * tick, finish with the remainder still untouched, and never re-ignite a sub-batch.
+     */
+    private static void assertSemiFluidLedger(GameTestHelper helper, Fluid fluid, int recipeAmount,
+                                              int recipeDuration, int lowDuration, int highDuration,
+                                              String fuelName) {
+        BlockPos lowController = new BlockPos(3, 2, 2);
+        BlockPos highController = new BlockPos(9, 2, 2);
+        var low = PrimitiveThermalRig.buildProducer(helper,
+                PrimitiveCombustorProfile.LOW_PRESSURE_FLUID, lowController, 1);
+        var high = PrimitiveThermalRig.buildProducer(helper,
+                PrimitiveCombustorProfile.HIGH_PRESSURE_FLUID, highController, 1);
+        Fuel fuel = findFuel(helper, IndustrialCombustorFuels.SEMI_FLUID_FUELS, fluid);
+        helper.assertTrue(fuel != null,
+                "The addon semi-fluid map must contain the real " + fuelName + " row");
+        // Pin the real 1.9 source row before trusting the independent duration literals.
+        helper.assertTrue(fuel.input().getAmount() == recipeAmount,
+                fuelName + " must keep the source input " + recipeAmount + " mB, found " +
+                        fuel.input().getAmount());
+        helper.assertTrue(fuel.recipe().duration == recipeDuration,
+                fuelName + " must keep the source duration " + recipeDuration + ", found " +
+                        fuel.recipe().duration);
+        helper.assertTrue(Math.abs(fuel.recipe().getOutputEUt().getTotalEU()) == 32,
+                fuelName + " must keep the source 32 EU/t generator row, found " +
+                        fuel.recipe().getOutputEUt().getTotalEU());
+
+        // Independent 1.9 literal: one recipe mB costs 100 mB of tank fuel. Never derive the
+        // expected drain from the production constant under test.
+        int required = recipeAmount * 100;
+        int remainder = required / 2;
+        FluidStack batch = fuel.input().copy();
+        long[] lowStart = new long[1];
+        long[] highStart = new long[1];
+        int[] lowProgress = new int[1];
+        int[] highProgress = new int[1];
+        long[] lowHeat = new long[1];
+        long[] highHeat = new long[1];
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(low.machine().isFormed() &&
+                                high.machine().isFormed(),
+                        "Waiting for both fluid producers; low=" + low.describe() +
+                                " high=" + high.describe()))
+                .thenExecute(() -> {
+                    helper.assertTrue(low.fillFuel(withAmount(batch, required - 1)) == required - 1,
+                            "The low pressure tank must take the one-under fixture; " + low.describe());
+                    helper.assertTrue(high.fillFuel(withAmount(batch, required - 1)) == required - 1,
+                            "The high pressure tank must take the one-under fixture; " + high.describe());
+                })
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    assertRejectedFluid(helper, low, required - 1, fuelName);
+                    assertRejectedFluid(helper, high, required - 1, fuelName);
+                    // Top up to one full paid batch plus an observable remainder. The drain must
+                    // leave that remainder behind.
+                    helper.assertTrue(low.fillFuel(withAmount(batch, 1 + remainder)) == 1 + remainder,
+                            "The low pressure tank must take the top-up; " + low.describe());
+                    helper.assertTrue(high.fillFuel(withAmount(batch, 1 + remainder)) == 1 + remainder,
+                            "The high pressure tank must take the top-up; " + high.describe());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(low.machine().isBurning(),
+                        "Waiting for the low pressure " + fuelName + " ignition; " + low.describe()))
+                .thenExecute(() -> {
+                    assertIgnition(helper, low, lowDuration, 900, remainder, fuelName);
+                    lowStart[0] = helper.getLevel().getGameTime();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(high.machine().isBurning(),
+                        "Waiting for the high pressure " + fuelName + " ignition; " + high.describe()))
+                .thenExecute(() -> {
+                    assertIgnition(helper, high, highDuration, 1200, remainder, fuelName);
+                    highStart[0] = helper.getLevel().getGameTime();
+                    // Snapshot both live burns for a one-working-tick ledger check.
+                    lowProgress[0] = low.machine().getBurnProgress();
+                    highProgress[0] = high.machine().getBurnProgress();
+                    lowHeat[0] = low.bank().getHeatStored();
+                    highHeat[0] = high.bank().getHeatStored();
+                })
+                .thenIdle(1)
+                .thenExecute(() -> {
+                    helper.assertTrue(low.machine().getBurnProgress() == lowProgress[0] + 1,
+                            "The low pressure burn must advance one progress tick per working tick; " +
+                                    low.describe());
+                    helper.assertTrue(high.machine().getBurnProgress() == highProgress[0] + 1,
+                            "The high pressure burn must advance one progress tick per working tick; " +
+                                    high.describe());
+                    helper.assertTrue(low.bank().getHeatStored() == Math.min(
+                                    lowHeat[0] + 900L, low.bank().getHeatCapacity()),
+                            "The low pressure burn must emit exactly 900 HU on its working ticks; " +
+                                    low.describe());
+                    helper.assertTrue(high.bank().getHeatStored() == Math.min(
+                                    highHeat[0] + 1200L, high.bank().getHeatCapacity()),
+                            "The high pressure burn must emit exactly 1200 HU on its working ticks; " +
+                                    high.describe());
+                    helper.assertTrue(low.fuelAmount() == remainder &&
+                                    high.fuelAmount() == remainder,
+                            "A running burn must never drain a second batch; low=" +
+                                    low.describe() + " high=" + high.describe());
+                })
+                // The high pressure burn is the shorter one, so its end is observable first while
+                // the low pressure burn is still running.
+                .thenWaitUntil(() -> helper.assertTrue(!high.machine().isBurning(),
+                        "Waiting for the high pressure burn to end; " + high.describe()))
+                .thenExecute(() -> assertBurnEnded(helper, high, highStart[0], highDuration,
+                        remainder, fuelName))
+                .thenWaitUntil(() -> helper.assertTrue(!low.machine().isBurning(),
+                        "Waiting for the low pressure burn to end; " + low.describe()))
+                .thenExecute(() -> assertBurnEnded(helper, low, lowStart[0], lowDuration,
+                        remainder, fuelName))
+                .thenIdle(10)
+                .thenExecute(() -> {
+                    // A remainder smaller than one paid batch must never re-ignite, and the already
+                    // filled output hatches must not cause a duplicate drain.
+                    helper.assertTrue(!high.machine().isBurning() && !low.machine().isBurning(),
+                            "The sub-batch remainder must never ignite again; low=" +
+                                    low.describe() + " high=" + high.describe());
+                    helper.assertTrue(low.fuelAmount() == remainder &&
+                                    high.fuelAmount() == remainder,
+                            "The observed remainder must stay untouched after the burn; low=" +
+                                    low.describe() + " high=" + high.describe());
+                    helper.assertTrue(low.machine().getBurnDuration() == 0 &&
+                                    high.machine().getBurnDuration() == 0,
+                            "A finished burn must not restart itself; low=" +
+                                    low.describe() + " high=" + high.describe());
+                })
+                .thenSucceed();
+    }
+
+    private static void assertRejectedFluid(GameTestHelper helper, PrimitiveThermalRig.ProducerRig rig,
+                                            int expectedAmount, String fuelName) {
+        var machine = rig.machine();
+        helper.assertTrue(!machine.isBurning() && machine.getBurnProgress() == 0 &&
+                        machine.getBurnDuration() == 0,
+                "A rejected " + fuelName + " batch must never start a burn; " + rig.describe());
+        helper.assertTrue(rig.fuelAmount() == expectedAmount,
+                "A rejected " + fuelName + " batch must lose no fuel, expected " + expectedAmount +
+                        " mB, found " + rig.fuelAmount() + "; " + rig.describe());
+        helper.assertTrue(rig.bank().getHeatStored() == 0 && rig.bank().getTemperature() == 293,
+                "A rejected " + fuelName + " batch must create no heat; " + rig.describe());
+    }
+
+    private static void assertIgnition(GameTestHelper helper, PrimitiveThermalRig.ProducerRig rig,
+                                       int expectedDuration, int expectedHeatPerTick,
+                                       int expectedRemainder, String fuelName) {
+        var machine = rig.machine();
+        helper.assertTrue(machine.isBurning(), "The " + fuelName + " burn must be active; " +
+                rig.describe());
+        helper.assertTrue(machine.getBurnProgress() == 1,
+                "A native ignition starts at progress 1, found " + machine.getBurnProgress() +
+                        "; " + rig.describe());
+        helper.assertTrue(machine.getBurnDuration() == expectedDuration,
+                "The " + fuelName + " ignition must snapshot " + expectedDuration +
+                        " working ticks, found " + machine.getBurnDuration() + "; " + rig.describe());
+        helper.assertTrue(machine.getCurrentHeatPerTick() == expectedHeatPerTick,
+                "The " + fuelName + " burn must use " + expectedHeatPerTick + " HU/t, found " +
+                        machine.getCurrentHeatPerTick() + "; " + rig.describe());
+        helper.assertTrue(rig.bank().getHeatStored() == 0 && rig.bank().getTemperature() == 293,
+                "The ignition tick must emit no HU and no warming; " + rig.describe());
+        helper.assertTrue(rig.fuelAmount() == expectedRemainder,
+                "Exactly one paid batch must be drained, expected the " + expectedRemainder +
+                        " mB remainder, found " + rig.fuelAmount() + "; " + rig.describe());
+    }
+
+    private static void assertBurnEnded(GameTestHelper helper, PrimitiveThermalRig.ProducerRig rig,
+                                        long start, int expectedDuration, int expectedRemainder,
+                                        String fuelName) {
+        var machine = rig.machine();
+        // The origin is the observed ignition tick (progress 1, asserted by assertIgnition just
+        // before start was captured), so a full burn ends exactly one duration later.
+        long elapsed = helper.getLevel().getGameTime() - start;
+        helper.assertTrue(elapsed == expectedDuration,
+                "The " + fuelName + " burn must last exactly " + expectedDuration +
+                        " working ticks from the observed ignition, observed " + elapsed + "; " +
+                        rig.describe());
+        helper.assertTrue(machine.getBurnDuration() == 0 && machine.getBurnProgress() == 0,
+                "A finished " + fuelName + " burn must reset its state; " + rig.describe());
+        helper.assertTrue(rig.fuelAmount() == expectedRemainder,
+                "The finished burn must leave the observable " + expectedRemainder +
+                        " mB remainder, found " + rig.fuelAmount() + "; " + rig.describe());
+        helper.assertTrue(rig.bank().getHeatStored() == rig.bank().getHeatCapacity(),
+                "The output hatches must already be full before the burn ends; " + rig.describe());
     }
 
     @GameTest(template = PrimitiveThermalRig.TEMPLATE, timeoutTicks = 400)

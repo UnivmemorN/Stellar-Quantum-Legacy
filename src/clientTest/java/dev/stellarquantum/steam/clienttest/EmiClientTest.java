@@ -4,6 +4,7 @@ import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
+import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
 import com.gregtechceu.gtceu.integration.xei.widgets.GTRecipeWidget;
 import com.lowdragmc.lowdraglib.gui.widget.LabelWidget;
 import com.lowdragmc.lowdraglib.gui.widget.WidgetGroup;
@@ -284,8 +285,9 @@ public final class EmiClientTest {
                 }
             }
             // The eight addon semi-fluid fuel rows are indexed under the addon category with their
-            // exact ids, and the four large combustors must advertise that category as their
-            // workstation. This is index-only: none of these eight pages is displayed.
+            // exact ids, and the four large combustors plus the two fluid primitive combustors must
+            // advertise that category as their workstation. This is index-only: none of these eight
+            // pages is displayed.
             var fuelCategory = id("industrial_semi_fluid_generator_fuels");
             EmiRecipe firstFuelPage = null;
             for (String fuel : List.of("creosote", "biomass", "oil", "oil_heavy",
@@ -303,7 +305,8 @@ public final class EmiClientTest {
             }
             var fuelWorkstations = manager.getWorkstations(firstFuelPage.getCategory());
             for (String machine : List.of("large_bronze_combustor", "large_steel_combustor",
-                    "large_titanium_combustor", "large_tungstensteel_combustor")) {
+                    "large_titanium_combustor", "large_tungstensteel_combustor",
+                    "low_pressure_fluid_combustor", "high_pressure_fluid_combustor")) {
                 var expected = id(machine);
                 if (fuelWorkstations.stream()
                         .flatMap(ingredient -> ingredient.getEmiStacks().stream())
@@ -312,8 +315,28 @@ public final class EmiClientTest {
                     throw new AssertionError("Missing workstation " + expected + " in " + fuelCategory);
                 }
             }
-            diagnostics.append("8 semi-fluid fuel recipes and 4 large combustor workstations indexed under ")
+            diagnostics.append("8 semi-fluid fuel recipes and 6 fluid workstation machines indexed under ")
                     .append(fuelCategory).append('\n');
+            // The 1.9 category override also lists the native gas turbine map for the two fluid
+            // primitive combustors. Resolve the category through GTRecipeTypes and the final EMI
+            // category index instead of guessing a recipe page id.
+            var gasCategory = GTRecipeTypes.GAS_TURBINE_FUELS.getCategory().registryKey;
+            var gasEmiCategory = manager.getCategories().stream()
+                    .filter(category -> category.getId().equals(gasCategory))
+                    .findFirst()
+                    .orElseThrow(() -> new AssertionError("Missing gas turbine category " + gasCategory));
+            var gasWorkstations = manager.getWorkstations(gasEmiCategory);
+            for (String machine : List.of("low_pressure_fluid_combustor", "high_pressure_fluid_combustor")) {
+                var expected = id(machine);
+                if (gasWorkstations.stream()
+                        .flatMap(ingredient -> ingredient.getEmiStacks().stream())
+                        .map(stack -> stack.getId())
+                        .noneMatch(expected::equals)) {
+                    throw new AssertionError("Missing gas turbine workstation " + expected + " in " + gasCategory);
+                }
+            }
+            diagnostics.append("both fluid primitive combustors indexed under ")
+                    .append(gasCategory).append('\n');
             // The four new casings have real models and shaped workbench pages; the two fireboxes
             // output one block per craft in the EMI display.
             for (var casing : List.of(PrimitiveCombustorBlocks.LOW_PRESSURE_TANK,

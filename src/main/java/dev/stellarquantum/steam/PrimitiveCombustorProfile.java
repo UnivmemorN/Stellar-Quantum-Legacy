@@ -5,10 +5,10 @@ package dev.stellarquantum.steam;
  *
  * <p>The 1.9 source carries these values in {@code PrimitiveCombustorType}: two pressures
  * (900 HU/t at 473 K, 1200 HU/t at 873 K), a runtime multiplier of 4 for the low pressure
- * builds and 3 for the high pressure ones, and the fuel family (solid furnace fuel or native
- * liquid fuel maps). The enum deliberately contains only numbers: block selection lives in
- * {@link PrimitiveCombustorBlocks}, so the profile can be read by recipes and tests without
- * touching the block registry.</p>
+ * builds and 3 for the high pressure ones, and the fuel family (solid furnace fuel or the
+ * native gas turbine map plus the addon 1.9 semi-fluid map). The enum deliberately contains
+ * only numbers: block selection lives in {@link PrimitiveCombustorBlocks}, so the profile can
+ * be read by recipes and tests without touching the block registry.</p>
  */
 public enum PrimitiveCombustorProfile {
 

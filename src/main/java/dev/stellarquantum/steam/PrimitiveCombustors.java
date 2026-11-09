@@ -3,6 +3,7 @@ package dev.stellarquantum.steam;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.data.RotationState;
 import com.gregtechceu.gtceu.api.machine.MultiblockMachineDefinition;
+import com.gregtechceu.gtceu.api.recipe.GTRecipeType;
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -23,7 +24,11 @@ import java.util.List;
  * <p>All four are custom controllers ({@link PrimitiveCombustorMachine}) because the source
  * does not run a recipe map: fuel is taken from native item/fluid maps by hand. The
  * {@code DUMMY_RECIPES} recipe type only satisfies the multiblock builder; no recipe logic is
- * created. {@link #CONTROLLERS} is the list the steam machine tab and the creative tab consume.</p>
+ * created. Both fluid builds additionally advertise the native gas turbine map and the addon
+ * 1.9 semi-fluid map for EMI, matching the source
+ * {@code PrimitiveCombustorRecipeLogic.getJEIRecipeMapCategoryOverrides()}, while the solid
+ * builds only keep the dummy type. {@link #CONTROLLERS} is the list the steam machine tab and
+ * the creative tab consume.</p>
  */
 public final class PrimitiveCombustors {
 
@@ -59,7 +64,7 @@ public final class PrimitiveCombustors {
                 .rotationState(RotationState.NON_Y_AXIS)
                 .allowExtendedFacing(false)
                 .appearanceBlock(PrimitiveCombustorBlocks.tankFor(profile))
-                .recipeType(GTRecipeTypes.DUMMY_RECIPES)
+                .recipeTypes(recipeTypes(profile))
                 .pattern(definition -> PrimitiveCombustorMachine.pattern(definition, profile))
                 .tooltips(Component.translatable("stellar_quantum_steam.machine.primitive_combustor.stats",
                         profile.heatPerTick(), profile.maxTemperature(), profile.runtimeMultiplier()))
@@ -73,6 +78,18 @@ public final class PrimitiveCombustors {
                 .tooltips(Component.translatable("stellar_quantum_steam.machine.heat.startup_hint"))
                 .workableCasingModel(casingTexture, fireboxOverlay)
                 .register();
+    }
+
+    /** Registered types exposed to EMI; the stable dummy type always stays first. */
+    private static GTRecipeType[] recipeTypes(PrimitiveCombustorProfile profile) {
+        // The 1.9 source getJEIRecipeMapCategoryOverrides() lists both the gas turbine and the
+        // semi-fluid generator fuel maps; only the two fluid controllers read them. The solid
+        // builds must not claim a fluid fuel category.
+        return profile.fluidFuel()
+                ? new GTRecipeType[] { GTRecipeTypes.DUMMY_RECIPES,
+                        GTRecipeTypes.GAS_TURBINE_FUELS,
+                        IndustrialCombustorFuels.SEMI_FLUID_FUELS }
+                : new GTRecipeType[] { GTRecipeTypes.DUMMY_RECIPES };
     }
 
     public static void init() {

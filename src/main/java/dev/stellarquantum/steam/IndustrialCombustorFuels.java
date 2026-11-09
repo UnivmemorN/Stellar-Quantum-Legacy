@@ -19,23 +19,29 @@ import net.minecraftforge.fluids.FluidStack;
 import java.util.function.Consumer;
 
 /**
- * The addon-owned fuel map of the four 1.9 industrial large combustors.
+ * The addon-owned 1.9 semi-fluid fuel map of the four industrial large combustors and the
+ * low/high-pressure fluid primitive combustors ({@code low_pressure_fluid_combustor},
+ * {@code high_pressure_fluid_combustor}).
  *
  * <p>The 1.9 {@code SEMI_FLUID_GENERATOR_FUELS} map has eight 32 EU/t rows (creosote, biomass,
  * oil, heavy oil, sulfuric heavy fuel, heavy fuel, fish oil and vanilla lava). GTM 7.5.3 ships no
  * such map: its native semi-fluid values are LV fuels of the ordinary combustion generator type.
  * Registering the 1.9 rows on GTM's own type is impossible because GTM's recipe lookup rejects a
- * second recipe keyed on an already indexed fuel fluid, so the four large combustors burn this
- * separate addon type instead.</p>
+ * second recipe keyed on an already indexed fuel fluid, so the four large combustors and the two
+ * low/high-pressure fluid primitive combustors burn this separate addon type instead.</p>
  *
  * <p>The rows keep the source {@code amount}/{@code duration}/{@code EU/t} values exactly and use
  * the generator convention of a negative recipe EUt, so the controller can derive its burn time
- * from the recipe output energy. The two fluid-only combustion engines never use this map; they
- * keep the native {@code GTRecipeTypes.COMBUSTION_GENERATOR_FUELS}.</p>
+ * from the recipe output energy. The low/high-pressure solid primitive combustors never read this
+ * map, and the two fluid-only combustion engines keep the native
+ * {@code GTRecipeTypes.COMBUSTION_GENERATOR_FUELS} instead.</p>
  */
 public final class IndustrialCombustorFuels {
 
-    /** The eight 1.9 large-combustor semi-fluid rows, 32 EU/t. */
+    /**
+     * The eight 1.9 semi-fluid rows, 32 EU/t, shared by the four large combustors and the two
+     * low/high-pressure fluid primitive combustors.
+     */
     public static final GTRecipeType SEMI_FLUID_FUELS =
             register(generator("industrial_semi_fluid_generator_fuels"))
                     .setMaxIOSize(0, 0, 1, 0)

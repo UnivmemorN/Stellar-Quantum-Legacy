@@ -17,6 +17,7 @@ import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
 import com.mojang.serialization.JsonOps;
 import com.google.gson.JsonElement;
 import dev.stellarquantum.steam.HeatChemicalReactorMachine;
+import dev.stellarquantum.steam.IndustrialCombustorFuels;
 import dev.stellarquantum.steam.NativeHeatRecipes;
 import dev.stellarquantum.steam.PrimitiveCombustorMachine;
 import dev.stellarquantum.steam.PrimitiveCombustorProfile;
@@ -639,8 +640,8 @@ public final class HeatChemicalReactorTest {
 
     /**
      * The same three-cycle chain, but fed by a real HIGH_PRESSURE_FLUID producer instead of the
-     * natural solid fuel source. The fluid fuel is a long-burning native combustion fuel so the
-     * real warm-up to 873 K happens without any fixture write.
+     * natural solid fuel source. The fluid fuel is the long-burning 1.9 semi-fluid heavy fuel row
+     * (three paid batches) so the real warm-up to 873 K happens without any fixture write.
      */
     @GameTest(template = PrimitiveThermalRig.TEMPLATE, timeoutTicks = 2500)
     public static void theRealHighPressureFluidChainPreheatsTo873AndRunsThreeContinuousCycles(
@@ -650,7 +651,7 @@ public final class HeatChemicalReactorTest {
         var producer = PrimitiveThermalRig.buildProducer(helper,
                 PrimitiveCombustorProfile.HIGH_PRESSURE_FLUID, producerController,
                 List.of(new BlockPos(5, 2, 3)));
-        var fuel = combustionFuel(helper);
+        var fuel = semiFluidFuel(helper);
         final PrimitiveThermalRig.ChemRig[] chemRig = new PrimitiveThermalRig.ChemRig[1];
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(producer.machine().isFormed(),
@@ -658,7 +659,7 @@ public final class HeatChemicalReactorTest {
                                 producer.describe()))
                 .thenExecute(() -> helper.assertTrue(producer.fillFuel(fuel) == fuel.getAmount(),
                         "The fluid producer must take its real " + fuel.getAmount() +
-                                " mB combustion fuel; " + producer.describe()))
+                                " mB semi-fluid fuel; " + producer.describe()))
                 .thenWaitUntil(() -> helper.assertTrue(producer.machine().isBurning(),
                         "Waiting for the real fluid fuel to ignite; " + producer.describe()))
                 .thenExecute(() -> {
@@ -722,17 +723,17 @@ public final class HeatChemicalReactorTest {
                 .thenSucceed();
     }
 
-    /** A real long-burning native liquid fuel for the high pressure fluid producer. */
-    private static FluidStack combustionFuel(GameTestHelper helper) {
+    /** A real long-burning 1.9 semi-fluid fuel (three paid heavy-fuel batches) for the high pressure producer. */
+    private static FluidStack semiFluidFuel(GameTestHelper helper) {
         FluidStack found = null;
         for (GTRecipe recipe : helper.getLevel().getRecipeManager()
-                .getAllRecipesFor(GTRecipeTypes.COMBUSTION_GENERATOR_FUELS)) {
+                .getAllRecipesFor(IndustrialCombustorFuels.SEMI_FLUID_FUELS)) {
             if (found != null) break;
             for (FluidIngredient ingredient : RecipeHelper.getInputContents(recipe, FluidRecipeCapability.CAP)) {
                 for (FluidStack stack : ingredient.getStacks()) {
-                    if (!stack.isEmpty() && stack.getFluid() == fluid(GTMaterials.HighOctaneGasoline)) {
+                    if (!stack.isEmpty() && stack.getFluid() == fluid(GTMaterials.HeavyFuel)) {
                         found = stack.copy();
-                        found.setAmount(stack.getAmount() * PrimitiveCombustorMachine.FLUID_DRAIN_MULTIPLIER);
+                        found.setAmount(stack.getAmount() * PrimitiveCombustorMachine.FLUID_DRAIN_MULTIPLIER * 3);
                         break;
                     }
                 }
@@ -740,7 +741,7 @@ public final class HeatChemicalReactorTest {
             }
         }
         helper.assertTrue(found != null,
-                "The loaded combustion generator fuels must contain high octane gasoline");
+                "The addon semi-fluid map must contain the heavy fuel row");
         return found;
     }
 

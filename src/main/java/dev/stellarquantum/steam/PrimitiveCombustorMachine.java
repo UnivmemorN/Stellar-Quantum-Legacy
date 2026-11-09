@@ -84,8 +84,9 @@ import static com.gregtechceu.gtceu.api.pattern.Predicates.blocks;
  *     by the store clamp;</li>
  *     <li>an idle/disabled controller cools by 1 K per tick while above 293 K;</li>
  *     <li>solid fuel uses the furnace burn time floor-divided by 8 and carries the lower three
- *     bits between fuels; fluid fuel consumes exactly 100 times the native recipe amount and
- *     derives only the burn duration from the native generator recipe energy.</li>
+ *     bits between fuels; fluid fuel searches the native gas turbine map first and then the
+ *     addon 1.9 semi-fluid map, consumes exactly 100 times the recipe amount and derives only
+ *     the burn duration from the generator recipe energy.</li>
  * </ul>
  *
  * <p>The actual heat is owned by the output hatch {@link HeatContainer}s; the controller only
@@ -389,10 +390,10 @@ public final class PrimitiveCombustorMachine extends MultiblockControllerMachine
             for (int slot = 0; slot < tank.getTanks(); slot++) {
                 FluidStack stack = tank.getFluidInTank(slot);
                 if (stack.isEmpty()) continue;
-                // Source order: native gas turbine fuels first, then the native dense liquid
-                // fuel map (the 1.9 semi fluid generator map no longer exists in GTM 7.5.3).
+                // Source order: native gas turbine fuels first, then the addon-owned 1.9
+                // semi-fluid map (GTM 7.5.3 ships no native semi-fluid generator map).
                 if (tryIgniteFluid(tank, stack, GTRecipeTypes.GAS_TURBINE_FUELS, true)) return true;
-                if (tryIgniteFluid(tank, stack, GTRecipeTypes.COMBUSTION_GENERATOR_FUELS, false)) {
+                if (tryIgniteFluid(tank, stack, IndustrialCombustorFuels.SEMI_FLUID_FUELS, false)) {
                     return true;
                 }
             }

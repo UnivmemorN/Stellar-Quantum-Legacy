@@ -300,7 +300,7 @@
   "stellar_quantum_steam.machine.primitive_combustor.status.disabled": "已停机",
   "stellar_quantum_steam.machine.primitive_combustor.throttle_modify": "调整节流",
   "stellar_quantum_steam.machine.primitive_combustor.stats": "额定 %s HU/t，最高 %s K，燃料时间倍率 %s。",
-  "stellar_quantum_steam.machine.primitive_combustor.fuel.fluid": "优先使用原生燃气轮机燃料，再使用内燃机燃料；每次消耗配方流体量的 100 倍。",
+  "stellar_quantum_steam.machine.primitive_combustor.fuel.fluid": "优先使用原生燃气轮机燃料，再使用 1.9 的八种半流质燃料；每次消耗配方流体量的 100 倍。",
   "stellar_quantum_steam.machine.primitive_combustor.fuel.solid": "使用熔炉固体燃料，拒绝流体容器；此多方块不产生灰烬。",
   "stellar_quantum_steam.machine.primitive_combustor.preheat_hint": "先安装热输出仓使燃烧室成型并预热，再接入消费者的热输入仓。满输出仓仍烧料、升温并丢弃溢出热量。",
   "stellar_quantum_steam.machine.primitive_combustor.throttle_hint": "节流 1–100%，产热最低 25 HU/t；调整从下一次点火生效，当前燃烧保持原参数。",
