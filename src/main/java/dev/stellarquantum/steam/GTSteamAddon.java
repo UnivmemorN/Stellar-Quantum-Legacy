@@ -78,10 +78,15 @@ public final class GTSteamAddon implements IGTAddon {
         UlvRecipeTypes.addRecipes(provider);
         IndustrialCombustorFuels.addRecipes(provider);
         UlvAgeRecipes.addRecipes(provider);
-        // The additive native HU circuit recipes are available now. Assembler components stay
-        // off until a separate authorization allows their default replacement, since those inputs
-        // collide with GTM vacuum tubes even at different amounts.
         GalvanizedSteelChain.addRecipes(provider);
+        // The additive native HU circuit recipes are available now. The assembler component
+        // entries stay default-off because GTM's input lookup ignores quantities and collides
+        // with its red-alloy vacuum tube routes, so the circuit replacement trial adds them
+        // together with the exact-id removal of those routes.
+        if (CircuitReplacementTrial.enabled()) {
+            VacuumComponentRecipes.addRecipes(provider, SteamItems.VACUUM_TUBE_COMPONENTS.asStack().getItem());
+            CircuitReplacementTrial.addBootstrapCrafting(provider);
+        }
         SteamRubberRecipes.addRecipes(provider);
         StorageUpgrades.addRecipes(provider);
         VulcanizingRecipes.addCraftingRecipes(provider);
@@ -91,7 +96,8 @@ public final class GTSteamAddon implements IGTAddon {
         IndustrialCombustorCrafting.addRecipes(provider);
         NativeHeatRecipes.addRecipes(provider);
         // The electronic processor adds eight native entries plus the coated-board heat-chemical
-        // entry and two additive coated-board crafts. Default coated-board routes stay untouched.
+        // entry and two additive coated-board crafts. The native wood-plate coated-board routes
+        // stay in place unless the circuit replacement trial removes them.
         ElectronicHeatRecipes.addRecipes(provider);
         // The lava and evaporation chain shares the native HU model and adds a separate electrical
         // steam lava map; it extends the existing maps without touching them.
@@ -108,6 +114,11 @@ public final class GTSteamAddon implements IGTAddon {
     public void removeRecipes(Consumer<ResourceLocation> consumer) {
         REPLACED_NATIVE_RUBBER_RECIPES.forEach(consumer);
         SUPPRESSED_NATIVE_RUBBER_RECYCLING_RECIPES.forEach(consumer);
+        // The circuit trial owns the native routes its component recipes supersede; the default
+        // run removes nothing from the circuit chain.
+        if (CircuitReplacementTrial.enabled()) {
+            CircuitReplacementTrial.REPLACED_NATIVE_RECIPES.forEach(consumer);
+        }
     }
 
     @Override

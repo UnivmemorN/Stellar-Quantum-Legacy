@@ -157,6 +157,12 @@ final class SurvivalRecipeSync {
 
     /** Compares the client's independent observation with the canonical server observation. */
     static void requireMatches(Map<String, String> server, Map<String, String> client) {
+        requireMatches("the survival-access workbench targets", server, client);
+    }
+
+    /** Shared map comparison for every dedicated handshake that publishes recipe observations. */
+    static void requireMatches(String subject, Map<String, String> server,
+                               Map<String, String> client) {
         if (server.equals(client)) return;
         StringBuilder difference = new StringBuilder();
         TreeSet<String> keys = new TreeSet<>(server.keySet());
@@ -169,11 +175,11 @@ final class SurvivalRecipeSync {
                         .append(" client=").append(actual);
             }
         }
-        throw new AssertionError("The server and client effective crafting recipe managers differ "
-                + "on the survival-access targets:" + difference);
+        throw new AssertionError("The server and client effective recipe managers differ on "
+                + subject + ":" + difference);
     }
 
-    private static String fingerprint(CraftingRecipe recipe, RegistryAccess registries) {
+    static String fingerprint(CraftingRecipe recipe, RegistryAccess registries) {
         ItemStack result = recipe.getResultItem(registries);
         String shape = recipe instanceof ShapedRecipe shaped
                 ? shaped.getWidth() + "x" + shaped.getHeight()

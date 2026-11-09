@@ -14,8 +14,20 @@ version = mod_version
 base.archivesName = 'gtsteam-modern'
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
-def gameTestWorld = project.property('game_test_world')
-def gameTestServerDirectory = file('run/gameTestServer')
+// Optional isolated circuit-trial GameTest run: -PcircuitTrial=true. Absent means the normal run.
+def circuitTrial = false
+if (project.hasProperty('circuitTrial')) {
+    def trialValue = project.property('circuitTrial').toString()
+    if (!(trialValue in ['true', 'false'])) {
+        throw new GradleException("circuitTrial must be exactly 'true' or 'false', but was '${trialValue}'")
+    }
+    circuitTrial = trialValue == 'true'
+}
+// The trial keeps its run directory, world, namespace and log location apart from the normal one.
+def gameTestRoot = circuitTrial ? 'run/circuitGameTestServer' : 'run/gameTestServer'
+def gameTestWorld = circuitTrial ? 'gtsteam-circuit-trial-v1' : project.property('game_test_world')
+def gameTestNamespace = circuitTrial ? 'stellar_quantum_circuit_lab' : mod_id
+def gameTestServerDirectory = file(gameTestRoot)
 def gameTestServerProperties = file('gradle/game-test-server.properties')
 
 sourceSets {
@@ -40,7 +52,12 @@ minecraft {
         client {}
         server { args '--nogui' }
         gameTestServer {
-            property 'forge.enabledGameTestNamespaces', mod_id
+            workingDirectory gameTestServerDirectory
+            property 'forge.enabledGameTestNamespaces', gameTestNamespace
+            if (circuitTrial) {
+                // Only the isolated trial enables the circuit replacement; the normal run is unchanged.
+                property 'stellar_quantum_steam.circuitReplacement', 'true'
+            }
             mods {
                 "${mod_id}" { source sourceSets.gameTest }
             }
@@ -73,12 +90,14 @@ def prepareGameTestWorld = tasks.register('prepareGameTestWorld') {
         controlledKeys.each { key -> properties.setProperty(key, controlled.getProperty(key)) }
 
         // GameTest fixtures must not inherit old barrels, inventories or registry snapshots.
-        // Only a direct child of this project's isolated test-server directory may be reset.
-        def allowedDirectory = project.projectDir.toPath().toAbsolutePath().normalize().resolve('run/gameTestServer')
-        def generatedWorld = new File(gameTestServerDirectory, gameTestWorld).canonicalFile
-        if (!gameTestServerDirectory.canonicalFile.toPath().equals(allowedDirectory) ||
-                !generatedWorld.parentFile.equals(gameTestServerDirectory.canonicalFile)) {
-            throw new GradleException('GameTest world reset must stay directly inside run/gameTestServer')
+        // Only a literal, named, disposable root may be reset, and only its immediate world child.
+        def knownRoots = ['run/gameTestServer', 'run/circuitGameTestServer']
+        def root = gameTestServerDirectory.canonicalFile
+        def expectedRoot = project.projectDir.toPath().toAbsolutePath().normalize().resolve(gameTestRoot).normalize()
+        def generatedWorld = new File(root, gameTestWorld).canonicalFile
+        if (!knownRoots.contains(gameTestRoot) || !root.toPath().equals(expectedRoot) ||
+                !generatedWorld.parentFile.equals(root)) {
+            throw new GradleException("GameTest world reset must stay directly inside ${gameTestRoot}")
         }
         delete generatedWorld
         serverProperties.parentFile.mkdirs()
@@ -186,7 +205,7 @@ tasks.matching { it.name == 'runGameTestServer' }.configureEach {
         def problems = project.ext.launchAcceptanceProblems.call(launchText, mod_id)
         if (!problems.isEmpty()) {
             throw new GradleException('GameTest launch acceptance failed:\n - ' + problems.join('\n - ') +
-                    '\nSee run/gameTestServer/logs/latest.log')
+                    "\nSee ${gameTestRoot}/logs/latest.log")
         }
     }
 }

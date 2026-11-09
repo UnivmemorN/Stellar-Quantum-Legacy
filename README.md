@@ -202,6 +202,14 @@ ULV 发射器、传感器、力场发生器和燃料配方均沿用 1.9 参数�
 
 ## 回归测试
 
+### 隔离的电路替换试验
+
+运行 `.\gradlew.bat --offline -PcircuitTrial=true runGameTestServer` 会在 `run/circuitGameTestServer` 的独立世界加载试验配方。日常启动、普通 `build` 和默认专服继续使用原有电路入口。双进程检查用 `python scripts/check_dedicated.py circuit-tracking --server-dir <隔离专服目录>`，只给专服启用试验，客户端通过正常登录同步配方。
+
+试验保留 GTM 手工真空管和装配机的普通真空管配方。原有手工基板、电阻及 LV／MV 电子电路入口由热加工链承接，两条红合金装配机路线分别产 2 或 4 个真空管组件。LV 热输入仓消耗 ULV 电路，MV 热输入仓消耗 LV 电路。同一等级后续合成也使用同一张配方。输出仓和更高等级输入仓沿用默认配方。
+
+四种普通 ULV 物品总线和流体仓的早期工作台配方取自 GTQT-Core。另有一条本移植自定的试验配方，用一件 ULV 物品输入总线、一件 LV 机器外壳和可回收的扳手升级出四槽 LV 输入总线，使热电子机能同时放下五种原料。[GTQT-Core 原配方](https://github.com/GTQT/GTQT-Core/blob/7ab5b236c4839b84de5a65d4b56b5655732740d1/src/main/java/keqing/gtqtcore/loaders/recipes/MetaTileEntityLoader.java#L222-L240)
+
 2026-11-08 第二阶段第二批验收：`build checkEmiClient` 的 227/227 个 GameTest、90,077 条离线热量断言、6 组启动日志自检与隐藏 EMI 客户端检查通过。新增热源配方、生产蓝图成型、自然预热后连续加工、高温超频和独立天气/生物群系测试；热力专服重启及真实双进程区块追踪同步通过。热仓缺少来源的合成入口单独列在 [热力系统](docs/thermal-system.md)，不计作已完成的生存建造链。
 
 2026-11-08 第一阶段验收：`build checkEmiClient` 的 172/172 个 GameTest 与 6 组启动日志自检通过，包含真实树脂→乳胶→凝固→硫化流程。补齐客户端纹理资源后，再运行 `build checkEmiClient -x runGameTestServer`，EMI 页面、重复配方和缺失模型资源检查通过；资源修正未改动机器或配方逻辑。发布 JAR 不包含测试类或测试专用蓝图。

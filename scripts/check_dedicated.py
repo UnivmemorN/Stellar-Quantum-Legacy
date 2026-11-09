@@ -1,6 +1,7 @@
 """Run Forge restart, steam delivery restart, thermal heat-furnace restart, native HU chemistry
 restart, wood-chain bioprocess restart, thermal ore/coke restart, evaporation/lava thermal restart,
-boiler/drill utility restart and multiplayer tracking checks in isolated worlds."""
+boiler/drill utility restart, multiplayer tracking and isolated circuit-replacement tracking checks
+in isolated worlds."""
 
 import argparse
 from contextlib import contextmanager, ExitStack
@@ -75,13 +76,13 @@ def stop_tree(process):
     process.wait(timeout=30)
 
 
-def launch(stack, java, session, server_dir, port, scenario):
+def launch(stack, java, session, server_dir, port, scenario, *extra_properties):
     task = "runClient" if scenario == "tracking-client" else "runServer"
     log = stack.enter_context((session / f"{scenario}.log").open("wb"))
     args = [java, "-cp", str(ROOT / "gradle/wrapper/gradle-wrapper.jar"),
             "org.gradle.wrapper.GradleWrapperMain", "--offline", "--no-daemon", "--console=plain", task,
             f"-PdedicatedScenario={scenario}", f"-PdedicatedRun={session}",
-            f"-PdedicatedPort={port}", f"-PdedicatedServerDir={server_dir}"]
+            f"-PdedicatedPort={port}", f"-PdedicatedServerDir={server_dir}", *extra_properties]
     if scenario == "tracking-client" and sys.platform.startswith("linux") and shutil.which("xvfb-run"):
         args = ["xvfb-run", "-a", *args]
     process = subprocess.Popen(args, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=log,
@@ -98,7 +99,8 @@ def finished(process, session, scenario):
     report = session / f"{scenario}.txt"
     text = report.read_text(encoding="utf-8").strip() if report.exists() else "(no test result)"
     if code != 0 or not text or text.splitlines()[-1] != "PASS":
-        raise RuntimeError(f"{scenario} exited with {code}: {text}\nSee {session / (scenario + '.log')}")
+        raise RuntimeError(f"{scenario} exited with {code}: {text}\n"
+                           f"See {session / (scenario + '.log')}")
     return True
 
 
@@ -110,17 +112,14 @@ def wait_for(description, predicate):
         time.sleep(0.25)
 
 
-def run_suite(suite, server_dir):
-    java = Path(os.environ["JAVA_HOME"], "bin", "java") if "JAVA_HOME" in os.environ else shutil.which("java")
-    if not java:
-        raise RuntimeError("Set JAVA_HOME to a JDK 17 installation")
-    results = ROOT / "run/dedicatedChecks"
-    results.mkdir(parents=True, exist_ok=True)
+def allocate_session(results, exclude_port=None):
+    """Create a fresh isolated run directory with its own exchange, worlds, client config and port."""
     session = Path(tempfile.mkdtemp(prefix="check-", dir=results))
     (session / "exchange").mkdir()
-    for world in ("restart", "steam-delivery", "thermal", "chemistry", "tracking", "coal-tower",
-                  "coal-cracking", "brewing", "fermenter", "coke-oven", "thermal-centrifuge",
-                  "evaporation-pond", "lava-furnace", "steam-boiler", "fluid-drill"):
+    for world in ("restart", "steam-delivery", "thermal", "chemistry", "tracking",
+                  "coal-tower", "coal-cracking", "brewing", "fermenter", "coke-oven",
+                  "thermal-centrifuge", "evaporation-pond", "lava-furnace", "steam-boiler",
+                  "fluid-drill"):
         server_config = session / "worlds" / world / "serverconfig"
         server_config.mkdir(parents=True)
         (server_config / "forge-server.toml").write_text(
@@ -129,11 +128,55 @@ def run_suite(suite, server_dir):
     (session / "client/config/fml.toml").write_text(
         "versionCheck = false\nearlyWindowControl = false\n", encoding="utf-8")
     (session / "client/options.txt").write_text(
-        "pauseOnLostFocus:false\nonboardAccessibility:false\nskipMultiplayerWarning:true\n", encoding="utf-8")
-    print(f"Isolated run: {session}", flush=True)
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        port = sock.getsockname()[1]
+        "pauseOnLostFocus:false\nonboardAccessibility:false\nskipMultiplayerWarning:true\n",
+        encoding="utf-8")
+    while True:
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        if port != exclude_port:
+            return session, port
+
+
+def run_tracking_suite(java, session, server_dir, port, trial):
+    """Run the one-client handshake in a session created only for this tracking run.
+
+    The baseline and the trial never share an exchange directory, world, log, result file or port,
+    so an old server-ready or PASS file cannot satisfy the handshake.
+    """
+    tracking_property = f"-PdedicatedCircuitTracking={'true' if trial else 'false'}"
+    server_properties = [tracking_property]
+    if trial:
+        # The production recipe switch is forwarded to the dedicated server JVM only. The stock
+        # client is launched without it and receives the trial set through normal recipe sync.
+        server_properties.append("-PcircuitTrial=true")
+    with ExitStack() as stack:
+        server = launch(stack, java, session, server_dir, port, "tracking-server",
+                        *server_properties)
+        def ready():
+            if finished(server, session, "tracking-server"):
+                raise RuntimeError("Tracking server stopped before the client joined")
+            return (session / "exchange/server-ready").is_file()
+        wait_for("the tracking server to form its machine", ready)
+        client = launch(stack, java, session, server_dir, port, "tracking-client",
+                        tracking_property)
+        def both_finished():
+            server_done = finished(server, session, "tracking-server")
+            client_done = finished(client, session, "tracking-client")
+            return server_done and client_done
+        wait_for("both tracking results and process exits", both_finished)
+
+
+def run_suite(suite, server_dir):
+    java = Path(os.environ["JAVA_HOME"], "bin", "java") if "JAVA_HOME" in os.environ else shutil.which("java")
+    if not java:
+        raise RuntimeError("Set JAVA_HOME to a JDK 17 installation")
+    results = ROOT / "run/dedicatedChecks"
+    results.mkdir(parents=True, exist_ok=True)
+    session = port = None
+    if suite != "circuit-tracking":
+        session, port = allocate_session(results)
+        print(f"Isolated run: {session}", flush=True)
     if suite in ("restart", "all"):
         for scenario in ("restart-save", "restart-resume"):
             with ExitStack() as stack:
@@ -257,19 +300,15 @@ def run_suite(suite, server_dir):
                     if not (session / "worlds" / world / "level.dat").is_file():
                         raise RuntimeError(f"Dedicated server did not save the {world} fixture in this run's world")
     if suite in ("tracking", "all"):
-        with ExitStack() as stack:
-            server = launch(stack, java, session, server_dir, port, "tracking-server")
-            def ready():
-                if finished(server, session, "tracking-server"):
-                    raise RuntimeError("Tracking server stopped before the client joined")
-                return (session / "exchange/server-ready").is_file()
-            wait_for("the tracking server to form its machine", ready)
-            client = launch(stack, java, session, server_dir, port, "tracking-client")
-            def both_finished():
-                server_done = finished(server, session, "tracking-server")
-                client_done = finished(client, session, "tracking-client")
-                return server_done and client_done
-            wait_for("both tracking results and process exits", both_finished)
+        run_tracking_suite(java, session, server_dir, port, trial=False)
+    if suite in ("circuit-tracking", "all"):
+        # The trial gets a second, entirely independent session: its own exchange, world, logs,
+        # results and port, so it can never observe the baseline's leftovers.
+        trial_session, trial_port = allocate_session(results, exclude_port=port)
+        print(f"Isolated circuit-tracking run: {trial_session}", flush=True)
+        run_tracking_suite(java, trial_session, server_dir, trial_port, trial=True)
+        if session is None:
+            session = trial_session
     print(f"PASS: {suite} ({session})")
 
 
@@ -281,7 +320,7 @@ if __name__ == "__main__":
                                           "thermal-ore-coke-restart",
                                           "thermal-evaporation-lava-restart",
                                           "thermal-utility-restart", "tracking",
-                                          "all"], default="all", nargs="?")
+                                          "circuit-tracking", "all"], default="all", nargs="?")
     parser.add_argument("--server-dir", type=Path, default=ROOT / "run/dedicatedTestServer",
                         help="dedicated test instance with its own EULA, whitelist and configuration")
     args = parser.parse_args()

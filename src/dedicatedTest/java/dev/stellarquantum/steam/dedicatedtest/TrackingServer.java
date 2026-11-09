@@ -182,8 +182,20 @@ public final class TrackingServer {
             TrackingProtocol.writeProperties("survival-recipes",
                     SurvivalRecipeSync.observe(server.overworld().getRecipeManager(),
                             server.registryAccess()));
+            // The isolated circuit replacement trial is verified on the server's own effective
+            // recipe manager. The trial switch belongs to this server JVM only; the client is
+            // always launched at the stock value and proves the synced set afterwards.
+            boolean circuitTrial = CircuitReplacementTracking.trackingExpected();
+            CircuitReplacementTracking.requireLocalMode(circuitTrial, "server");
+            Map<String, String> circuitRecipes =
+                    CircuitReplacementTracking.observe(level, circuitTrial, "server");
+            TrackingProtocol.writeProperties("circuit-recipes", circuitRecipes);
             TrackingProtocol.writeProperties("steam-exhaust",
                     ElectronicRecipeSync.steamExhaustObservation());
+            TrackingProtocol.log("ASSERT circuit recipe manager mode="
+                    + (circuitTrial ? "trial" : "baseline") + " entries=" + circuitRecipes.size()
+                    + " hatchLv=" + circuitRecipes.get("heat-input.lv")
+                    + " hatchMv=" + circuitRecipes.get("heat-input.mv"));
             TrackingProtocol.log("ASSERT producer frozen unformed=true throttle="
                     + initialProducerSnapshot.get("throttle") + " burnProgress="
                     + initialProducerSnapshot.get("burnProgress") + " temperature="
@@ -271,6 +283,13 @@ public final class TrackingServer {
             }
             case WAIT_FOR_CLIENT_RESULT -> {
                 if (TrackingProtocol.has("client-pass") && targetRewatched) {
+                    if (!TrackingProtocol.has("client-circuit-recipes")) return;
+                    Map<String, String> clientRecipes =
+                            TrackingProtocol.readProperties("client-circuit-recipes");
+                    CircuitReplacementTracking.requireMatches(
+                            TrackingProtocol.readProperties("circuit-recipes"), clientRecipes);
+                    TrackingProtocol.log("ASSERT connected client circuit recipe manager matches "
+                            + "the server evidence map (" + clientRecipes.size() + " entries)");
                     TrackingProtocol.write("server-pass", "PASS");
                     phase = Phase.WAIT_FOR_CLIENT_ACKNOWLEDGEMENT;
                 }

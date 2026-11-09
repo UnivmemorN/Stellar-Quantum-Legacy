@@ -31,6 +31,29 @@ if (project.hasProperty('dedicatedScenario')) {
     def sessionDir = file(project.property('dedicatedRun'))
     def port = project.property('dedicatedPort').toString()
     def isClient = scenario == 'tracking-client'
+    // The circuit-tracking suite passes -PcircuitTrial=true to the dedicated server only. The
+    // separate dedicatedCircuitTracking property is the test expectation on both sides and never
+    // turns on the production recipe replacement on the stock client.
+    def circuitTrial = false
+    if (project.hasProperty('circuitTrial')) {
+        def trialValue = project.property('circuitTrial').toString()
+        if (!(trialValue in ['true', 'false'])) {
+            throw new GradleException("circuitTrial must be exactly 'true' or 'false', was '${trialValue}'")
+        }
+        circuitTrial = trialValue == 'true'
+    }
+    def dedicatedCircuitTracking = false
+    if (project.hasProperty('dedicatedCircuitTracking')) {
+        def trackingValue = project.property('dedicatedCircuitTracking').toString()
+        if (!(trackingValue in ['true', 'false'])) {
+            throw new GradleException("dedicatedCircuitTracking must be exactly 'true' or 'false', " +
+                    "was '${trackingValue}'")
+        }
+        dedicatedCircuitTracking = trackingValue == 'true'
+    }
+    if (isClient && circuitTrial) {
+        throw new GradleException("circuitTrial is server-only; the tracking client must stay at the stock value")
+    }
     def isThermalRestart = scenario.startsWith('thermal-restart')
     def isChemistryRestart = scenario.startsWith('thermal-chemistry-restart')
     def isCoalTowerRestart = scenario.startsWith('coal-tower-restart')
@@ -73,6 +96,8 @@ if (project.hasProperty('dedicatedScenario')) {
             : isSteamDeliveryRestart ? 'steam-delivery'
             : isChemistryRestart ? 'chemistry'
             : isThermalRestart ? 'thermal' : (scenario.startsWith('restart') ? 'restart' : 'tracking')
+    // The baseline and the trial run in separate sessions created by check_dedicated.py, so each
+    // run keeps the standard world, exchange, result and log names inside its own directory.
     minecraft.runs.named(isClient ? 'client' : 'server').configure {
         workingDirectory isClient ? new File(sessionDir, 'client') : file(project.property('dedicatedServerDir'))
         property 'sq.test.scenario', scenario
@@ -80,6 +105,14 @@ if (project.hasProperty('dedicatedScenario')) {
         property 'sq.test.state', stateFile.absolutePath
         property 'sq.test.exchange', new File(sessionDir, 'exchange').absolutePath
         property 'sq.test.port', port
+        if (scenario in ['tracking-server', 'tracking-client']) {
+            // Explicit verification expectation, separate from the production trial switch.
+            property 'sq.test.circuitTracking', dedicatedCircuitTracking.toString()
+        }
+        if (circuitTrial) {
+            // Forwarded only to the dedicated server process; the client branch above rejects it.
+            property 'stellar_quantum_steam.circuitReplacement', 'true'
+        }
         mods {
             "${mod_id}" { source sourceSets.dedicatedTest }
         }

@@ -373,7 +373,7 @@ final class ElectronicRecipeSync {
      * ingredient amount, so a sized ingredient's count is respected rather than hidden behind its
      * single exemplar stack.
      */
-    private static List<String> itemContentSignatures(List<Content> contents) {
+    static List<String> itemContentSignatures(List<Content> contents) {
         List<String> parts = new ArrayList<>();
         for (Content content : contents) {
             if (content == null || content.getContent() == null) continue;
@@ -393,7 +393,7 @@ final class ElectronicRecipeSync {
     }
 
     /** Canonical, sorted signature of every real fluid content, with per-entry chance policy. */
-    private static List<String> fluidContentSignatures(List<Content> contents) {
+    static List<String> fluidContentSignatures(List<Content> contents) {
         List<String> parts = new ArrayList<>();
         for (Content content : contents) {
             if (content == null || content.getContent() == null) continue;

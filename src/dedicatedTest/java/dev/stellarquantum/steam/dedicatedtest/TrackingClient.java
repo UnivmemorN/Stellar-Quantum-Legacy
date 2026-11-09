@@ -82,6 +82,7 @@ public final class TrackingClient {
     private static boolean evaporationLavaRecipesChecked;
     private static boolean electronicRecipesChecked;
     private static boolean survivalRecipesChecked;
+    private static boolean circuitRecipesChecked;
     private static BlockEntity initialProducerEntity;
     /** Last materialized heat-hatch state, reported by the bounded timeout. */
     private static String heatHatchDiagnostic = "heat hatch state not sampled yet";
@@ -540,6 +541,12 @@ public final class TrackingClient {
             }
             survivalRecipesChecked = true;
         }
+        if (!circuitRecipesChecked) {
+            if (!circuitRecipesReady(minecraft)) {
+                return false;
+            }
+            circuitRecipesChecked = true;
+        }
         TrackingProtocol.log("ASSERT " + (reloaded ? "reloaded" : "initial") + " producer "
                 + producerDiagnostic);
         return true;
@@ -868,6 +875,37 @@ public final class TrackingClient {
                 + "extractor/extract_latex_dust and extract_resin_dust absent on both sides; "
                 + "forward latex and neighbouring polyethylene extractor controls present on both "
                 + "sides");
+        return true;
+    }
+
+    /**
+     * Verifies the circuit replacement expectation on the recipe manager copy that the real
+     * network round trip delivered to this client. The client keeps the stock production value;
+     * the trial recipe set must nevertheless arrive from the dedicated server. The independent
+     * client map is compared with the server's authoritative evidence map and persisted for the
+     * server's PASS decision.
+     */
+    private static boolean circuitRecipesReady(Minecraft minecraft) throws Exception {
+        if (!TrackingProtocol.has("circuit-recipes")) {
+            producerDiagnostic = "server circuit recipe observation is not published yet";
+            return false;
+        }
+        CircuitReplacementTracking.requireLocalMode(false, "client");
+        boolean expectedTrial = CircuitReplacementTracking.trackingExpected();
+        if (!CircuitReplacementTracking.isReady(minecraft.level, expectedTrial)) {
+            producerDiagnostic = "client effective recipe manager has not received the expected "
+                    + "circuit recipe set yet";
+            return false;
+        }
+        Map<String, String> server = TrackingProtocol.readProperties("circuit-recipes");
+        Map<String, String> client = CircuitReplacementTracking.observe(
+                minecraft.level, expectedTrial, "client");
+        CircuitReplacementTracking.requireMatches(server, client);
+        TrackingProtocol.writeProperties("client-circuit-recipes", client);
+        TrackingProtocol.log("ASSERT connected client circuit recipe manager matches the server "
+                + "evidence map (" + client.size() + " entries); localReplacement="
+                + CircuitReplacementTracking.localReplacementEnabled()
+                + " mode=" + client.get("mode"));
         return true;
     }
 

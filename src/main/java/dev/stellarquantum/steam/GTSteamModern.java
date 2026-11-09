@@ -42,6 +42,9 @@ public final class GTSteamModern {
         bus.addGenericListener(GTRecipeType.class, this::registerRecipeTypes);
         bus.addGenericListener(RecipeConditionType.class, this::registerHeatConditions);
         bus.addListener(HeatCapability::registerCapabilities);
+        // The circuit trial condition must join Forge's condition map during the recipe-serializer
+        // registration pass, before any datapack recipe is parsed.
+        bus.addListener(CircuitReplacementTrialCondition::register);
         MinecraftForge.EVENT_BUS.addGenericListener(BlockEntity.class, HeatCapability::attachCapabilities);
         bus.addGenericListener(MachineDefinition.class, this::registerMachines);
         bus.addListener(this::addCreativeItems);
