@@ -58,8 +58,9 @@ public final class GTSteamAddon implements IGTAddon {
         WoodChainRecipes.addRecipes(provider);
         UlvRecipeTypes.addRecipes(provider);
         UlvAgeRecipes.addRecipes(provider);
-        // Component assembler inputs collide with GTM vacuum tubes even at different amounts.
-        // Enable their replacement together with the thermal circuit chain in phase two.
+        // The additive native HU circuit recipes are available now. Assembler components stay
+        // off until a separate authorization allows their default replacement, since those inputs
+        // collide with GTM vacuum tubes even at different amounts.
         GalvanizedSteelChain.addRecipes(provider);
         SteamRubberRecipes.addRecipes(provider);
         StorageUpgrades.addRecipes(provider);
@@ -68,6 +69,9 @@ public final class GTSteamAddon implements IGTAddon {
         ThermalCrafting.addRecipes(provider);
         PrimitiveCombustorCrafting.addRecipes(provider);
         NativeHeatRecipes.addRecipes(provider);
+        // The electronic processor adds eight native entries plus the coated-board heat-chemical
+        // entry and two additive coated-board crafts. Default coated-board routes stay untouched.
+        ElectronicHeatRecipes.addRecipes(provider);
         // The lava and evaporation chain shares the native HU model and adds a separate electrical
         // steam lava map; it extends the existing maps without touching them.
         EvaporationLavaRecipes.addRecipes(provider);

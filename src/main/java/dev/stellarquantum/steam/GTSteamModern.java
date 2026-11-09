@@ -31,6 +31,8 @@ public final class GTSteamModern {
         SteamCeramics.init();
         SteamWoodBlocks.init();
         SteamRubberCasingBlocks.init();
+        // The final thermal utility casing must also exist before Forge's block registry event.
+        HeatUtilityBlocks.init();
         // The four primitive-combustor casings must be registered before Forge's block event,
         // exactly like every other block of the addon.
         PrimitiveCombustorBlocks.init();
@@ -67,6 +69,8 @@ public final class GTSteamModern {
         NativeHeatRecipes.init();
         EvaporationLavaRecipes.init();
         CoalHeatRecipes.init();
+        // The electronic processor map must exist before ThermalMachines references it.
+        ElectronicHeatRecipes.init();
     }
 
     private void registerHeatConditions(GTCEuAPI.RegisterEvent<String, RecipeConditionType> event) {
@@ -142,6 +146,8 @@ public final class GTSteamModern {
             event.accept(PrimitiveCombustorBlocks.FLUID_FIREBOX.asStack());
             // The heat evaporation pond's dirt bed is a decoration block, not a machine.
             event.accept(EvaporationBlocks.DIRT_EVAPORATION_BED.asStack());
+            // The radiator's serpentine structure casing is likewise decoration, not a machine.
+            event.accept(HeatUtilityBlocks.BASIC_SERPENTINE.asStack());
         }
     }
 }

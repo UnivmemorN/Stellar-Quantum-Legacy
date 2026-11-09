@@ -79,6 +79,10 @@ public final class ThermalMachines {
     public static final MultiblockMachineDefinition HEAT_THERMAL_CENTRIFUGE;
     public static final MultiblockMachineDefinition HEAT_LAVA_FURNACE;
     public static final MultiblockMachineDefinition HEAT_EVAPORATION_POND;
+    public static final MultiblockMachineDefinition HEAT_STEAM_BOILER;
+    public static final MultiblockMachineDefinition HEAT_RADIATOR;
+    public static final MultiblockMachineDefinition HEAT_FLUID_DRILL;
+    public static final MultiblockMachineDefinition HEAT_ELECTRONIC_PROCESSOR;
 
     /** Single-block machines of the batch: 36 sources plus 18 heat hatches, in tab order. */
     public static final List<MachineDefinition> SINGLE_MACHINES;
@@ -307,6 +311,72 @@ public final class ThermalMachines {
                         GTCEu.id("block/machines/electric_furnace"))
                 .register();
 
+        // 1.9 heat steam boiler: a dynamic tank-wall box with no real recipe map.
+        // HeatSteamBoilerMachine supplies the custom tick that preheats the tank and vents steam,
+        // while this definition carries the shared HeatSteamBoilerStructure geometry, the
+        // DUMMY_RECIPES placeholder needed to register a multiblock, and the existing
+        // tank-wall/tank-overlay appearance.
+        HEAT_STEAM_BOILER = GTSteamModern.REGISTRATE
+                .multiblock("heat_steam_boiler", HeatSteamBoilerMachine::new)
+                .rotationState(RotationState.NON_Y_AXIS)
+                .allowExtendedFacing(false)
+                .appearanceBlock(UtilityBlocks.TANK_WALL)
+                .recipeType(GTRecipeTypes.DUMMY_RECIPES)
+                .tooltips(Component.translatable("stellar_quantum_steam.machine.heat.startup_hint"))
+                .pattern(HeatSteamBoilerStructure::pattern)
+                .shapeInfos(HeatSteamBoilerStructure::shapeInfos)
+                .workableCasingModel(ResourceLocation.fromNamespaceAndPath(GTSteamModern.MOD_ID,
+                        "block/tank_wall"), GTCEu.id("block/multiblock/multiblock_tank"))
+                .register();
+
+        // 1.9 heat radiator: a dynamic steel/serpentine plane with no recipe map. The source has
+        // no dedicated modern overlay, so the shipped thermal-centrifuge front is retained.
+        HEAT_RADIATOR = GTSteamModern.REGISTRATE
+                .multiblock("heat_radiator", HeatRadiatorMachine::new)
+                .rotationState(RotationState.NON_Y_AXIS)
+                .allowExtendedFacing(false)
+                .appearanceBlock(GTBlocks.CASING_STEEL_SOLID)
+                .recipeType(GTRecipeTypes.DUMMY_RECIPES)
+                .tooltips(Component.translatable("stellar_quantum_steam.machine.heat.startup_hint"))
+                .pattern(HeatRadiatorMachine::pattern)
+                .shapeInfos(HeatRadiatorMachine::shapeInfos)
+                .workableCasingModel(GTCEu.id("block/casings/solid/machine_casing_solid_steel"),
+                        GTCEu.id("block/machines/thermal_centrifuge"))
+                .register();
+
+        // 1.9 heat fluid drill: the source giant steel drill with no recipe map. GTM 7.5.3 does
+        // ship the fluid-drilling-rig front overlay, so that existing visual is reused.
+        HEAT_FLUID_DRILL = GTSteamModern.REGISTRATE
+                .multiblock("heat_fluid_drill", HeatFluidDrillMachine::new)
+                .rotationState(RotationState.NON_Y_AXIS)
+                .allowExtendedFacing(false)
+                .appearanceBlock(GTBlocks.CASING_STEEL_SOLID)
+                .recipeType(GTRecipeTypes.DUMMY_RECIPES)
+                .tooltips(Component.translatable("stellar_quantum_steam.machine.heat.startup_hint"))
+                .pattern(HeatFluidDrillMachine::pattern)
+                .shapeInfos(HeatFluidDrillMachine::shapeInfos)
+                .workableCasingModel(GTCEu.id("block/casings/solid/machine_casing_solid_steel"),
+                        GTCEu.id("block/multiblock/fluid_drilling_rig"))
+                .register();
+
+        // Native-HU heat electronic processor: eight processor entries plus the coated-board
+        // entry, all owned by ElectronicHeatRecipes. It is a workable machine like the other
+        // native-HU controllers, and the generic native modifier owns its HU/t and temperature.
+        HEAT_ELECTRONIC_PROCESSOR = GTSteamModern.REGISTRATE
+                .multiblock("heat_electronic_processor", HeatElectronicProcessorMachine::new)
+                .rotationState(RotationState.NON_Y_AXIS)
+                .allowExtendedFacing(false)
+                .appearanceBlock(GTBlocks.CASING_STEEL_SOLID)
+                .recipeType(ElectronicHeatRecipes.ELECTRONIC_PROCESSOR_RECIPES)
+                .tooltips(Component.translatable("stellar_quantum_steam.machine.heat.startup_hint"))
+                .recipeModifier(
+                        NativeHeatProcessing.recipeModifier(HeatElectronicProcessorMachine.PARALLEL_LIMIT),
+                        true)
+                .pattern(HeatElectronicProcessorMachine::pattern)
+                .workableCasingModel(GTCEu.id("block/casings/solid/machine_casing_solid_steel"),
+                        GTCEu.id("block/machines/chemical_reactor"))
+                .register();
+
         List<MachineDefinition> singles = new ArrayList<>(SOURCE_TIERS * 6 + HATCH_TIERS * 2);
         Collections.addAll(singles, COAL_COMBUSTOR);
         Collections.addAll(singles, DENSE_COAL_COMBUSTOR);
@@ -320,7 +390,8 @@ public final class ThermalMachines {
 
         CONTROLLERS = List.of(HEAT_FURNACE, HEAT_ALLOY_FURNACE, HEAT_CHEMICAL_REACTOR,
                 HEAT_DISTILLATION_TOWER, HEAT_CRACKING_UNIT, HEAT_BREWING_VAT, HEAT_FERMENTER,
-                HEAT_COKE_OVEN, HEAT_THERMAL_CENTRIFUGE, HEAT_LAVA_FURNACE, HEAT_EVAPORATION_POND);
+                HEAT_COKE_OVEN, HEAT_THERMAL_CENTRIFUGE, HEAT_LAVA_FURNACE, HEAT_EVAPORATION_POND,
+                HEAT_STEAM_BOILER, HEAT_RADIATOR, HEAT_FLUID_DRILL, HEAT_ELECTRONIC_PROCESSOR);
     }
 
     private ThermalMachines() {}

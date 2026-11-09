@@ -200,6 +200,16 @@ final class ThermalCrafting {
                 'G', CustomTags.LV_CIRCUITS,
                 'F', material(TagPrefix.frameGt, GTMaterials.Steel),
                 'M', material(TagPrefix.wireGtQuadruple, GTMaterials.Copper));
+
+        // Source MachineRecipes verbatim: CEC / PHP / CEC with four ULV robot arms, two ULV
+        // conveyors, two ULV circuits and steel solid casing.
+        VanillaRecipeHelper.addShapedRecipe(provider, id("heat_electronic_processor"),
+                ThermalMachines.HEAT_ELECTRONIC_PROCESSOR.asStack(),
+                "CEC", "PHP", "CEC",
+                'C', SteamItems.ULV_ROBOT_ARM.asStack(),
+                'E', SteamItems.ULV_CONVEYOR_MODULE.asStack(),
+                'P', CustomTags.ULV_CIRCUITS,
+                'H', new ItemStack(GTBlocks.CASING_STEEL_SOLID.get()));
     }
 
     private static void addSourceRecipes(Consumer<FinishedRecipe> provider, String baseId,

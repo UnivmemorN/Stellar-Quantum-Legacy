@@ -1,6 +1,6 @@
 """Run Forge restart, thermal heat-furnace restart, native HU chemistry restart, wood-chain
-bioprocess restart, thermal ore/coke restart, evaporation/lava thermal restart and multiplayer
-tracking checks in isolated worlds."""
+bioprocess restart, thermal ore/coke restart, evaporation/lava thermal restart, boiler/drill
+utility restart and multiplayer tracking checks in isolated worlds."""
 
 import argparse
 from contextlib import contextmanager, ExitStack
@@ -120,7 +120,7 @@ def run_suite(suite, server_dir):
     (session / "exchange").mkdir()
     for world in ("restart", "thermal", "chemistry", "tracking", "coal-tower", "coal-cracking",
                   "brewing", "fermenter", "coke-oven", "thermal-centrifuge", "evaporation-pond",
-                  "lava-furnace"):
+                  "lava-furnace", "steam-boiler", "fluid-drill"):
         server_config = session / "worlds" / world / "serverconfig"
         server_config.mkdir(parents=True)
         (server_config / "forge-server.toml").write_text(
@@ -224,6 +224,24 @@ def run_suite(suite, server_dir):
                     wait_for(scenario, lambda: finished(server, session, scenario))
                     if not (session / "worlds" / world / "level.dat").is_file():
                         raise RuntimeError(f"Dedicated server did not save the {world} fixture in this run's world")
+    if suite in ("thermal-utility-restart", "all"):
+        # Four real JVMs on two isolated worlds. The boiler pair preheats a real high pressure
+        # combustor to 873 K, forms the shipped boiler, warms its internal temperature to 873 K,
+        # fills both real outputs so every generated mB is vented, saves mid-cycle and finishes
+        # the exact saved cycle after the restart. The drill pair preheats one real lead coal
+        # source to 673 K / 2048 HU, restores the shipped west heat port to casing, installs a
+        # down-facing natural heat hatch above the source, installs the native OIL saved-data
+        # vein and saves at progress 7..10 before completing the operation after the restart.
+        for world, scenarios in (("steam-boiler", ("heat-steam-boiler-restart-save",
+                                                   "heat-steam-boiler-restart-resume")),
+                                 ("fluid-drill", ("heat-fluid-drill-restart-save",
+                                                  "heat-fluid-drill-restart-resume"))):
+            for scenario in scenarios:
+                with ExitStack() as stack:
+                    server = launch(stack, java, session, server_dir, port, scenario)
+                    wait_for(scenario, lambda: finished(server, session, scenario))
+                    if not (session / "worlds" / world / "level.dat").is_file():
+                        raise RuntimeError(f"Dedicated server did not save the {world} fixture in this run's world")
     if suite in ("tracking", "all"):
         with ExitStack() as stack:
             server = launch(stack, java, session, server_dir, port, "tracking-server")
@@ -246,7 +264,8 @@ if __name__ == "__main__":
     parser.add_argument("suite", choices=["restart", "thermal-restart", "thermal-chemistry-restart",
                                           "coal-chemistry-restart", "wood-bioprocess-restart",
                                           "thermal-ore-coke-restart",
-                                          "thermal-evaporation-lava-restart", "tracking",
+                                          "thermal-evaporation-lava-restart",
+                                          "thermal-utility-restart", "tracking",
                                           "all"], default="all", nargs="?")
     parser.add_argument("--server-dir", type=Path, default=ROOT / "run/dedicatedTestServer",
                         help="dedicated test instance with its own EULA, whitelist and configuration")

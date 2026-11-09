@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "level=0": {
+      "model": "stellar_quantum_steam:block/steam_exhaust"
+    },
+    "level=1": {
+      "model": "stellar_quantum_steam:block/steam_exhaust"
+    },
+    "level=2": {
+      "model": "stellar_quantum_steam:block/steam_exhaust"
+    },
+    "level=3": {
+      "model": "stellar_quantum_steam:block/steam_exhaust"
+    },
+    "level=4": {
+      "model": "stellar_quantum_steam:block/steam_exhaust"
+    },
+    "level=5": {
+      "model": "stellar_quantum_steam:block/steam_exhaust"
+    },
+    "level=6": {
+      "model": "stellar_quantum_steam:block/steam_exhaust"
+    },
+    "level=7": {
+      "model": "stellar_quantum_steam:block/steam_exhaust"
+    },
+    "level=8": {
+      "model": "stellar_quantum_steam:block/steam_exhaust"
+    },
+    "level=9": {
+      "model": "stellar_quantum_steam:block/steam_exhaust"
+    },
+    "level=10": {
+      "model": "stellar_quantum_steam:block/steam_exhaust"
+    },
+    "level=11": {
+      "model": "stellar_quantum_steam:block/steam_exhaust"
+    },
+    "level=12": {
+      "model": "stellar_quantum_steam:block/steam_exhaust"
+    },
+    "level=13": {
+      "model": "stellar_quantum_steam:block/steam_exhaust"
+    },
+    "level=14": {
+      "model": "stellar_quantum_steam:block/steam_exhaust"
+    },
+    "level=15": {
+      "model": "stellar_quantum_steam:block/steam_exhaust"
+    }
+  }
+}

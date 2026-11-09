@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "stellar_quantum_steam:block/basic_serpentine"
+    }
+  }
+}

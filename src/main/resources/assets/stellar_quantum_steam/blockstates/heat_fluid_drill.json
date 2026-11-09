@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "stellar_quantum_steam:block/machine/heat_fluid_drill",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "stellar_quantum_steam:block/machine/heat_fluid_drill"
+    },
+    "facing=south": {
+      "model": "stellar_quantum_steam:block/machine/heat_fluid_drill",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stellar_quantum_steam:block/machine/heat_fluid_drill",
+      "y": 270
+    }
+  }
+}

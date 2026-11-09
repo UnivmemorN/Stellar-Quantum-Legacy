@@ -174,6 +174,10 @@ public final class TrackingServer {
             TrackingProtocol.writeProperties("wood-recipes", verifyWoodChainRecipes(level));
             TrackingProtocol.writeProperties("evaporation-lava-recipes",
                     verifyEvaporationLavaRecipes(level));
+            TrackingProtocol.writeProperties("electronic-recipes",
+                    verifyElectronicRecipes(level));
+            TrackingProtocol.writeProperties("steam-exhaust",
+                    ElectronicRecipeSync.steamExhaustObservation());
             TrackingProtocol.log("ASSERT producer frozen unformed=true throttle="
                     + initialProducerSnapshot.get("throttle") + " burnProgress="
                     + initialProducerSnapshot.get("burnProgress") + " temperature="
@@ -184,7 +188,11 @@ public final class TrackingServer {
                     + "; coal-chain native HU recipes=" + CoalRecipeSync.SPECS.size()
                     + "; wood-chain native HU recipes=" + WoodRecipeSync.SPECS.size()
                     + "; evaporation/lava native HU recipes="
-                    + EvaporationLavaRecipeSync.specs().size());
+                    + EvaporationLavaRecipeSync.specs().size()
+                    + "; electronic native HU recipes="
+                    + ElectronicRecipeSync.specs().size()
+                    + " (8 heat_electronic_processor + 1 heat_chemical)"
+                    + "; STEAM_EXHAUST gas 353 K registered");
             TrackingProtocol.log("ASSERT dedicated=true; formed=true before player joins controller=" + controller);
             TrackingProtocol.write("server-ready", "ready");
             phase = Phase.WAIT_FOR_PLAYER;
@@ -541,6 +549,49 @@ public final class TrackingServer {
             }
             EvaporationLavaRecipeSync.requireMatches(recipe, spec, "server");
             fingerprints.put("recipe." + spec.path(), EvaporationLavaRecipeSync.fingerprint(recipe));
+        }
+        return fingerprints;
+    }
+
+    /**
+     * Verifies the nine new electronic-chain native HU recipes (eight heat_electronic_processor and
+     * one heat_chemical board recipe) against the exact raw manager declaration and returns
+     * canonical server-side fingerprints keyed by recipe path. The client compares its
+     * network-synced copies against these fingerprints and against the same independent fixture.
+     * The processor map must hold exactly its eight recipes; no world machine is added or driven.
+     */
+    private static Map<String, String> verifyElectronicRecipes(Level level) {
+        if (!(level instanceof net.minecraft.server.level.ServerLevel serverLevel)) {
+            throw new AssertionError("Electronic recipe inspection requires a server level");
+        }
+        ElectronicRecipeSync.requireExpectedFixtureCount();
+        Map<String, GTRecipe> recipes = new LinkedHashMap<>();
+        int processorRecipes = 0;
+        for (Recipe<?> raw : serverLevel.getRecipeManager().getRecipes()) {
+            if (raw instanceof GTRecipe recipe) {
+                recipes.put(recipe.id.toString(), recipe);
+                if (ElectronicRecipeSync.isProcessor(recipe)) processorRecipes++;
+            }
+        }
+        if (processorRecipes != ElectronicRecipeSync.PROCESSOR_COUNT) {
+            throw new AssertionError("The recipe manager must hold exactly "
+                    + ElectronicRecipeSync.PROCESSOR_COUNT
+                    + " heat_electronic_processor recipes, found " + processorRecipes);
+        }
+        Map<String, String> fingerprints = new LinkedHashMap<>();
+        for (ElectronicRecipeSync.Spec spec : ElectronicRecipeSync.specs()) {
+            GTRecipe recipe = recipes.get(ElectronicRecipeSync.id(spec).toString());
+            if (recipe == null) {
+                throw new AssertionError("The recipe manager is missing electronic recipe "
+                        + ElectronicRecipeSync.id(spec));
+            }
+            ElectronicRecipeSync.requireMatches(recipe, spec, "server");
+            fingerprints.put("recipe." + spec.path(), ElectronicRecipeSync.fingerprint(recipe));
+        }
+        if (fingerprints.size() != ElectronicRecipeSync.EXPECTED_COUNT) {
+            throw new AssertionError("The electronic server observation must publish exactly "
+                    + ElectronicRecipeSync.EXPECTED_COUNT + " fingerprints, found "
+                    + fingerprints.size());
         }
         return fingerprints;
     }

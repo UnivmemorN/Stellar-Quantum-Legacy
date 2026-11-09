@@ -22,6 +22,8 @@ if (project.hasProperty('dedicatedScenario')) {
             'heat-thermal-centrifuge-restart-save', 'heat-thermal-centrifuge-restart-resume',
             'heat-evaporation-pond-restart-save', 'heat-evaporation-pond-restart-resume',
             'heat-lava-furnace-restart-save', 'heat-lava-furnace-restart-resume',
+            'heat-steam-boiler-restart-save', 'heat-steam-boiler-restart-resume',
+            'heat-fluid-drill-restart-save', 'heat-fluid-drill-restart-resume',
             'tracking-server', 'tracking-client'])) {
         throw new GradleException("Unknown dedicated test scenario: ${scenario}")
     }
@@ -39,6 +41,8 @@ if (project.hasProperty('dedicatedScenario')) {
     def isCentrifugeRestart = scenario.startsWith('heat-thermal-centrifuge-restart')
     def isPondRestart = scenario.startsWith('heat-evaporation-pond-restart')
     def isLavaFurnaceRestart = scenario.startsWith('heat-lava-furnace-restart')
+    def isBoilerRestart = scenario.startsWith('heat-steam-boiler-restart')
+    def isDrillRestart = scenario.startsWith('heat-fluid-drill-restart')
     // Restart probes share one state file between their save and resume processes; each batch
     // keeps its measurements apart so no suite can observe another suite's state.
     def stateFile = new File(sessionDir, isCoalTowerRestart ? 'coal-tower-restart.properties'
@@ -49,6 +53,8 @@ if (project.hasProperty('dedicatedScenario')) {
             : isCentrifugeRestart ? 'heat-thermal-centrifuge-restart.properties'
             : isPondRestart ? 'heat-evaporation-pond-restart.properties'
             : isLavaFurnaceRestart ? 'heat-lava-furnace-restart.properties'
+            : isBoilerRestart ? 'heat-steam-boiler-restart.properties'
+            : isDrillRestart ? 'heat-fluid-drill-restart.properties'
             : isChemistryRestart ? 'chemistry-restart.properties'
             : isThermalRestart ? 'thermal-restart.properties' : 'restart.properties')
     def worldName = isCoalTowerRestart ? 'coal-tower'
@@ -59,6 +65,8 @@ if (project.hasProperty('dedicatedScenario')) {
             : isCentrifugeRestart ? 'thermal-centrifuge'
             : isPondRestart ? 'evaporation-pond'
             : isLavaFurnaceRestart ? 'lava-furnace'
+            : isBoilerRestart ? 'steam-boiler'
+            : isDrillRestart ? 'fluid-drill'
             : isChemistryRestart ? 'chemistry'
             : isThermalRestart ? 'thermal' : (scenario.startsWith('restart') ? 'restart' : 'tracking')
     minecraft.runs.named(isClient ? 'client' : 'server').configure {

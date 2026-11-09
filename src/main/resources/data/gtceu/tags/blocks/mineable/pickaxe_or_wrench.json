@@ -8,6 +8,7 @@
     "stellar_quantum_steam:high_pressure_tank",
     "stellar_quantum_steam:item_firebox",
     "stellar_quantum_steam:fluid_firebox",
-    "stellar_quantum_steam:heat_evaporation_pond"
+    "stellar_quantum_steam:heat_evaporation_pond",
+    "stellar_quantum_steam:basic_serpentine"
   ]
 }

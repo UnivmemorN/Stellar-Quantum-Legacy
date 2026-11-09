@@ -102,6 +102,10 @@ public final class SteamMachines {
         controllers.add(ThermalMachines.HEAT_THERMAL_CENTRIFUGE);
         controllers.add(ThermalMachines.HEAT_LAVA_FURNACE);
         controllers.add(ThermalMachines.HEAT_EVAPORATION_POND);
+        controllers.add(ThermalMachines.HEAT_STEAM_BOILER);
+        controllers.add(ThermalMachines.HEAT_RADIATOR);
+        controllers.add(ThermalMachines.HEAT_FLUID_DRILL);
+        controllers.add(ThermalMachines.HEAT_ELECTRONIC_PROCESSOR);
         CONTROLLERS = List.copyOf(controllers);
     }
 

@@ -8,6 +8,7 @@ import com.gregtechceu.gtceu.integration.xei.widgets.GTRecipeWidget;
 import com.lowdragmc.lowdraglib.gui.widget.LabelWidget;
 import com.lowdragmc.lowdraglib.gui.widget.WidgetGroup;
 import dev.stellarquantum.steam.LatexCollectorMachines;
+import dev.stellarquantum.steam.HeatUtilityBlocks;
 import dev.stellarquantum.steam.NativeHeatRecipes;
 import dev.stellarquantum.steam.PrimitiveCombustorBlocks;
 import dev.stellarquantum.steam.PrimitiveCombustors;
@@ -48,11 +49,13 @@ public final class EmiClientTest {
     private static final String NAMESPACE = "stellar_quantum_steam";
     private static final Path RESULT = Path.of("emi-test-result.txt");
     /**
-     * The two utility controllers whose GTSteam 1.9 source registers no workbench recipe. Every
-     * other controller must still show a crafting page; these two keep the model and multiblock
-     * info page requirement.
+     * The utility controllers whose GTSteam 1.9 source registers no workbench recipe. Every other
+     * controller must still show a crafting page; these controllers keep the model and
+     * multiblock info page requirement.
      */
-    private static final Set<String> NO_CRAFTING_CONTROLLERS = Set.of("steam_water_pump", "scalable_storage");
+    private static final Set<String> NO_CRAFTING_CONTROLLERS = Set.of(
+            "steam_water_pump", "scalable_storage",
+            "heat_steam_boiler", "heat_radiator", "heat_fluid_drill");
     /**
      * Every controller whose workbench recipe is stored by {@code VanillaRecipeHelper} under the
      * {@code shaped/} id prefix (the thermal controllers and the whole new thermal-chemistry batch).
@@ -63,7 +66,8 @@ public final class EmiClientTest {
             "heat_coke_oven", "heat_thermal_centrifuge",
             "low_pressure_solid_combustor", "low_pressure_fluid_combustor",
             "high_pressure_solid_combustor", "high_pressure_fluid_combustor",
-            "heat_evaporation_pond", "heat_lava_furnace", "steam_lava_furnace");
+            "heat_evaporation_pond", "heat_lava_furnace", "steam_lava_furnace",
+            "heat_electronic_processor");
     /**
      * The four primitive combustors are controllers without a GT recipe map; the work order only
      * requires their inventory models and shaped crafts, not a multiblock-info page.
@@ -86,9 +90,10 @@ public final class EmiClientTest {
     /**
      * Fixed audited law of every native HU page: HU/t and declared temperature. The client test
      * asserts these literal values instead of copying the production recipe formulas. The
-     * thirty-three pages are the seven rubber/resin entries, the twelve coal-chain entries, the
-     * ten wood-chain entries and the four evaporation/lava entries, keyed by the type-prefixed
-     * recipe id (the same ids the recipe manager and the data pack use).
+     * forty-two pages are the seven rubber/resin entries, the twelve coal-chain entries, the
+     * ten wood-chain entries, the four evaporation/lava entries, the eight electronic-processor
+     * entries and the coated-board heat-chemical entry, keyed by the type-prefixed recipe id (the
+     * same ids the recipe manager and the data pack use).
      */
     private static final Map<String, long[]> NATIVE_PAGE_LAWS = Map.ofEntries(
             Map.entry("heat_chemical/sticky_resin_to_pulp", new long[] { 14, 573 }),
@@ -123,7 +128,16 @@ public final class EmiClientTest {
             Map.entry("heat_evaporation/salt_water_to_salt", new long[] { 30, 573 }),
             Map.entry("heat_lava_furnace/stone_dust_to_lava", new long[] { 10, 473 }),
             Map.entry("heat_lava_furnace/cobblestone_to_lava", new long[] { 10, 473 }),
-            Map.entry("heat_lava_furnace/stone_to_lava", new long[] { 10, 473 }));
+            Map.entry("heat_lava_furnace/stone_to_lava", new long[] { 10, 473 }),
+            Map.entry("heat_electronic_processor/vacuum_tube_components", new long[] { 15, 473 }),
+            Map.entry("heat_electronic_processor/vacuum_tube_copper", new long[] { 15, 473 }),
+            Map.entry("heat_electronic_processor/vacuum_tube_annealed_copper", new long[] { 15, 473 }),
+            Map.entry("heat_electronic_processor/electronic_circuit_lv", new long[] { 30, 573 }),
+            Map.entry("heat_electronic_processor/electronic_circuit_mv", new long[] { 120, 773 }),
+            Map.entry("heat_electronic_processor/resistor_coal", new long[] { 15, 473 }),
+            Map.entry("heat_electronic_processor/resistor_charcoal", new long[] { 15, 473 }),
+            Map.entry("heat_electronic_processor/resistor_carbon", new long[] { 15, 473 }),
+            Map.entry("heat_chemical/circuit/basic_circuit_board", new long[] { 20, 498 }));
     private static final long START = System.nanoTime();
     private static boolean finished;
     private static boolean windowHidden;
@@ -244,14 +258,15 @@ public final class EmiClientTest {
                 openPage(minecraft, casingCraft);
                 diagnostics.append(casingId.getPath()).append(" casing page opened\n");
             }
-            // The thirty-three native HU recipe pages are checked on the actual GTRecipeWidget that
+            // The forty-two native HU recipe pages are checked on the actual GTRecipeWidget that
             // both GTEmiRecipe and the real EMI page construct from the loaded GTRecipe. This
             // reads the real WidgetGroup/LabelWidget children instead of walking arbitrary screen
             // objects. The twelve coal-chain entries extend the old seven across three types, and
             // the ten wood-chain entries extend the same three maps.
             var nativeCategories = Set.of(
                     id("heat_chemical"), id("heat_distillation"), id("heat_cracking"),
-                    id("heat_evaporation"), id("heat_lava_furnace"));
+                    id("heat_evaporation"), id("heat_lava_furnace"),
+                    id("heat_electronic_processor"));
             var nativePages = manager.getRecipes().stream()
                     .filter(recipe -> nativeCategories.contains(recipe.getCategory().getId()))
                     .toList();
@@ -348,6 +363,14 @@ public final class EmiClientTest {
                 assertItemModel(minecraft, item(casing));
                 checkPages(minecraft, diagnostics, "minecraft:crafting", "crafting/" + casing);
             }
+            // The radiator's serpentine casing has no source craft, only a model requirement.
+            assertItemModel(minecraft, HeatUtilityBlocks.BASIC_SERPENTINE.asStack());
+            // The electronic circuit chain's two alternative coated-board routes and the untouched
+            // native GTM routes; the defaults are asserted to prove they were not replaced.
+            checkPages(minecraft, diagnostics, "minecraft:crafting",
+                    "gtceu:shaped/coated_board", "gtceu:shapeless/coated_board_1x",
+                    "shaped/coated_board_from_sealed_wood",
+                    "shapeless/coated_board_from_sealed_wood_single");
             checkPages(minecraft, diagnostics, "stellar_quantum_steam:ulv_steam_turbine_fuels",
                     "ulv_steam_turbine_fuels/steam");
             checkPages(minecraft, diagnostics, "stellar_quantum_steam:ulv_gas_turbine_fuels",

@@ -58,8 +58,9 @@ public final class SteamItems {
             .item("ulv_field_generator", Item::new)
             .lang("ULV Field Generator")
             .register();
-    // Placeholder item of the 1.9 vacuum tube chain.  It is intentionally added without a
-    // recipe: the thermionic processor that produced it belongs to the heat stage.
+    // Component of the 1.9 vacuum tube chain. It is produced by the heat electronic processor's
+    // native HU recipe and consumed by its copper/annealed-copper vacuum tube conversions. The
+    // item id stays unchanged for existing saves and recipes.
     public static final ItemEntry<Item> VACUUM_TUBE_COMPONENTS = GTSteamModern.REGISTRATE
             .item("vacuum_tube_component", Item::new)
             .lang("Vacuum Tube Component")

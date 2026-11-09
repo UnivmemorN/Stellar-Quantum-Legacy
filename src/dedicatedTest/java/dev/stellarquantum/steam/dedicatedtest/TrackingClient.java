@@ -80,6 +80,7 @@ public final class TrackingClient {
     private static boolean coalChainRecipesChecked;
     private static boolean woodChainRecipesChecked;
     private static boolean evaporationLavaRecipesChecked;
+    private static boolean electronicRecipesChecked;
     private static BlockEntity initialProducerEntity;
     /** Last materialized heat-hatch state, reported by the bounded timeout. */
     private static String heatHatchDiagnostic = "heat hatch state not sampled yet";
@@ -526,6 +527,12 @@ public final class TrackingClient {
             }
             evaporationLavaRecipesChecked = true;
         }
+        if (!electronicRecipesChecked) {
+            if (!electronicRecipesReady(minecraft)) {
+                return false;
+            }
+            electronicRecipesChecked = true;
+        }
         TrackingProtocol.log("ASSERT " + (reloaded ? "reloaded" : "initial") + " producer "
                 + producerDiagnostic);
         return true;
@@ -751,6 +758,68 @@ public final class TrackingClient {
                 + " new evaporation/lava native HU recipes: raw input/output quantities, four "
                 + "independent salt entries at 5000/10000+500, duration/HU/t/temperature/EU0 "
                 + "exact, server fingerprints identical");
+        return true;
+    }
+
+    /**
+     * Verifies the nine new electronic-chain native HU recipes in the recipe manager copy that the
+     * real network round trip delivered to this client: eight heat_electronic_processor recipes
+     * plus the heat_chemical circuit-board recipe. Each synced raw copy must match the server's
+     * canonical fingerprint AND the shared independent fixture: full id (no extra electronic/
+     * segment), owning recipe type, duration, HU/t, temperature, no EU, and the complete raw item
+     * and fluid input/output lists. The registered steam exhaust material is compared against the
+     * server observation as well. Only raw recipe-manager data is asserted here; no runtime
+     * client/server machine behavior is claimed.
+     */
+    private static boolean electronicRecipesReady(Minecraft minecraft) throws Exception {
+        if (!TrackingProtocol.has("electronic-recipes") || !TrackingProtocol.has("steam-exhaust")) {
+            producerDiagnostic = "server electronic recipe/material observations are not published yet";
+            return false;
+        }
+        ElectronicRecipeSync.requireExpectedFixtureCount();
+        Map<String, String> serverFingerprints =
+                TrackingProtocol.readProperties("electronic-recipes");
+        if (serverFingerprints.size() != ElectronicRecipeSync.EXPECTED_COUNT) {
+            throw new AssertionError("Server electronic observation publishes "
+                    + serverFingerprints.size() + " fingerprints instead of "
+                    + ElectronicRecipeSync.EXPECTED_COUNT);
+        }
+        Map<String, String> serverExhaust = TrackingProtocol.readProperties("steam-exhaust");
+        for (ElectronicRecipeSync.Spec spec : ElectronicRecipeSync.specs()) {
+            ResourceLocation id = ElectronicRecipeSync.id(spec);
+            var raw = minecraft.level.getRecipeManager().byKey(id);
+            if (raw.isEmpty()) {
+                producerDiagnostic = "client recipe manager has not received " + id + " yet";
+                return false;
+            }
+            if (!(raw.get() instanceof GTRecipe recipe)) {
+                throw new AssertionError("Client stores electronic recipe " + id + " as "
+                        + raw.get().getClass().getName() + " instead of a GTRecipe");
+            }
+            String expected = serverFingerprints.get("recipe." + spec.path());
+            if (expected == null) {
+                throw new AssertionError("Server electronic observation is missing 'recipe."
+                        + spec.path() + "'");
+            }
+            String actual = ElectronicRecipeSync.fingerprint(recipe);
+            if (!actual.equals(expected)) {
+                throw new AssertionError("Synced electronic recipe " + id
+                        + " differs from the server copy: client='" + actual
+                        + "' server='" + expected + "'");
+            }
+            ElectronicRecipeSync.requireMatches(recipe, spec, "synced");
+        }
+        Map<String, String> localExhaust = ElectronicRecipeSync.steamExhaustObservation();
+        if (!localExhaust.equals(serverExhaust)) {
+            throw new AssertionError("Client STEAM_EXHAUST observation " + localExhaust
+                    + " differs from the server observation " + serverExhaust);
+        }
+        TrackingProtocol.log("ASSERT synced " + ElectronicRecipeSync.EXPECTED_COUNT
+                + " new raw electronic native HU recipes (8 heat_electronic_processor + 1 "
+                + "heat_chemical): full ids/types, duration, HU/t, temperature, EU0 and complete "
+                + "raw item+fluid inputs/outputs exact, server fingerprints identical; "
+                + "STEAM_EXHAUST gas 353 K identical " + localExhaust
+                + "; raw recipe network sync only, no runtime client/server machine behavior claimed");
         return true;
     }
 
