@@ -10,8 +10,9 @@ import java.util.function.Consumer;
 /**
  * The non-thermal WoodChain recipes ported from GTSteam 1.9.
  *
- * <p>Only the stillage recycling loop is in scope for this work order. The heat distillation and
- * cracking entries of the upstream chain need the thermal machines and stay in phase 2.
+ * <p>Only the stillage recycling loop lives here. The heat distillation, cracking and chemical
+ * entries of the upstream chain are native HU recipes and are registered by
+ * {@link WoodHeatRecipes}.
  */
 public final class WoodChainRecipes {
     private WoodChainRecipes() {}

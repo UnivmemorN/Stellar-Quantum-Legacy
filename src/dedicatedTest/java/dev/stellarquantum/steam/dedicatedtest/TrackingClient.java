@@ -78,6 +78,7 @@ public final class TrackingClient {
     private static boolean configuredWindow;
     private static boolean nativeRecipeChecked;
     private static boolean coalChainRecipesChecked;
+    private static boolean woodChainRecipesChecked;
     private static BlockEntity initialProducerEntity;
     /** Last materialized heat-hatch state, reported by the bounded timeout. */
     private static String heatHatchDiagnostic = "heat hatch state not sampled yet";
@@ -512,6 +513,12 @@ public final class TrackingClient {
             }
             coalChainRecipesChecked = true;
         }
+        if (!woodChainRecipesChecked) {
+            if (!woodChainRecipesReady(minecraft)) {
+                return false;
+            }
+            woodChainRecipesChecked = true;
+        }
         TrackingProtocol.log("ASSERT " + (reloaded ? "reloaded" : "initial") + " producer "
                 + producerDiagnostic);
         return true;
@@ -647,6 +654,49 @@ public final class TrackingClient {
         }
         TrackingProtocol.log("ASSERT synced " + CoalRecipeSync.SPECS.size()
                 + " new coal-chain native HU recipes: duration/HU/t/temperature/EU0 and complete "
+                + "fluid+item outputs exact, server fingerprints identical");
+        return true;
+    }
+
+    /**
+     * Verifies the ten new wood-chain native HU recipes in the recipe manager copy that the real
+     * network round trip delivered to this client. The server has already asserted every entry
+     * against the exact source declaration and published a canonical fingerprint; the client
+     * requires each synced copy to match that fingerprint AND the shared exact declaration:
+     * duration, HU/t, temperature, no EU at all and the complete fluid plus item output list.
+     */
+    private static boolean woodChainRecipesReady(Minecraft minecraft) throws Exception {
+        if (!TrackingProtocol.has("wood-recipes")) {
+            producerDiagnostic = "server wood-chain recipe fingerprints are not published yet";
+            return false;
+        }
+        Map<String, String> serverFingerprints = TrackingProtocol.readProperties("wood-recipes");
+        for (WoodRecipeSync.Spec spec : WoodRecipeSync.SPECS) {
+            ResourceLocation id = WoodRecipeSync.id(spec);
+            var raw = minecraft.level.getRecipeManager().byKey(id);
+            if (raw.isEmpty()) {
+                producerDiagnostic = "client recipe manager has not received " + id + " yet";
+                return false;
+            }
+            if (!(raw.get() instanceof GTRecipe recipe)) {
+                throw new AssertionError("Client stores wood-chain recipe " + id + " as "
+                        + raw.get().getClass().getName() + " instead of a GTRecipe");
+            }
+            String expected = serverFingerprints.get("recipe." + spec.path());
+            if (expected == null) {
+                throw new AssertionError("Server wood-chain observation is missing 'recipe."
+                        + spec.path() + "'");
+            }
+            String actual = WoodRecipeSync.fingerprint(recipe);
+            if (!actual.equals(expected)) {
+                throw new AssertionError("Synced wood-chain recipe " + id
+                        + " differs from the server copy: client='" + actual
+                        + "' server='" + expected + "'");
+            }
+            WoodRecipeSync.requireMatches(recipe, spec, "synced");
+        }
+        TrackingProtocol.log("ASSERT synced " + WoodRecipeSync.SPECS.size()
+                + " new wood-chain native HU recipes: duration/HU/t/temperature/EU0 and complete "
                 + "fluid+item outputs exact, server fingerprints identical");
         return true;
     }

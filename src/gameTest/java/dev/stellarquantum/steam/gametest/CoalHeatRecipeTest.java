@@ -74,18 +74,40 @@ public final class CoalHeatRecipeTest {
             CoalTestRig.assertRoundTrip(helper, recipe);
         }
 
-        // The three maps must hold exactly the contract's entries: 8 distillation, 2 cracking and
-        // the 2 chemical adapters on top of the untouched old seven.
-        helper.assertTrue(CoalTestRig.recipesOf(helper, CoalHeatRecipes.HEAT_DISTILLATION_RECIPES).size() == 8,
-                "heat_distillation must hold exactly 8 recipes, found " +
-                        CoalTestRig.recipesOf(helper, CoalHeatRecipes.HEAT_DISTILLATION_RECIPES).size());
-        helper.assertTrue(CoalTestRig.recipesOf(helper, CoalHeatRecipes.HEAT_CRACKING_RECIPES).size() == 2,
-                "heat_cracking must hold exactly 2 recipes, found " +
-                        CoalTestRig.recipesOf(helper, CoalHeatRecipes.HEAT_CRACKING_RECIPES).size());
-        helper.assertTrue(CoalTestRig.recipesOf(helper, NativeHeatRecipes.HEAT_CHEMICAL_RECIPES).size() == 9,
-                "heat_chemical must hold the old seven plus the two new entries, found " +
-                        CoalTestRig.recipesOf(helper, NativeHeatRecipes.HEAT_CHEMICAL_RECIPES).size());
+        // The coal chain must keep its own entries in the three shared maps: 8 distillation, 2
+        // cracking and the 2 chemical adapters on top of the untouched old seven. Select the coal
+        // ids explicitly instead of assuming a map total: the wood chain extends the same three
+        // maps with ten native entries and must not make these coal laws depend on its sizes.
+        var distillationIds = CoalTestRig.DISTILLATION_LAWS.stream()
+                .map(CoalTestRig.RecipeLaw::id).toList();
+        var crackingIds = CoalTestRig.CRACKING_LAWS.stream()
+                .map(CoalTestRig.RecipeLaw::id).toList();
+        var chemicalIds = CoalTestRig.CHEMICAL_LAWS.stream()
+                .map(CoalTestRig.RecipeLaw::id).toList();
+        helper.assertTrue(select(helper, CoalHeatRecipes.HEAT_DISTILLATION_RECIPES,
+                        distillationIds).size() == 8,
+                "heat_distillation must still hold the eight coal recipes, found " +
+                        select(helper, CoalHeatRecipes.HEAT_DISTILLATION_RECIPES, distillationIds).size());
+        helper.assertTrue(select(helper, CoalHeatRecipes.HEAT_CRACKING_RECIPES,
+                        crackingIds).size() == 2,
+                "heat_cracking must still hold the two coal recipes, found " +
+                        select(helper, CoalHeatRecipes.HEAT_CRACKING_RECIPES, crackingIds).size());
+        helper.assertTrue(select(helper, NativeHeatRecipes.HEAT_CHEMICAL_RECIPES,
+                        chemicalIds).size() == 2,
+                "heat_chemical must still hold the two coal adapters, found " +
+                        select(helper, NativeHeatRecipes.HEAT_CHEMICAL_RECIPES, chemicalIds).size());
         helper.succeed();
+    }
+
+    /** The loaded recipes of {@code type} whose id is one of the given own <em>paths</em>. */
+    private static List<GTRecipe> select(GameTestHelper helper,
+                                         com.gregtechceu.gtceu.api.recipe.GTRecipeType type,
+                                         List<String> paths) {
+        List<GTRecipe> selected = new ArrayList<>();
+        for (GTRecipe recipe : CoalTestRig.recipesOf(helper, type)) {
+            if (paths.contains(recipe.getId().getPath())) selected.add(recipe);
+        }
+        return selected;
     }
 
     @GameTest(template = CoalTestRig.EMPTY)

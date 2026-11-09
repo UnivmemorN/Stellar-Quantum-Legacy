@@ -170,6 +170,7 @@ public final class TrackingServer {
             // Verify every new coal-chain native HU recipe against the exact source declaration
             // and publish canonical fingerprints for the network-synced client copy.
             TrackingProtocol.writeProperties("coal-recipes", verifyCoalChainRecipes(level));
+            TrackingProtocol.writeProperties("wood-recipes", verifyWoodChainRecipes(level));
             TrackingProtocol.log("ASSERT producer frozen unformed=true throttle="
                     + initialProducerSnapshot.get("throttle") + " burnProgress="
                     + initialProducerSnapshot.get("burnProgress") + " temperature="
@@ -177,7 +178,8 @@ public final class TrackingServer {
                     + initialProducerSnapshot.get("heatStored") + " capacity="
                     + initialProducerSnapshot.get("heatCapacity")
                     + "; native HU recipe=" + nativeRecipeId
-                    + "; coal-chain native HU recipes=" + CoalRecipeSync.SPECS.size());
+                    + "; coal-chain native HU recipes=" + CoalRecipeSync.SPECS.size()
+                    + "; wood-chain native HU recipes=" + WoodRecipeSync.SPECS.size());
             TrackingProtocol.log("ASSERT dedicated=true; formed=true before player joins controller=" + controller);
             TrackingProtocol.write("server-ready", "ready");
             phase = Phase.WAIT_FOR_PLAYER;
@@ -481,6 +483,32 @@ public final class TrackingServer {
             }
             CoalRecipeSync.requireMatches(recipe, spec, "server");
             fingerprints.put("recipe." + spec.path(), CoalRecipeSync.fingerprint(recipe));
+        }
+        return fingerprints;
+    }
+
+    /**
+     * Verifies the ten new wood-chain native HU recipes against the exact source declaration and
+     * returns canonical server-side fingerprints keyed by recipe path. The client compares its
+     * network-synced copies against these fingerprints.
+     */
+    private static Map<String, String> verifyWoodChainRecipes(Level level) {
+        if (!(level instanceof net.minecraft.server.level.ServerLevel serverLevel)) {
+            throw new AssertionError("Wood-chain recipe inspection requires a server level");
+        }
+        Map<String, GTRecipe> recipes = new LinkedHashMap<>();
+        for (Recipe<?> raw : serverLevel.getRecipeManager().getRecipes()) {
+            if (raw instanceof GTRecipe recipe) recipes.put(recipe.id.toString(), recipe);
+        }
+        Map<String, String> fingerprints = new LinkedHashMap<>();
+        for (WoodRecipeSync.Spec spec : WoodRecipeSync.SPECS) {
+            GTRecipe recipe = recipes.get(WoodRecipeSync.id(spec).toString());
+            if (recipe == null) {
+                throw new AssertionError("The recipe manager is missing wood-chain recipe "
+                        + WoodRecipeSync.id(spec));
+            }
+            WoodRecipeSync.requireMatches(recipe, spec, "server");
+            fingerprints.put("recipe." + spec.path(), WoodRecipeSync.fingerprint(recipe));
         }
         return fingerprints;
     }

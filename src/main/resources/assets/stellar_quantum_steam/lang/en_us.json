@@ -317,5 +317,16 @@
   "stellar_quantum_steam.machine.heat_distillation_tower.heat": "Heat: %s / %s HU",
   "stellar_quantum_steam.machine.heat_distillation_tower.temperature": "Temperature: %s / %s K",
   "stellar_quantum_steam.machine.heat_cracking_unit.heat": "Heat: %s / %s HU",
-  "stellar_quantum_steam.machine.heat_cracking_unit.temperature": "Temperature: %s / %s K"
+  "stellar_quantum_steam.machine.heat_cracking_unit.temperature": "Temperature: %s / %s K",
+  "material.stellar_quantum_steam.raw_wood_gas": "Raw Wood Gas",
+  "material.stellar_quantum_steam.raw_wood_vinegar": "Raw Wood Vinegar",
+  "material.stellar_quantum_steam.calcium_acetate_slurry": "Calcium Acetate Slurry",
+  "block.stellar_quantum_steam.heat_brewing_vat": "Heat Brewing Vat",
+  "block.stellar_quantum_steam.heat_fermenter": "Heat Fermenter",
+  "stellar_quantum_steam.machine.heat_brewing_vat.tooltip": "Up to 16 parallels, limited by inputs and the temperature budget. Actual parallel count affects heat demand, required temperature and processing time.",
+  "stellar_quantum_steam.machine.heat_fermenter.tooltip": "Up to 16 parallels, limited by inputs and the temperature budget. Actual parallel count affects heat demand, required temperature and processing time.",
+  "stellar_quantum_steam.machine.heat_brewing_vat.heat": "Heat: %s / %s HU",
+  "stellar_quantum_steam.machine.heat_brewing_vat.temperature": "Temperature: %s K",
+  "stellar_quantum_steam.machine.heat_fermenter.heat": "Heat: %s / %s HU",
+  "stellar_quantum_steam.machine.heat_fermenter.temperature": "Temperature: %s K"
 }

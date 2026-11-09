@@ -71,6 +71,9 @@ public final class GTSteamAddon implements IGTAddon {
         // The coal chain adds twelve native HU entries, including two chemical entries that
         // extend the same map as the seven rubber entries above.
         CoalHeatRecipes.addRecipes(provider);
+        // The wood chain adds ten more native HU entries to the same three maps, after the coal
+        // entries and without touching them.
+        WoodHeatRecipes.addRecipes(provider);
     }
 
     @Override

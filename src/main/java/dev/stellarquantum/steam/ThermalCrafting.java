@@ -42,6 +42,11 @@ import java.util.function.Consumer;
  * heat chemical reactor is the source {@code CRC / PMP / CHC} recipe: four ULV circuits, a steel
  * rotor, two large steel fluid pipes, the ULV electric pump and steel solid casing.</p>
  *
+ * <p>The heat brewing vat and heat fermenter are the source {@code CGC / FMF / CGC} recipes:
+ * four steel solid casings, the LV circuit tag on both top corners, two tin parts on the middle
+ * row (rotors for the vat, screws for the fermenter) and the matching ULV brewery/fermenter
+ * controller.</p>
+ *
  * <p>There is deliberately no heat hatch recipe: the full pinned GTQT 1.9 archive and the 1.8.7
  * pack scripts contain no hatch crafting source, so none is invented here.</p>
  */
@@ -121,6 +126,26 @@ final class ThermalCrafting {
                 'E', SteamItems.ULV_ELECTRIC_PUMP.asStack(),
                 'P', CustomTags.LV_CIRCUITS,
                 'H', new ItemStack(GTBlocks.CASING_STEEL_SOLID.get()));
+
+        // Source heat brewing vat: CGC / FMF / CGC with steel solid casing, the LV circuit tag on
+        // both top corners, two tin rotors and our ULV brewery controller.
+        VanillaRecipeHelper.addShapedRecipe(provider, id("heat_brewing_vat"),
+                ThermalMachines.HEAT_BREWING_VAT.asStack(),
+                "CGC", "FMF", "CGC",
+                'C', new ItemStack(GTBlocks.CASING_STEEL_SOLID.get()),
+                'G', CustomTags.LV_CIRCUITS,
+                'M', ulvMachine("ulv_brewery"),
+                'F', material(TagPrefix.rotor, GTMaterials.Tin));
+
+        // Source heat fermenter: CGC / FMF / CGC with steel solid casing, the LV circuit tag on
+        // both top corners, two tin screws and our ULV fermenter controller.
+        VanillaRecipeHelper.addShapedRecipe(provider, id("heat_fermenter"),
+                ThermalMachines.HEAT_FERMENTER.asStack(),
+                "CGC", "FMF", "CGC",
+                'C', new ItemStack(GTBlocks.CASING_STEEL_SOLID.get()),
+                'G', CustomTags.LV_CIRCUITS,
+                'M', ulvMachine("ulv_fermenter"),
+                'F', material(TagPrefix.screw, GTMaterials.Tin));
     }
 
     private static void addSourceRecipes(Consumer<FinishedRecipe> provider, String baseId,

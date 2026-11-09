@@ -23,7 +23,8 @@ import java.util.function.Function;
 /**
  * Registration root of the thermal series: all six ordinary and six dense coal, lava and solar
  * heat sources, the nine input and nine output heat hatch tiers, the heat furnace, the heat
- * alloy furnace and the native-HU heat chemical reactor.
+ * alloy furnace, the native-HU heat chemical reactor and the native-HU distillation tower,
+ * cracking unit, heat brewing vat and heat fermenter.
  *
  * <p>{@link #LEAD_COAL_COMBUSTOR} and {@link #LV_HEAT_INPUT_HATCH}/{@link #LV_HEAT_OUTPUT_HATCH}
  * are aliases into the arrays and keep their historical ids ({@code coal_combustor_lead},
@@ -72,6 +73,8 @@ public final class ThermalMachines {
     public static final MultiblockMachineDefinition HEAT_CHEMICAL_REACTOR;
     public static final MultiblockMachineDefinition HEAT_DISTILLATION_TOWER;
     public static final MultiblockMachineDefinition HEAT_CRACKING_UNIT;
+    public static final MultiblockMachineDefinition HEAT_BREWING_VAT;
+    public static final MultiblockMachineDefinition HEAT_FERMENTER;
 
     /** Single-block machines of the batch: 36 sources plus 18 heat hatches, in tab order. */
     public static final List<MachineDefinition> SINGLE_MACHINES;
@@ -196,6 +199,39 @@ public final class ThermalMachines {
                         GTCEu.id("block/multiblock/cracking_unit"))
                 .register();
 
+        // Native HU heat brewing vat: the source 5x6x5 ULV-casing vat of the brewery map. Its
+        // electrical brewing recipes are converted by the shared heat converter; the steam
+        // machine's equal-tail-duration rule is deliberately not applied to this thermal machine.
+        HEAT_BREWING_VAT = GTSteamModern.REGISTRATE
+                .multiblock("heat_brewing_vat", HeatBrewingVatMachine::new)
+                .rotationState(RotationState.NON_Y_AXIS)
+                .allowExtendedFacing(false)
+                .appearanceBlock(GTBlocks.MACHINE_CASING_ULV)
+                .recipeType(GTRecipeTypes.BREWING_RECIPES)
+                .tooltips(Component.translatable("stellar_quantum_steam.machine.heat.startup_hint"))
+                .recipeModifier(ThermalProcessing.recipeModifier(HeatBrewingVatMachine.PARALLEL_LIMIT),
+                        true)
+                .pattern(HeatBrewingVatMachine::pattern)
+                .workableCasingModel(GTCEu.id("block/casings/voltage/ulv/side"),
+                        GTCEu.id("block/multiblock/pyrolyse_oven"))
+                .register();
+
+        // Native HU heat fermenter: the source 5x4x5 steel-solid shell of the fermenting map.
+        // Same shared converter and HU bank handling as the vat.
+        HEAT_FERMENTER = GTSteamModern.REGISTRATE
+                .multiblock("heat_fermenter", HeatFermenterMachine::new)
+                .rotationState(RotationState.NON_Y_AXIS)
+                .allowExtendedFacing(false)
+                .appearanceBlock(GTBlocks.CASING_STEEL_SOLID)
+                .recipeType(GTRecipeTypes.FERMENTING_RECIPES)
+                .tooltips(Component.translatable("stellar_quantum_steam.machine.heat.startup_hint"))
+                .recipeModifier(ThermalProcessing.recipeModifier(HeatFermenterMachine.PARALLEL_LIMIT),
+                        true)
+                .pattern(HeatFermenterMachine::pattern)
+                .workableCasingModel(GTCEu.id("block/casings/solid/machine_casing_solid_steel"),
+                        GTCEu.id("block/multiblock/pyrolyse_oven"))
+                .register();
+
         List<MachineDefinition> singles = new ArrayList<>(SOURCE_TIERS * 6 + HATCH_TIERS * 2);
         Collections.addAll(singles, COAL_COMBUSTOR);
         Collections.addAll(singles, DENSE_COAL_COMBUSTOR);
@@ -208,7 +244,7 @@ public final class ThermalMachines {
         SINGLE_MACHINES = List.copyOf(singles);
 
         CONTROLLERS = List.of(HEAT_FURNACE, HEAT_ALLOY_FURNACE, HEAT_CHEMICAL_REACTOR,
-                HEAT_DISTILLATION_TOWER, HEAT_CRACKING_UNIT);
+                HEAT_DISTILLATION_TOWER, HEAT_CRACKING_UNIT, HEAT_BREWING_VAT, HEAT_FERMENTER);
     }
 
     private ThermalMachines() {}

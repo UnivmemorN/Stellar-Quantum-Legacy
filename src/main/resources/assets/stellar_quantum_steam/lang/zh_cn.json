@@ -317,5 +317,16 @@
   "stellar_quantum_steam.machine.heat_distillation_tower.heat": "热量：%s / %s HU",
   "stellar_quantum_steam.machine.heat_distillation_tower.temperature": "温度：%s / %s K",
   "stellar_quantum_steam.machine.heat_cracking_unit.heat": "热量：%s / %s HU",
-  "stellar_quantum_steam.machine.heat_cracking_unit.temperature": "温度：%s / %s K"
+  "stellar_quantum_steam.machine.heat_cracking_unit.temperature": "温度：%s / %s K",
+  "material.stellar_quantum_steam.raw_wood_gas": "粗木煤气",
+  "material.stellar_quantum_steam.raw_wood_vinegar": "粗木醋酸",
+  "material.stellar_quantum_steam.calcium_acetate_slurry": "醋酸钙浆",
+  "block.stellar_quantum_steam.heat_brewing_vat": "热力酿造室",
+  "block.stellar_quantum_steam.heat_fermenter": "热力发酵槽",
+  "stellar_quantum_steam.machine.heat_brewing_vat.tooltip": "标称最多 16 并行，实际受原料和温度预算限制。并行会影响热耗、所需温度和耗时。",
+  "stellar_quantum_steam.machine.heat_fermenter.tooltip": "标称最多 16 并行，实际受原料和温度预算限制。并行会影响热耗、所需温度和耗时。",
+  "stellar_quantum_steam.machine.heat_brewing_vat.heat": "热量：%s / %s HU",
+  "stellar_quantum_steam.machine.heat_brewing_vat.temperature": "温度：%s K",
+  "stellar_quantum_steam.machine.heat_fermenter.heat": "热量：%s / %s HU",
+  "stellar_quantum_steam.machine.heat_fermenter.temperature": "温度：%s K"
 }

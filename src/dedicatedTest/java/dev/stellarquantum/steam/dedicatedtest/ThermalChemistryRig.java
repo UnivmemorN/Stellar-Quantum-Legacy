@@ -59,6 +59,25 @@ public final class ThermalChemistryRig {
      * of the closed roof, facing up, so a receiver placed directly above it receives heat.
      */
     public static Producer placeProducer(ServerLevel level, BlockPos origin) {
+        return buildProducer(level, origin, false);
+    }
+
+    /**
+     * The same production high pressure solid combustor, but the middle of the closed roof stays a
+     * real high pressure tank and the single MV heat output hatch is installed in the middle of
+     * the east casing wall ({@code origin + (2,1,1)}), facing east.
+     *
+     * <p>This is the documented side-fed geometry of the wood-chain thermal vat and fermenter:
+     * their support feet forbid a 3x3 producer below the floor, so the producer stands beside the
+     * consumer with its output hatch adjacent to the consumer's west-facing heat input hatch at
+     * consumer x=0. The producer footprint is entirely west of the consumer origin, so neither
+     * multiblock shares a block.</p>
+     */
+    public static Producer placeSideProducer(ServerLevel level, BlockPos origin) {
+        return buildProducer(level, origin, true);
+    }
+
+    private static Producer buildProducer(ServerLevel level, BlockPos origin, boolean sideOutput) {
         // Source rows, first string = bottom row, first aisle = back slice.
         String[][] aisles = {
                 { "XXX", "CCC", "CCC", "CCC" },
@@ -86,17 +105,18 @@ public final class ThermalChemistryRig {
         BlockPos fuelBus = origin.offset(0, 0, 0);
         level.setBlockAndUpdate(fuelBus,
                 facing(GTMachines.ITEM_IMPORT_BUS[GTValues.MV].getBlock(), Direction.NORTH));
-        // Exactly one real MV output heat hatch in the closed roof, facing the receiver above.
-        BlockPos output = origin.offset(1, 3, 1);
-        level.setBlockAndUpdate(output,
-                facing(ThermalMachines.HEAT_OUTPUT_HATCH[GTValues.MV].getBlock(), Direction.UP));
+        // Either one real MV output heat hatch in the closed roof (facing the receiver above) or,
+        // for the side-fed wood-chain consumers, the same hatch in the east wall facing east.
+        BlockPos output = sideOutput ? origin.offset(2, 1, 1) : origin.offset(1, 3, 1);
+        level.setBlockAndUpdate(output, facing(ThermalMachines.HEAT_OUTPUT_HATCH[GTValues.MV].getBlock(),
+                sideOutput ? Direction.EAST : Direction.UP));
 
         BlockPos controller = origin.offset(1, 1, 2);
         PrimitiveCombustorMachine machine = machine(level, controller, PrimitiveCombustorMachine.class);
         HeatHatchMachine hatch = machine(level, output, HeatHatchMachine.class);
         ItemBusPartMachine bus = machine(level, fuelBus, ItemBusPartMachine.class);
         if (!hatch.isExport) {
-            throw new AssertionError("Producer roof hatch must be an export hatch");
+            throw new AssertionError("Producer heat hatch must be an export hatch");
         }
         return new Producer(origin, controller, machine, hatch, bus);
     }
@@ -251,6 +271,84 @@ public final class ThermalChemistryRig {
                         + heatInput.getHeatContainer().getMaxTemperature() + " K");
 
         return new CoalConsumer(origin, machine(level, controller, WorkableMultiblockMachine.class), heatInput,
+                itemInput == null ? null : machine(level, itemInput, ItemBusPartMachine.class),
+                itemOutput == null ? null : machine(level, itemOutput, ItemBusPartMachine.class),
+                List.copyOf(fluidInputs), List.copyOf(fluidOutputs));
+    }
+
+    /**
+     * A wood-chain thermal consumer placed from its shipped structure template: the heat brewing
+     * vat or the heat fermenter. The template's LV heat input hatch is replaced by a fresh MV
+     * hatch (same position and facing) only after the producer has been preheated to its 873 K
+     * ceiling, because the shipped LV hatch would clamp the bank at 673 K.
+     */
+    public record WoodConsumer(BlockPos origin, WorkableMultiblockMachine machine, HeatHatchMachine heatInput,
+                               ItemBusPartMachine itemInput, ItemBusPartMachine itemOutput,
+                               List<FluidHatchPartMachine> fluidInputs,
+                               List<FluidHatchPartMachine> fluidOutputs) {}
+
+    /**
+     * Places the shipped wood-chain production template and returns its real materialized parts.
+     * The caller must preheat the real side producer first; this helper only installs the
+     * consumer, exactly like {@link #placeCoalConsumer(ServerLevel, String, BlockPos, int, int,
+     * int)}.
+     */
+    public static WoodConsumer placeWoodConsumer(ServerLevel level, String structurePath, BlockPos origin,
+                                                 int sizeX, int sizeY, int sizeZ) {
+        var template = level.getServer().getStructureManager().getOrCreate(
+                ResourceLocation.fromNamespaceAndPath("stellar_quantum_steam", structurePath));
+        var size = template.getSize();
+        if (size.getX() != sizeX || size.getY() != sizeY || size.getZ() != sizeZ) {
+            throw new AssertionError("Real " + structurePath + " template is missing or not " + sizeX + "x"
+                    + sizeY + "x" + sizeZ + ": " + size);
+        }
+        if (!template.placeInWorld(level, origin, origin, new StructurePlaceSettings(), level.random, 3)) {
+            throw new AssertionError("Could not place the real " + structurePath + " template at " + origin);
+        }
+
+        BlockPos controller = null;
+        BlockPos heatInputPosition = null;
+        BlockPos itemInput = null;
+        BlockPos itemOutput = null;
+        List<FluidHatchPartMachine> fluidInputs = new ArrayList<>();
+        List<FluidHatchPartMachine> fluidOutputs = new ArrayList<>();
+        for (BlockPos position : BlockPos.betweenClosed(origin,
+                origin.offset(sizeX - 1, sizeY - 1, sizeZ - 1))) {
+            BlockPos pos = position.immutable();
+            MetaMachine meta = MetaMachine.getMachine(level, pos);
+            if (meta instanceof WorkableMultiblockMachine workable) {
+                controller = pos;
+            } else if (meta instanceof HeatHatchMachine hatch && !hatch.isExport) {
+                heatInputPosition = pos;
+            } else if (meta instanceof ItemBusPartMachine bus) {
+                IO io = bus.getInventory().getHandlerIO();
+                if (io.support(IO.IN)) itemInput = pos;
+                if (io.support(IO.OUT)) itemOutput = pos;
+            } else if (meta instanceof FluidHatchPartMachine hatch) {
+                IO io = hatch.tank.getHandlerIO();
+                if (io.support(IO.IN)) fluidInputs.add(hatch);
+                if (io.support(IO.OUT)) fluidOutputs.add(hatch);
+            }
+        }
+        require(controller != null, structurePath + " blueprint is missing its controller");
+        require(heatInputPosition != null, structurePath + " blueprint is missing its heat input hatch");
+        require(!fluidInputs.isEmpty(), structurePath + " blueprint is missing its fluid input hatch");
+        require(!fluidOutputs.isEmpty(), structurePath + " blueprint is missing its fluid output hatch");
+
+        // The shipped template always carries the LV hatch; the 873 K producer needs MV. Preserve
+        // the authored west facing so the adjacent side producer face still matches.
+        Direction facing = level.getBlockState(heatInputPosition).hasProperty(BlockStateProperties.FACING)
+                ? level.getBlockState(heatInputPosition).getValue(BlockStateProperties.FACING)
+                : Direction.UP;
+        level.setBlockAndUpdate(heatInputPosition,
+                facing(ThermalMachines.HEAT_INPUT_HATCH[GTValues.MV].getBlock(), facing));
+        HeatHatchMachine heatInput = machine(level, heatInputPosition, HeatHatchMachine.class);
+        require(!heatInput.isExport, "Replaced " + structurePath + " heat hatch must be an input hatch");
+        require(heatInput.getHeatContainer().getMaxTemperature() == 873,
+                "MV heat input hatch must accept 873 K, found "
+                        + heatInput.getHeatContainer().getMaxTemperature() + " K");
+
+        return new WoodConsumer(origin, machine(level, controller, WorkableMultiblockMachine.class), heatInput,
                 itemInput == null ? null : machine(level, itemInput, ItemBusPartMachine.class),
                 itemOutput == null ? null : machine(level, itemOutput, ItemBusPartMachine.class),
                 List.copyOf(fluidInputs), List.copyOf(fluidOutputs));

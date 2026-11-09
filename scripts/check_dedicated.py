@@ -1,5 +1,5 @@
-"""Run Forge restart, thermal heat-furnace restart, native HU chemistry restart and multiplayer
-tracking checks in isolated worlds."""
+"""Run Forge restart, thermal heat-furnace restart, native HU chemistry restart, wood-chain
+bioprocess restart and multiplayer tracking checks in isolated worlds."""
 
 import argparse
 from contextlib import contextmanager, ExitStack
@@ -117,7 +117,8 @@ def run_suite(suite, server_dir):
     results.mkdir(parents=True, exist_ok=True)
     session = Path(tempfile.mkdtemp(prefix="check-", dir=results))
     (session / "exchange").mkdir()
-    for world in ("restart", "thermal", "chemistry", "tracking", "coal-tower", "coal-cracking"):
+    for world in ("restart", "thermal", "chemistry", "tracking", "coal-tower", "coal-cracking",
+                  "brewing", "fermenter"):
         server_config = session / "worlds" / world / "serverconfig"
         server_config.mkdir(parents=True)
         (server_config / "forge-server.toml").write_text(
@@ -171,6 +172,22 @@ def run_suite(suite, server_dir):
                     wait_for(scenario, lambda: finished(server, session, scenario))
                     if not (session / "worlds" / world / "level.dat").is_file():
                         raise RuntimeError(f"Dedicated server did not save the {world} fixture in this run's world")
+    if suite in ("wood-bioprocess-restart", "all"):
+        # Four real JVMs on two isolated wood-chain worlds: the brewing pair runs the native
+        # biomass-from-sapling brew at one parallel (324 ticks at 873 K, 473 K requirement) beside
+        # a side-fed high pressure combustor; the fermenter pair runs native fermented-biomass at
+        # sixteen parallels (60 ticks, 473 K requirement). Both halt around twenty working ticks
+        # and finish the same batch after the restart.
+        for world, scenarios in (("brewing", ("heat-brewing-vat-restart-save",
+                                             "heat-brewing-vat-restart-resume")),
+                                 ("fermenter", ("heat-fermenter-restart-save",
+                                                "heat-fermenter-restart-resume"))):
+            for scenario in scenarios:
+                with ExitStack() as stack:
+                    server = launch(stack, java, session, server_dir, port, scenario)
+                    wait_for(scenario, lambda: finished(server, session, scenario))
+                    if not (session / "worlds" / world / "level.dat").is_file():
+                        raise RuntimeError(f"Dedicated server did not save the {world} fixture in this run's world")
     if suite in ("tracking", "all"):
         with ExitStack() as stack:
             server = launch(stack, java, session, server_dir, port, "tracking-server")
@@ -191,7 +208,8 @@ def run_suite(suite, server_dir):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("suite", choices=["restart", "thermal-restart", "thermal-chemistry-restart",
-                                          "coal-chemistry-restart", "tracking", "all"], default="all", nargs="?")
+                                          "coal-chemistry-restart", "wood-bioprocess-restart", "tracking",
+                                          "all"], default="all", nargs="?")
     parser.add_argument("--server-dir", type=Path, default=ROOT / "run/dedicatedTestServer",
                         help="dedicated test instance with its own EULA, whitelist and configuration")
     args = parser.parse_args()

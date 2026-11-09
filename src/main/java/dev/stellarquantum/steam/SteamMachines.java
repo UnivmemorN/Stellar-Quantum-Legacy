@@ -86,6 +86,8 @@ public final class SteamMachines {
         controllers.add(ThermalMachines.HEAT_CHEMICAL_REACTOR);
         controllers.add(ThermalMachines.HEAT_DISTILLATION_TOWER);
         controllers.add(ThermalMachines.HEAT_CRACKING_UNIT);
+        controllers.add(ThermalMachines.HEAT_BREWING_VAT);
+        controllers.add(ThermalMachines.HEAT_FERMENTER);
         CONTROLLERS = List.copyOf(controllers);
     }
 
