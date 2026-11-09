@@ -407,5 +407,18 @@
   "stellar_quantum_steam.machine.combustion_combustor.tooltip": "Fluid-only industrial combustor. Burns native combustion generator fuel and supplies consumers through its heat output hatches.",
   "stellar_quantum_steam.machine.extreme_combustion_combustor.tooltip": "Fluid-only extreme industrial combustor. Burns native combustion generator fuel and supplies consumers through its heat output hatches.",
   "stellar_quantum_steam.chat.delayed_explosion.warning": "[Explosion Warning] The %1$s at %2$s is about to explode!!!",
-  "stellar_quantum_steam.chat.delayed_explosion.exploded": "[Explosion Warning] The %1$s at %2$s has exploded!!!"
+  "stellar_quantum_steam.chat.delayed_explosion.exploded": "[Explosion Warning] The %1$s at %2$s has exploded!!!",
+  "block.stellar_quantum_steam.bronze_steam_ejector": "Bronze Steam Ejector",
+  "block.stellar_quantum_steam.bronze_vacuum_chamber": "Bronze Vacuum Chamber",
+  "block.stellar_quantum_steam.bronze_pressure_pipe": "Bronze Vacuum Pipe",
+  "stellar_quantum_steam.vacuum_chamber": "Vacuum Chamber",
+  "stellar_quantum_steam.machine.bronze_steam_ejector.tooltip": "Leave the front exhaust open. Connect the vacuum line to the rear, or use a wrench to change the suction side.",
+  "stellar_quantum_steam.machine.bronze_vacuum_chamber.tooltip": "Supply steam to process recipes. Attach the vacuum line away from the front and the steam vent (rear by default).",
+  "stellar_quantum_steam.machine.bronze_pressure_pipe.tooltip": "Connect adjacent pipe segments between the ejector suction port and the vacuum chamber.",
+  "stellar_quantum_steam.pressure.reading": "Pressure: %s Pa",
+  "stellar_quantum_steam.pressure.pump_steam": "Steam stored: %s mB",
+  "stellar_quantum_steam.pressure.insufficient": "Pressure %s Pa does not match %s Pa",
+  "stellar_quantum_steam.pressure.output_blocked": "Output blocked; pressure held",
+  "stellar_quantum_steam.pressure.completion_blocked": "Pressure change would leave the safe range",
+  "stellar_quantum_steam.pressure.emi": "Pressure: %s Pa"
 }

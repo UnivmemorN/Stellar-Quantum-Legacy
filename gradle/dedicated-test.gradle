@@ -51,8 +51,44 @@ if (project.hasProperty('dedicatedScenario')) {
         }
         dedicatedCircuitTracking = trackingValue == 'true'
     }
+    // The pressure-tracking suite passes -PbronzePressureTrial=true to the dedicated server only,
+    // optionally together with -PcircuitTrial=true because the pressure profile implies the
+    // circuit JVM switch. dedicatedPressureTracking is the separate expectation signal on both
+    // sides and never turns either production switch on for the stock client.
+    def bronzePressureTrial = false
+    if (project.hasProperty('bronzePressureTrial')) {
+        def pressureValue = project.property('bronzePressureTrial').toString()
+        if (!(pressureValue in ['true', 'false'])) {
+            throw new GradleException("bronzePressureTrial must be exactly 'true' or 'false', " +
+                    "was '${pressureValue}'")
+        }
+        bronzePressureTrial = pressureValue == 'true'
+    }
+    def dedicatedPressureTracking = false
+    if (project.hasProperty('dedicatedPressureTracking')) {
+        def pressureValue = project.property('dedicatedPressureTracking').toString()
+        if (!(pressureValue in ['true', 'false'])) {
+            throw new GradleException("dedicatedPressureTracking must be exactly 'true' or 'false', " +
+                    "was '${pressureValue}'")
+        }
+        dedicatedPressureTracking = pressureValue == 'true'
+    }
     if (isClient && circuitTrial) {
         throw new GradleException("circuitTrial is server-only; the tracking client must stay at the stock value")
+    }
+    // The two switches are allowed together on the server: the pressure profile implies the
+    // circuit JVM switch. Only the client is forbidden from enabling either production switch.
+    if (isClient && bronzePressureTrial) {
+        throw new GradleException("bronzePressureTrial is server-only; the tracking client must stay at the stock value")
+    }
+    if (bronzePressureTrial && scenario != 'tracking-server') {
+        throw new GradleException("bronzePressureTrial is only supported by the pressure-tracking server")
+    }
+    if (dedicatedPressureTracking && scenario !in ['tracking-server', 'tracking-client']) {
+        throw new GradleException("dedicatedPressureTracking is only supported by the pressure-tracking suite")
+    }
+    if (dedicatedPressureTracking && !isClient && !bronzePressureTrial) {
+        throw new GradleException("dedicatedPressureTracking requires -PbronzePressureTrial=true on the dedicated server")
     }
     def isThermalRestart = scenario.startsWith('thermal-restart')
     def isChemistryRestart = scenario.startsWith('thermal-chemistry-restart')
@@ -106,12 +142,17 @@ if (project.hasProperty('dedicatedScenario')) {
         property 'sq.test.exchange', new File(sessionDir, 'exchange').absolutePath
         property 'sq.test.port', port
         if (scenario in ['tracking-server', 'tracking-client']) {
-            // Explicit verification expectation, separate from the production trial switch.
+            // Explicit verification expectation, separate from the production trial switches.
             property 'sq.test.circuitTracking', dedicatedCircuitTracking.toString()
+            property 'sq.test.pressureTracking', dedicatedPressureTracking.toString()
         }
-        if (circuitTrial) {
-            // Forwarded only to the dedicated server process; the client branch above rejects it.
+        if (circuitTrial || bronzePressureTrial) {
+            // Forwarded only to the dedicated server process; the client branch above rejects both
+            // switches. The pressure profile implies the circuit replacement switch.
             property 'stellar_quantum_steam.circuitReplacement', 'true'
+        }
+        if (bronzePressureTrial) {
+            property 'stellar_quantum_steam.bronzePressureTrial', 'true'
         }
         mods {
             "${mod_id}" { source sourceSets.dedicatedTest }

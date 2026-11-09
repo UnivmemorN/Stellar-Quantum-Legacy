@@ -212,6 +212,16 @@ ULV 发射器、传感器、力场发生器和燃料配方均沿用 1.9 参数�
 
 四种普通 ULV 物品总线和流体仓的早期工作台配方取自 GTQT-Core。另有一条本移植自定的试验配方，用一件 ULV 物品输入总线、一件 LV 机器外壳和可回收的扳手升级出四槽 LV 输入总线，使热电子机能同时放下五种原料。[GTQT-Core 原配方](https://github.com/GTQT/GTQT-Core/blob/7ab5b236c4839b84de5a65d4b56b5655732740d1/src/main/java/keqing/gtqtcore/loaders/recipes/MetaTileEntityLoader.java#L222-L240)
 
+#### 青铜压力开局
+
+在独立游戏实例或专服的 JVM 参数中同时添加 `-Dstellar_quantum_steam.circuitReplacement=true` 和 `-Dstellar_quantum_steam.bronzePressureTrial=true`，重启后生效。联机时由服务端选择配方，两端安装相同版本的附属。此模式需要包含青铜设备的新构建，已打包的 R2 使用较早的附属。
+
+1. 制作青铜蒸汽喷射真空泵、青铜真空腔和低真空管。工作台用玻璃管、锡箔和铅线制作管芯，每次得到 4 个。把蒸汽送入真空腔，在常压下投入 4 份黏性树脂、1000 mB 水及一根可重复使用的长铁杆，收集 200 mB 胶水。
+2. 给泵供汽，从抽气口接管到真空腔，给排汽面留空。泵每次抽气消耗 160 mB 蒸汽，两次抽气相隔 20 tick。将 1 个管芯、2 个钢环、4 根细铜线及 200 mB 胶水送入真空腔。配方目标为 20,000 Pa，保留旧版 5% 的压力容差。
+3. 进入 LV 后，普通装配机可以用同样数量的管芯、钢环和细铜线，配 100 mB 胶水制作 4 管，细线可选铜或退火铜。核算到每个成品，青铜路线需要 100 mB 胶水，LV 批产需要 25 mB。[旧核心的制胶与制管配方](https://github.com/GTQT/GTQT-Core/blob/7ab5b236c4839b84de5a65d4b56b5655732740d1/src/main/java/keqing/gtqtcore/loaders/recipes/circuits/PrimitiveCircuits.java#L52-L120)
+
+无客户端验收运行 `.\gradlew.bat --offline -PbronzePressureTrial=true runGameTestServer`。用一段低真空管连接时，实测泵消耗 38,880 mB 蒸汽，拆管时腔压约 20.44 kPa。青铜腔制胶每批运行 1,200 个工作 tick，制管运行 400 个工作 tick，出管后腔压升到约 24.52 kPa。已具备 LV 设备时，装配机一批运行 120 个工作 tick。这些加工时间不含预抽气。专服与独立客户端的配方、泵读数同步由 `python scripts/check_dedicated.py pressure-tracking --server-dir <隔离专服目录>` 验证。
+
 #### 从蒸汽工坊做到首枚 MV 电路
 
 整链 GameTest 从一座有原料、工具、蒸汽和被动结构方块的工坊开始。初始库存为零的物品包括电路、热仓、控制器、橡胶、绝缘线和铝。所有阶段共用一份有限库存。测试按服务端游戏 tick 运行，从机器输出槽或输出仓取回物品，每次工作台合成都扣除材料并处理工具耐久。

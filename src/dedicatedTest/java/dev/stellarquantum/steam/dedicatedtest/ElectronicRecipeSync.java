@@ -31,6 +31,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraftforge.fluids.FluidStack;
 
@@ -60,9 +61,11 @@ import static com.gregtechceu.gtceu.api.data.tag.TagPrefix.wireGtSingle;
  * recipe id (no extra {@code electronic/} builder segment), the owning recipe type, duration,
  * HU/t, temperature, EU absence and the complete raw item/fluid input and output lists. Both the
  * dedicated server and the tracking client assert against this single independently declared
- * fixture of exactly {@link #EXPECTED_COUNT} recipes (8 processor + 1 chemical), and the server
- * additionally publishes a canonical fingerprint of its own raw manager copy so the client can
- * prove that it compares the same recipe contents that were synced over the network.</p>
+ * fixture: {@link #EXPECTED_COUNT} recipes in stock and old circuit modes, and
+ * {@link #expectedCount()} in the pressure trial, where the two old heat vacuum-tube fallbacks
+ * are filtered out by the shared expectation signal. The server additionally publishes a
+ * canonical fingerprint of its own raw manager copy so the client can prove that it compares the
+ * same recipe contents that were synced over the network.</p>
  *
  * <p>This class asserts raw recipe-manager data only. It never claims that a runtime machine was
  * exercised on both sides and it never places a world fixture. Material-backed items and fluids
@@ -78,6 +81,15 @@ final class ElectronicRecipeSync {
     static final int EXPECTED_COUNT = 9;
     static final int PROCESSOR_COUNT = 8;
     static final int CHEMICAL_COUNT = 1;
+
+    /**
+     * The two native heat vacuum-tube fallbacks the bronze pressure trial removes. Stock and old
+     * circuit modes keep both, so this list is filtered only when the shared pressure expectation
+     * signal is set; the server-only production property is never consulted here.
+     */
+    private static final List<ResourceLocation> PRESSURE_REMOVED = List.of(
+            recipeId("heat_electronic_processor/vacuum_tube_copper"),
+            recipeId("heat_electronic_processor/vacuum_tube_annealed_copper"));
 
     private static final int MAX_CHANCE = 10000;
     private static final int FULL_CHANCE = 10000;
@@ -102,9 +114,60 @@ final class ElectronicRecipeSync {
 
     /**
      * Builds the exact source expectations. Called only at acceptance runtime, after the recipe
-     * types, materials and registry entries exist.
+     * types, materials and registry entries exist. The pressure trial removes the two old heat
+     * vacuum-tube fallbacks; every other mode keeps them.
      */
     static List<Spec> specs() {
+        List<Spec> specs = allSpecs();
+        if (PressureTrialTracking.expected()) {
+            specs = new ArrayList<>(specs);
+            specs.removeIf(spec -> PRESSURE_REMOVED.contains(id(spec)));
+        }
+        return specs;
+    }
+
+    /** The two old heat vacuum-tube fallbacks removed only by the pressure trial. */
+    static List<ResourceLocation> pressureRemovedIds() {
+        return PRESSURE_REMOVED;
+    }
+
+    /** Number of old heat vacuum-tube fallbacks filtered out by the pressure trial. */
+    static int removedCount() {
+        return PRESSURE_REMOVED.size();
+    }
+
+    /**
+     * Asserts the missing failed condition for the two old heat vacuum-tube fallbacks: they must
+     * be absent exactly when the shared pressure expectation is set and present in the stock and
+     * old circuit modes. Both JVMs call this on their own effective recipe manager, so the
+     * unmodified client independently proves the wire-visible removal instead of trusting the
+     * server response. The server-only production property is never read here.
+     */
+    static int requirePressureRemovalVisible(RecipeManager manager, boolean pressure, String side) {
+        for (ResourceLocation id : PRESSURE_REMOVED) {
+            boolean present = manager.byKey(id).isPresent();
+            require(present != pressure, side + " " + (pressure ? "pressure" : "stock")
+                    + " mode " + (pressure ? "must not load" : "must load")
+                    + " the old heat vacuum-tube fallback " + id + ", but the effective recipe "
+                    + "manager " + (present ? "contains" : "lacks") + " it (removed ids="
+                    + PRESSURE_REMOVED.size() + ", expectation=" + pressure + ")");
+        }
+        return PRESSURE_REMOVED.size();
+    }
+
+    /** Effective expected recipe count for this JVM's shared pressure expectation. */
+    static int expectedCount() {
+        return PressureTrialTracking.expected() ? EXPECTED_COUNT - PRESSURE_REMOVED.size()
+                : EXPECTED_COUNT;
+    }
+
+    /** Effective processor recipe count for this JVM's shared pressure expectation. */
+    static int processorCount() {
+        return PressureTrialTracking.expected() ? PROCESSOR_COUNT - PRESSURE_REMOVED.size()
+                : PROCESSOR_COUNT;
+    }
+
+    private static List<Spec> allSpecs() {
         GTRecipeType processor = ElectronicHeatRecipes.ELECTRONIC_PROCESSOR_RECIPES;
         GTRecipeType chemical = NativeHeatRecipes.HEAT_CHEMICAL_RECIPES;
 
@@ -191,7 +254,11 @@ final class ElectronicRecipeSync {
     }
 
     static ResourceLocation id(Spec spec) {
-        return ResourceLocation.fromNamespaceAndPath(NAMESPACE, spec.path());
+        return recipeId(spec.path());
+    }
+
+    private static ResourceLocation recipeId(String path) {
+        return ResourceLocation.fromNamespaceAndPath(NAMESPACE, path);
     }
 
     static boolean isProcessor(GTRecipe recipe) {
@@ -199,14 +266,14 @@ final class ElectronicRecipeSync {
     }
 
     /**
-     * Asserts the independent fixture itself: exactly nine unique ids, split into eight processor
-     * recipes and one heat-chemical recipe. This count is never derived from the live manager.
+     * Asserts the independent fixture itself: the effective unique ids split into the expected
+     * processor and heat-chemical groups. This count is never derived from the live manager.
      */
     static void requireExpectedFixtureCount() {
         List<Spec> specs = specs();
-        require(specs.size() == EXPECTED_COUNT,
-                "The electronic fixture declares " + specs.size() + " recipes, expected "
-                        + EXPECTED_COUNT);
+        int expected = expectedCount();
+        require(specs.size() == expected,
+                "The electronic fixture declares " + specs.size() + " recipes, expected " + expected);
         Set<ResourceLocation> ids = new LinkedHashSet<>();
         int processor = 0;
         int chemical = 0;
@@ -222,9 +289,10 @@ final class ElectronicRecipeSync {
                         + " has an unexpected recipe type " + spec.type().registryName);
             }
         }
-        require(processor == PROCESSOR_COUNT && chemical == CHEMICAL_COUNT,
+        int expectedProcessor = processorCount();
+        require(processor == expectedProcessor && chemical == CHEMICAL_COUNT,
                 "The electronic fixture is " + processor + " processor + " + chemical
-                        + " chemical recipes, expected " + PROCESSOR_COUNT + " + " + CHEMICAL_COUNT);
+                        + " chemical recipes, expected " + expectedProcessor + " + " + CHEMICAL_COUNT);
     }
 
     /**

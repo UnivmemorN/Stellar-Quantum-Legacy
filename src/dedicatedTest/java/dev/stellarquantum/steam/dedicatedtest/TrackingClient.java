@@ -83,11 +83,14 @@ public final class TrackingClient {
     private static boolean electronicRecipesChecked;
     private static boolean survivalRecipesChecked;
     private static boolean circuitRecipesChecked;
+    private static boolean pressureRecipesChecked;
     private static BlockEntity initialProducerEntity;
     /** Last materialized heat-hatch state, reported by the bounded timeout. */
     private static String heatHatchDiagnostic = "heat hatch state not sampled yet";
     /** Last materialized producer state, reported by the bounded timeout. */
     private static String producerDiagnostic = "producer state not sampled yet";
+    /** Last pressure-recipe readiness/diagnostic, reported by the bounded timeout. */
+    private static String pressureDiagnostic = "pressure recipe state not sampled yet";
 
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent event) {
@@ -100,12 +103,13 @@ public final class TrackingClient {
             configureTestWindow(minecraft);
             if (TrackingProtocol.has("server-fail")) {
                 throw new AssertionError(TrackingProtocol.read("server-fail") + "; " + heatHatchDiagnostic
-                        + "; " + producerDiagnostic);
+                        + "; " + producerDiagnostic + "; " + pressureDiagnostic);
             }
             if (System.nanoTime() - STARTED_AT > 600_000_000_000L) {
                 throw new AssertionError("Client timeout in " + phase + "; screen=" + minecraft.screen
                         + "; epoch=" + (minecraft.level == null ? "no-level" : minecraft.level.getGameTime())
-                        + "; " + heatHatchDiagnostic + "; " + producerDiagnostic);
+                        + "; " + heatHatchDiagnostic + "; " + producerDiagnostic + "; "
+                        + pressureDiagnostic);
             }
             // A dedicated server may disconnect before the next client tick. This barrier
             // must be handled before any ClientLevel-dependent early return.
@@ -547,6 +551,12 @@ public final class TrackingClient {
             }
             circuitRecipesChecked = true;
         }
+        if (!pressureRecipesChecked) {
+            if (!pressureRecipesReady(minecraft)) {
+                return false;
+            }
+            pressureRecipesChecked = true;
+        }
         TrackingProtocol.log("ASSERT " + (reloaded ? "reloaded" : "initial") + " producer "
                 + producerDiagnostic);
         return true;
@@ -793,10 +803,10 @@ public final class TrackingClient {
         ElectronicRecipeSync.requireExpectedFixtureCount();
         Map<String, String> serverFingerprints =
                 TrackingProtocol.readProperties("electronic-recipes");
-        if (serverFingerprints.size() != ElectronicRecipeSync.EXPECTED_COUNT) {
+        if (serverFingerprints.size() != ElectronicRecipeSync.expectedCount()) {
             throw new AssertionError("Server electronic observation publishes "
                     + serverFingerprints.size() + " fingerprints instead of "
-                    + ElectronicRecipeSync.EXPECTED_COUNT);
+                    + ElectronicRecipeSync.expectedCount());
         }
         Map<String, String> serverExhaust = TrackingProtocol.readProperties("steam-exhaust");
         for (ElectronicRecipeSync.Spec spec : ElectronicRecipeSync.specs()) {
@@ -823,14 +833,23 @@ public final class TrackingClient {
             }
             ElectronicRecipeSync.requireMatches(recipe, spec, "synced");
         }
+        // After the visible set has fully arrived, the two pressure-filtered fallbacks are an
+        // explicit positive/negative condition on this client's own manager: absent in pressure
+        // mode and present in stock/old circuit modes. Checking it here (not before the loop)
+        // keeps a partially delivered recipe list a retry instead of a premature failure.
+        ElectronicRecipeSync.requirePressureRemovalVisible(minecraft.level.getRecipeManager(),
+                PressureTrialTracking.expected(), "client");
         Map<String, String> localExhaust = ElectronicRecipeSync.steamExhaustObservation();
         if (!localExhaust.equals(serverExhaust)) {
             throw new AssertionError("Client STEAM_EXHAUST observation " + localExhaust
                     + " differs from the server observation " + serverExhaust);
         }
-        TrackingProtocol.log("ASSERT synced " + ElectronicRecipeSync.EXPECTED_COUNT
-                + " new raw electronic native HU recipes (8 heat_electronic_processor + 1 "
-                + "heat_chemical): full ids/types, duration, HU/t, temperature, EU0 and complete "
+        TrackingProtocol.log("ASSERT synced " + ElectronicRecipeSync.expectedCount()
+                + " new raw electronic native HU recipes (" + ElectronicRecipeSync.processorCount()
+                + " heat_electronic_processor + " + ElectronicRecipeSync.CHEMICAL_COUNT
+                + " heat_chemical, filtered pressure fallbacks="
+                + (PressureTrialTracking.expected() ? ElectronicRecipeSync.removedCount() : 0)
+                + "): full ids/types, duration, HU/t, temperature, EU0 and complete "
                 + "raw item+fluid inputs/outputs exact, server fingerprints identical; "
                 + "STEAM_EXHAUST gas 353 K identical " + localExhaust
                 + "; raw recipe network sync only, no runtime client/server machine behavior claimed");
@@ -886,26 +905,63 @@ public final class TrackingClient {
      * server's PASS decision.
      */
     private static boolean circuitRecipesReady(Minecraft minecraft) throws Exception {
+        if (!PressureTracking.clientReady(minecraft.level)) return false;
         if (!TrackingProtocol.has("circuit-recipes")) {
             producerDiagnostic = "server circuit recipe observation is not published yet";
             return false;
         }
         CircuitReplacementTracking.requireLocalMode(false, "client");
-        boolean expectedTrial = CircuitReplacementTracking.trackingExpected();
-        if (!CircuitReplacementTracking.isReady(minecraft.level, expectedTrial)) {
+        boolean expectedTrial = PressureTrialTracking.circuitTrialExpected();
+        boolean pressureTrial = PressureTrialTracking.expected();
+        if (!CircuitReplacementTracking.isReady(minecraft.level, expectedTrial, pressureTrial)) {
             producerDiagnostic = "client effective recipe manager has not received the expected "
                     + "circuit recipe set yet";
             return false;
         }
         Map<String, String> server = TrackingProtocol.readProperties("circuit-recipes");
         Map<String, String> client = CircuitReplacementTracking.observe(
-                minecraft.level, expectedTrial, "client");
+                minecraft.level, expectedTrial, pressureTrial, "client");
         CircuitReplacementTracking.requireMatches(server, client);
         TrackingProtocol.writeProperties("client-circuit-recipes", client);
         TrackingProtocol.log("ASSERT connected client circuit recipe manager matches the server "
                 + "evidence map (" + client.size() + " entries); localReplacement="
                 + CircuitReplacementTracking.localReplacementEnabled()
                 + " mode=" + client.get("mode"));
+        return true;
+    }
+
+    /**
+     * Verifies the bronze pressure trial on the recipe manager copy that the real network round
+     * trip delivered to this client. The stock client keeps both production switches unset; the
+     * expectation comes from {@code sq.test.pressureTracking}, which is set on both sides. The
+     * independent client map is compared with the server's authoritative evidence map and
+     * persisted for the server's PASS decision.
+     */
+    private static boolean pressureRecipesReady(Minecraft minecraft) throws Exception {
+        if (!TrackingProtocol.has("pressure-recipes")) {
+            pressureDiagnostic = "server pressure recipe observation is not published yet";
+            return false;
+        }
+        PressureTrialTracking.requireLocalMode(false, "client");
+        boolean pressure = PressureTrialTracking.expected();
+        PressureTrialTracking.Readiness readiness =
+                PressureTrialTracking.readiness(minecraft.level, pressure);
+        if (!readiness.ready()) {
+            pressureDiagnostic = readiness.diagnostic();
+            return false;
+        }
+        Map<String, String> server = TrackingProtocol.readProperties("pressure-recipes");
+        Map<String, String> client = PressureTrialTracking.observe(
+                minecraft.level, pressure, "client");
+        PressureTrialTracking.requireMatches(server, client);
+        TrackingProtocol.writeProperties("client-pressure-recipes", client);
+        TrackingProtocol.log("ASSERT connected client pressure recipe manager matches the server "
+                + "evidence map (" + client.size() + " entries, checks=" + readiness.checks()
+                + ", failed=" + readiness.failed() + "); localPressure="
+                + PressureTrialTracking.localPressureEnabled() + " mode=" + client.get("mode")
+                + " handTube=" + client.get("hand-tube") + " removedHeatTubes="
+                + client.get("removed.heatTubes") + " counts=" + client.get("count.crafting")
+                + "/" + client.get("count.recipes") + "/" + client.get("count.removed"));
         return true;
     }
 

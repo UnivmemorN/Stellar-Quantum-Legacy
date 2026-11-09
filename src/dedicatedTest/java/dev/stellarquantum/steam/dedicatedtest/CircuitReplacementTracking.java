@@ -86,13 +86,13 @@ final class CircuitReplacementTracking {
     }
 
     /** Client readiness probe: false only while the synced manager is still incomplete. */
-    static boolean isReady(Level level, boolean expectedTrial) {
+    static boolean isReady(Level level, boolean expectedTrial, boolean pressureTrial) {
         RecipeManager manager = level.getRecipeManager();
         return REPLACED_WORKBENCH.stream()
                 .noneMatch(recipe -> manager.byKey(recipe).isPresent() == expectedTrial)
                 && ASSEMBLERS.stream().noneMatch(route -> manager.byKey(route.id()).isPresent()
                 != (expectedTrial == route.trialOnly()))
-                && manager.byKey(HAND_TUBE).isPresent()
+                && manager.byKey(HAND_TUBE).isPresent() == !pressureTrial
                 && manager.byKey(PLAIN_TUBE).isPresent()
                 && manager.byKey(id(NATIVE_HU_LV)).isPresent()
                 && manager.byKey(id(NATIVE_HU_MV)).isPresent();
@@ -101,9 +101,11 @@ final class CircuitReplacementTracking {
     /**
      * Strict canonical observation of this process's effective managers. Every expectation is
      * asserted here, so a wrong mode is a failure, never a retry. The returned map is the single
-     * synchronized evidence contract used for the handshake's PASS decision.
+     * synchronized evidence contract used for the handshake's PASS decision. The pressure trial
+     * alone removes the native hand tube; the plain assembler tube stays retained everywhere.
      */
-    static Map<String, String> observe(Level level, boolean trial, String side) {
+    static Map<String, String> observe(Level level, boolean trial, boolean pressureTrial,
+                                       String side) {
         RecipeManager manager = level.getRecipeManager();
         RegistryAccess registries = level.registryAccess();
         Map<String, String> values = new LinkedHashMap<>();
@@ -121,11 +123,17 @@ final class CircuitReplacementTracking {
         }
         for (Assembly route : ASSEMBLERS) observeAssembly(values, manager, route, trial, side);
 
-        CraftingRecipe hand = crafting(manager, HAND_TUBE, side);
-        ItemStack handResult = hand.getResultItem(registries);
-        require(handResult.is(TUBE) && handResult.getCount() == 1,
-                side + " " + HAND_TUBE + " must retain one native vacuum tube, found " + handResult);
-        values.put("retained." + HAND_TUBE, SurvivalRecipeSync.fingerprint(hand, registries));
+        if (pressureTrial) {
+            require(manager.byKey(HAND_TUBE).isEmpty(),
+                    side + " pressure trial still contains the native hand tube " + HAND_TUBE);
+            values.put("retained." + HAND_TUBE, "absent");
+        } else {
+            CraftingRecipe hand = crafting(manager, HAND_TUBE, side);
+            ItemStack handResult = hand.getResultItem(registries);
+            require(handResult.is(TUBE) && handResult.getCount() == 1,
+                    side + " " + HAND_TUBE + " must retain one native vacuum tube, found " + handResult);
+            values.put("retained." + HAND_TUBE, SurvivalRecipeSync.fingerprint(hand, registries));
+        }
 
         GTRecipe plain = requireGt(manager, PLAIN_TUBE, side);
         requireOutput(plain, TUBE, 2, side);

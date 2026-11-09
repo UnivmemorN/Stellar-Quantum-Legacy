@@ -84,7 +84,8 @@ public final class GTSteamAddon implements IGTAddon {
         // with its red-alloy vacuum tube routes, so the circuit replacement trial adds them
         // together with the exact-id removal of those routes.
         if (CircuitReplacementTrial.enabled()) {
-            VacuumComponentRecipes.addRecipes(provider, SteamItems.VACUUM_TUBE_COMPONENTS.asStack().getItem());
+            VacuumComponentRecipes.addRecipes(provider,
+                    SteamItems.VACUUM_TUBE_COMPONENTS.asStack().getItem());
             CircuitReplacementTrial.addBootstrapCrafting(provider);
         }
         SteamRubberRecipes.addRecipes(provider);
@@ -99,6 +100,9 @@ public final class GTSteamAddon implements IGTAddon {
         // entry and two additive coated-board crafts. The native wood-plate coated-board routes
         // stay in place unless the circuit replacement trial removes them.
         ElectronicHeatRecipes.addRecipes(provider);
+        // The bronze pressure line adds its vacuum chamber and assembler routes only when both
+        // server-side trial flags are on; the default and circuit-only runs add nothing here.
+        BronzePressureRecipes.addRecipes(provider);
         // The lava and evaporation chain shares the native HU model and adds a separate electrical
         // steam lava map; it extends the existing maps without touching them.
         EvaporationLavaRecipes.addRecipes(provider);
@@ -119,6 +123,9 @@ public final class GTSteamAddon implements IGTAddon {
         if (CircuitReplacementTrial.enabled()) {
             CircuitReplacementTrial.REPLACED_NATIVE_RECIPES.forEach(consumer);
         }
+        // The pressure trial supersedes the native hand-crafted vacuum tube with its vacuum
+        // chamber route; this exact-id removal is a no-op outside pressure mode.
+        BronzePressureRecipes.removeRecipes(consumer);
     }
 
     @Override

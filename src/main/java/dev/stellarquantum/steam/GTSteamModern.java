@@ -64,6 +64,9 @@ public final class GTSteamModern {
         LatexCollectorMachines.init();
         VulcanizingPresses.init();
         ThermalMachines.init();
+        // The bronze pressure machines are always registered: their definitions and creative tab
+        // entries are stable, only the recipes they use are gated by the pressure trial flags.
+        BronzePressureMachines.init();
     }
 
     private void registerRecipeTypes(GTCEuAPI.RegisterEvent<ResourceLocation, GTRecipeType> event) {
@@ -79,6 +82,9 @@ public final class GTSteamModern {
         CoalHeatRecipes.init();
         // The electronic processor map must exist before ThermalMachines references it.
         ElectronicHeatRecipes.init();
+        // The bronze pressure chamber map must likewise exist before the machine definitions are
+        // built, on both sides and independently of the trial flags.
+        BronzePressureRecipes.init();
     }
 
     private void registerHeatConditions(GTCEuAPI.RegisterEvent<String, RecipeConditionType> event) {
@@ -93,6 +99,11 @@ public final class GTSteamModern {
             LatexCollectorMachines.ALL.forEach(machine -> event.accept(machine.asStack()));
             VulcanizingPresses.DEFINITIONS.forEach(machine -> event.accept(machine.asStack()));
             ThermalMachines.SINGLE_MACHINES.forEach(machine -> event.accept(machine.asStack()));
+            // The bronze pressure machines stay visible even though their recipes only exist in
+            // pressure trial mode.
+            event.accept(BronzePressureMachines.BRONZE_STEAM_EJECTOR.asStack());
+            event.accept(BronzePressureMachines.BRONZE_VACUUM_CHAMBER.asStack());
+            event.accept(BronzePressureMachines.BRONZE_PRESSURE_PIPE.asStack());
             event.accept(PrimitiveHatches.IMPORT_HATCH.asStack());
             event.accept(PrimitiveHatches.EXPORT_HATCH.asStack());
             event.accept(SteamProcessHatches.IMPORT_HATCH.asStack());

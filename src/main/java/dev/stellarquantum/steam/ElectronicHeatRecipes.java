@@ -92,26 +92,28 @@ public final class ElectronicHeatRecipes {
                 .outputItems(SteamItems.VACUUM_TUBE_COMPONENTS.asStack())
                 .save(provider);
 
-        // 2. Component + rubber ring + 2 copper fine wires -> 1 vacuum tube.
-        // 200 ticks, 15 HU/t, 473 K. The GTQTCore vacuum-pump route is absent, so the source
-        // fallback conversion is the one that ships here.
-        NativeHeatRecipes.heat(ELECTRONIC_PROCESSOR_RECIPES.recipeBuilder(
-                        id("vacuum_tube_copper")), 200, 15L, 473)
-                .inputItems(SteamItems.VACUUM_TUBE_COMPONENTS.asStack())
-                .inputItems(ring, GTMaterials.Rubber)
-                .inputItems(wireFine, GTMaterials.Copper, 2)
-                .outputItems(GTItems.VACUUM_TUBE.asStack())
-                .save(provider);
+        // The bronze pressure trial skips only the two finished heat vacuum tube conversions (2, 3).
+        if (!BronzePressureRecipes.enabled()) {
+            // 2. Component + rubber ring + 2 copper fine wires -> 1 vacuum tube.
+            // 200 ticks, 15 HU/t, 473 K.
+            NativeHeatRecipes.heat(ELECTRONIC_PROCESSOR_RECIPES.recipeBuilder(
+                            id("vacuum_tube_copper")), 200, 15L, 473)
+                    .inputItems(SteamItems.VACUUM_TUBE_COMPONENTS.asStack())
+                    .inputItems(ring, GTMaterials.Rubber)
+                    .inputItems(wireFine, GTMaterials.Copper, 2)
+                    .outputItems(GTItems.VACUUM_TUBE.asStack())
+                    .save(provider);
 
-        // 3. Same as 2 with annealed copper fine wire -> 2 vacuum tubes. 200 ticks, 15 HU/t,
-        // 473 K.
-        NativeHeatRecipes.heat(ELECTRONIC_PROCESSOR_RECIPES.recipeBuilder(
-                        id("vacuum_tube_annealed_copper")), 200, 15L, 473)
-                .inputItems(SteamItems.VACUUM_TUBE_COMPONENTS.asStack())
-                .inputItems(ring, GTMaterials.Rubber)
-                .inputItems(wireFine, GTMaterials.AnnealedCopper, 2)
-                .outputItems(GTItems.VACUUM_TUBE.asStack(2))
-                .save(provider);
+            // 3. Same as 2 with annealed copper fine wire -> 2 vacuum tubes. 200 ticks, 15 HU/t,
+            // 473 K.
+            NativeHeatRecipes.heat(ELECTRONIC_PROCESSOR_RECIPES.recipeBuilder(
+                            id("vacuum_tube_annealed_copper")), 200, 15L, 473)
+                    .inputItems(SteamItems.VACUUM_TUBE_COMPONENTS.asStack())
+                    .inputItems(ring, GTMaterials.Rubber)
+                    .inputItems(wireFine, GTMaterials.AnnealedCopper, 2)
+                    .outputItems(GTItems.VACUUM_TUBE.asStack(2))
+                    .save(provider);
+        }
 
         // 4. Basic circuit board + steel plate + 2 vacuum tubes + 2 resistors + 3 red alloy
         // single cables -> GT electronic circuit LV. 200 ticks, 30 HU/t, 573 K.

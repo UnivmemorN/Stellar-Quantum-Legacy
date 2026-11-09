@@ -407,5 +407,18 @@
   "stellar_quantum_steam.machine.combustion_combustor.tooltip": "燃油工业燃烧室，仅使用流体燃料，通过热输出仓向消费者供热。",
   "stellar_quantum_steam.machine.extreme_combustion_combustor.tooltip": "极限燃油工业燃烧室，仅使用流体燃料，通过热输出仓向消费者供热。",
   "stellar_quantum_steam.chat.delayed_explosion.warning": "[爆炸提醒]位于%2$s的%1$s设备即将爆炸！！！",
-  "stellar_quantum_steam.chat.delayed_explosion.exploded": "[爆炸提醒]位于%2$s的%1$s设备发生爆炸！！！"
+  "stellar_quantum_steam.chat.delayed_explosion.exploded": "[爆炸提醒]位于%2$s的%1$s设备发生爆炸！！！",
+  "block.stellar_quantum_steam.bronze_steam_ejector": "青铜蒸汽喷射真空泵",
+  "block.stellar_quantum_steam.bronze_vacuum_chamber": "青铜真空腔",
+  "block.stellar_quantum_steam.bronze_pressure_pipe": "青铜真空管道",
+  "stellar_quantum_steam.vacuum_chamber": "真空腔",
+  "stellar_quantum_steam.machine.bronze_steam_ejector.tooltip": "正面排汽，需留空。默认从背面抽气，可用扳手改换抽气面。",
+  "stellar_quantum_steam.machine.bronze_vacuum_chamber.tooltip": "供汽后可加工。将真空管道接在正面与蒸汽排气口以外的面，排气口默认朝后。",
+  "stellar_quantum_steam.machine.bronze_pressure_pipe.tooltip": "逐节连接蒸汽喷射真空泵的抽气口与真空腔。",
+  "stellar_quantum_steam.pressure.reading": "压力：%s Pa",
+  "stellar_quantum_steam.pressure.pump_steam": "蒸汽存量：%s mB",
+  "stellar_quantum_steam.pressure.insufficient": "压力 %s Pa 与 %s Pa 不匹配",
+  "stellar_quantum_steam.pressure.output_blocked": "输出堵塞，压力已保持",
+  "stellar_quantum_steam.pressure.completion_blocked": "压力变化将超出安全范围",
+  "stellar_quantum_steam.pressure.emi": "压力：%s Pa"
 }

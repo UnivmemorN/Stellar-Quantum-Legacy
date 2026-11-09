@@ -1,0 +1,120 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "gtceu:machine",
+  "machine": "stellar_quantum_steam:bronze_vacuum_chamber",
+  "multipart": [
+    {
+      "apply": {
+        "model": {
+          "parent": "gtceu:block/machine/template/cube_all/sided",
+          "textures": {
+            "all": "gtceu:block/casings/steam/bronze/side",
+            "overlay_front": "gtceu:block/machines/compressor/overlay_front",
+            "overlay_front_emissive": "gtceu:block/machines/compressor/overlay_front_emissive"
+          }
+        }
+      },
+      "when": {
+        "recipe_logic_status": "idle"
+      }
+    },
+    {
+      "apply": {
+        "model": {
+          "parent": "gtceu:block/machine/template/cube_all/sided",
+          "textures": {
+            "all": "gtceu:block/casings/steam/bronze/side",
+            "overlay_front": "gtceu:block/machines/compressor/overlay_front",
+            "overlay_front_emissive": "gtceu:block/machines/compressor/overlay_front_emissive"
+          }
+        }
+      },
+      "when": {
+        "recipe_logic_status": "suspend"
+      }
+    },
+    {
+      "apply": {
+        "model": {
+          "parent": "gtceu:block/machine/template/cube_all/sided",
+          "textures": {
+            "all": "gtceu:block/casings/steam/bronze/side",
+            "overlay_front": "gtceu:block/machines/compressor/overlay_front_active",
+            "overlay_front_emissive": "gtceu:block/machines/compressor/overlay_front_active_emissive"
+          }
+        }
+      },
+      "when": {
+        "recipe_logic_status": "waiting"
+      }
+    },
+    {
+      "apply": {
+        "model": {
+          "parent": "gtceu:block/machine/template/cube_all/sided",
+          "textures": {
+            "all": "gtceu:block/casings/steam/bronze/side",
+            "overlay_front": "gtceu:block/machines/compressor/overlay_front_active",
+            "overlay_front_emissive": "gtceu:block/machines/compressor/overlay_front_active_emissive"
+          }
+        }
+      },
+      "when": {
+        "recipe_logic_status": "working"
+      }
+    },
+    {
+      "apply": {
+        "model": "gtceu:block/overlay/machine/overlay_steam_vent"
+      },
+      "when": {
+        "steam_vent": "front"
+      }
+    },
+    {
+      "apply": {
+        "model": "gtceu:block/overlay/machine/overlay_steam_vent",
+        "y": 180
+      },
+      "when": {
+        "steam_vent": "back"
+      }
+    },
+    {
+      "apply": {
+        "model": "gtceu:block/overlay/machine/overlay_steam_vent",
+        "y": 270
+      },
+      "when": {
+        "steam_vent": "left"
+      }
+    },
+    {
+      "apply": {
+        "model": "gtceu:block/overlay/machine/overlay_steam_vent",
+        "y": 90
+      },
+      "when": {
+        "steam_vent": "right"
+      }
+    },
+    {
+      "apply": {
+        "model": "gtceu:block/overlay/machine/overlay_steam_vent",
+        "x": 270
+      },
+      "when": {
+        "steam_vent": "up"
+      }
+    },
+    {
+      "apply": {
+        "model": "gtceu:block/overlay/machine/overlay_steam_vent",
+        "x": 90
+      },
+      "when": {
+        "steam_vent": "down"
+      }
+    }
+  ]
+}

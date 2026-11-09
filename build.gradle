@@ -23,10 +23,25 @@ if (project.hasProperty('circuitTrial')) {
     }
     circuitTrial = trialValue == 'true'
 }
+// Optional isolated bronze pressure-trial GameTest run: -PbronzePressureTrial=true. It may be used
+// alone or together with -PcircuitTrial=true: the pressure profile implies the circuit replacement
+// JVM switch, so combining the two switches is a valid server-side launch, not a conflict.
+def bronzePressureTrial = false
+if (project.hasProperty('bronzePressureTrial')) {
+    def pressureValue = project.property('bronzePressureTrial').toString()
+    if (!(pressureValue in ['true', 'false'])) {
+        throw new GradleException("bronzePressureTrial must be exactly 'true' or 'false', " +
+                "but was '${pressureValue}'")
+    }
+    bronzePressureTrial = pressureValue == 'true'
+}
 // The trial keeps its run directory, world, namespace and log location apart from the normal one.
-def gameTestRoot = circuitTrial ? 'run/circuitGameTestServer' : 'run/gameTestServer'
-def gameTestWorld = circuitTrial ? 'gtsteam-circuit-trial-v1' : project.property('game_test_world')
-def gameTestNamespace = circuitTrial ? 'stellar_quantum_circuit_lab' : mod_id
+def gameTestRoot = bronzePressureTrial ? 'run/pressureGameTestServer'
+        : circuitTrial ? 'run/circuitGameTestServer' : 'run/gameTestServer'
+def gameTestWorld = bronzePressureTrial ? 'gtsteam-pressure-trial-v1'
+        : circuitTrial ? 'gtsteam-circuit-trial-v1' : project.property('game_test_world')
+def gameTestNamespace = bronzePressureTrial ? 'stellar_quantum_pressure_lab'
+        : circuitTrial ? 'stellar_quantum_circuit_lab' : mod_id
 def gameTestServerDirectory = file(gameTestRoot)
 def gameTestServerProperties = file('gradle/game-test-server.properties')
 
@@ -54,9 +69,14 @@ minecraft {
         gameTestServer {
             workingDirectory gameTestServerDirectory
             property 'forge.enabledGameTestNamespaces', gameTestNamespace
-            if (circuitTrial) {
-                // Only the isolated trial enables the circuit replacement; the normal run is unchanged.
+            if (circuitTrial || bronzePressureTrial) {
+                // Only the isolated trials enable the circuit replacement; the normal run is
+                // unchanged. The pressure profile implies this JVM switch, so setting both
+                // Gradle switches must not fail or duplicate the property.
                 property 'stellar_quantum_steam.circuitReplacement', 'true'
+            }
+            if (bronzePressureTrial) {
+                property 'stellar_quantum_steam.bronzePressureTrial', 'true'
             }
             mods {
                 "${mod_id}" { source sourceSets.gameTest }
@@ -91,7 +111,8 @@ def prepareGameTestWorld = tasks.register('prepareGameTestWorld') {
 
         // GameTest fixtures must not inherit old barrels, inventories or registry snapshots.
         // Only a literal, named, disposable root may be reset, and only its immediate world child.
-        def knownRoots = ['run/gameTestServer', 'run/circuitGameTestServer']
+        def knownRoots = ['run/gameTestServer', 'run/circuitGameTestServer',
+                          'run/pressureGameTestServer']
         def root = gameTestServerDirectory.canonicalFile
         def expectedRoot = project.projectDir.toPath().toAbsolutePath().normalize().resolve(gameTestRoot).normalize()
         def generatedWorld = new File(root, gameTestWorld).canonicalFile
@@ -203,6 +224,11 @@ tasks.matching { it.name == 'runGameTestServer' }.configureEach {
         // Keep stdout/stderr contiguous (lines never interleave) and judge this launch as a whole.
         def launchText = launchOutput.toString('UTF-8') + '\n' + launchErrorOutput.toString('UTF-8')
         def problems = project.ext.launchAcceptanceProblems.call(launchText, mod_id)
+        if (bronzePressureTrial) {
+            // The isolated pressure-lab resources are part of this launch's acceptance too.
+            problems.addAll(project.ext.startupDiagnosticsProblems.call(launchText, gameTestNamespace))
+            problems = problems.unique()
+        }
         if (!problems.isEmpty()) {
             throw new GradleException('GameTest launch acceptance failed:\n - ' + problems.join('\n - ') +
                     "\nSee ${gameTestRoot}/logs/latest.log")

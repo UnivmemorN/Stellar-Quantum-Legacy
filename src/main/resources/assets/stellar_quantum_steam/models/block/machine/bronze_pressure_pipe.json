@@ -1,0 +1,79 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "gtceu:machine",
+  "machine": "stellar_quantum_steam:bronze_pressure_pipe",
+  "multipart": [
+    {
+      "apply": {
+        "model": {
+          "parent": "stellar_quantum_steam:block/machine/template/bronze_pressure_pipe"
+        }
+      }
+    },
+    {
+      "apply": {
+        "model": {
+          "parent": "stellar_quantum_steam:block/machine/template/bronze_pressure_pipe_arm"
+        }
+      },
+      "when": {
+        "link_north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": {
+          "parent": "stellar_quantum_steam:block/machine/template/bronze_pressure_pipe_arm"
+        },
+        "y": 180
+      },
+      "when": {
+        "link_south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": {
+          "parent": "stellar_quantum_steam:block/machine/template/bronze_pressure_pipe_arm"
+        },
+        "y": 90
+      },
+      "when": {
+        "link_east": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": {
+          "parent": "stellar_quantum_steam:block/machine/template/bronze_pressure_pipe_arm"
+        },
+        "y": 270
+      },
+      "when": {
+        "link_west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": {
+          "parent": "stellar_quantum_steam:block/machine/template/bronze_pressure_pipe_arm"
+        },
+        "x": 270
+      },
+      "when": {
+        "link_up": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": {
+          "parent": "stellar_quantum_steam:block/machine/template/bronze_pressure_pipe_arm"
+        },
+        "x": 90
+      },
+      "when": {
+        "link_down": "true"
+      }
+    }
+  ]
+}

@@ -1,0 +1,140 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "gtceu:machine",
+  "machine": "stellar_quantum_steam:bronze_steam_ejector",
+  "multipart": [
+    {
+      "apply": {
+        "model": {
+          "parent": "gtceu:block/machine/template/cube_all/sided",
+          "textures": {
+            "all": "gtceu:block/casings/steam/bronze/side"
+          }
+        }
+      }
+    },
+    {
+      "apply": {
+        "model": "gtceu:block/overlay/machine/overlay_steam_vent"
+      },
+      "when": {
+        "steam_vent": "front"
+      }
+    },
+    {
+      "apply": {
+        "model": "gtceu:block/overlay/machine/overlay_steam_vent",
+        "y": 180
+      },
+      "when": {
+        "steam_vent": "back"
+      }
+    },
+    {
+      "apply": {
+        "model": "gtceu:block/overlay/machine/overlay_steam_vent",
+        "y": 270
+      },
+      "when": {
+        "steam_vent": "left"
+      }
+    },
+    {
+      "apply": {
+        "model": "gtceu:block/overlay/machine/overlay_steam_vent",
+        "y": 90
+      },
+      "when": {
+        "steam_vent": "right"
+      }
+    },
+    {
+      "apply": {
+        "model": "gtceu:block/overlay/machine/overlay_steam_vent",
+        "x": 270
+      },
+      "when": {
+        "steam_vent": "up"
+      }
+    },
+    {
+      "apply": {
+        "model": "gtceu:block/overlay/machine/overlay_steam_vent",
+        "x": 90
+      },
+      "when": {
+        "steam_vent": "down"
+      }
+    },
+    {
+      "apply": {
+        "model": {
+          "parent": "gtceu:block/overlay/machine/overlay_steam_vent",
+          "textures": {
+            "steam_vent": "gtceu:block/overlay/machine/overlay_pipe"
+          }
+        },
+        "y": 180
+      },
+      "when": {
+        "suction_side": "back"
+      }
+    },
+    {
+      "apply": {
+        "model": {
+          "parent": "gtceu:block/overlay/machine/overlay_steam_vent",
+          "textures": {
+            "steam_vent": "gtceu:block/overlay/machine/overlay_pipe"
+          }
+        },
+        "y": 270
+      },
+      "when": {
+        "suction_side": "left"
+      }
+    },
+    {
+      "apply": {
+        "model": {
+          "parent": "gtceu:block/overlay/machine/overlay_steam_vent",
+          "textures": {
+            "steam_vent": "gtceu:block/overlay/machine/overlay_pipe"
+          }
+        },
+        "y": 90
+      },
+      "when": {
+        "suction_side": "right"
+      }
+    },
+    {
+      "apply": {
+        "model": {
+          "parent": "gtceu:block/overlay/machine/overlay_steam_vent",
+          "textures": {
+            "steam_vent": "gtceu:block/overlay/machine/overlay_pipe"
+          }
+        },
+        "x": 270
+      },
+      "when": {
+        "suction_side": "up"
+      }
+    },
+    {
+      "apply": {
+        "model": {
+          "parent": "gtceu:block/overlay/machine/overlay_steam_vent",
+          "textures": {
+            "steam_vent": "gtceu:block/overlay/machine/overlay_pipe"
+          }
+        },
+        "x": 90
+      },
+      "when": {
+        "suction_side": "down"
+      }
+    }
+  ]
+}

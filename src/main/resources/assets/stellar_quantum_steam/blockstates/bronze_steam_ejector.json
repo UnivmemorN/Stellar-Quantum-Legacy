@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "stellar_quantum_steam:block/machine/bronze_steam_ejector",
+      "x": 90
+    },
+    "facing=east": {
+      "model": "stellar_quantum_steam:block/machine/bronze_steam_ejector",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "stellar_quantum_steam:block/machine/bronze_steam_ejector"
+    },
+    "facing=south": {
+      "model": "stellar_quantum_steam:block/machine/bronze_steam_ejector",
+      "y": 180
+    },
+    "facing=up": {
+      "gtceu:z": 180,
+      "model": "stellar_quantum_steam:block/machine/bronze_steam_ejector",
+      "x": 270
+    },
+    "facing=west": {
+      "model": "stellar_quantum_steam:block/machine/bronze_steam_ejector",
+      "y": 270
+    }
+  }
+}

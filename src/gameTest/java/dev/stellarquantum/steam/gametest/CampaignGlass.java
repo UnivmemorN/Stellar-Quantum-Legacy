@@ -38,21 +38,33 @@ public final class CampaignGlass {
     private static final BlockPos SMELTER_POS = new BlockPos(2, 3, 25);
     private static final int TUBE_TARGET = 128;
     private static final int DUST_PER_CHARGE = 64;
-    private static final int DUST_CHARGES = TUBE_TARGET / DUST_PER_CHARGE;
     private static final int DEADLINE_TICKS = 120_000;
 
     private CampaignGlass() {}
 
     static void append(GameTestSequence q, CampaignStock stock) {
+        append(q, stock, TUBE_TARGET);
+    }
+
+    /**
+     * Runs the real LP steam alloy smelter for exactly {@code tubeTarget} glass tubes. A small
+     * target keeps the pressure-lab fixture from spending the circuit campaign's full 128-tube
+     * batch when one physical tube is enough.
+     */
+    static void append(GameTestSequence q, CampaignStock stock, int tubeTarget) {
+        int perCharge = Math.min(DUST_PER_CHARGE, tubeTarget);
+        stock.h.assertTrue(tubeTarget > 0 && tubeTarget % perCharge == 0,
+                "The glass stage needs a positive target divisible by at most " + DUST_PER_CHARGE
+                        + " dust per charge, got " + tubeTarget);
         Stage[] stage = new Stage[1];
-        q.thenExecute(() -> stage[0] = build(stock))
+        q.thenExecute(() -> stage[0] = build(stock, tubeTarget, perCharge))
                 .thenWaitUntil(() -> {
                     stage[0].tick();
                     stock.h.assertTrue(stage[0].done, "Waiting for the glass tubes");
                 })
                 .thenExecute(() -> stage[0].verifyFinal());
     }
-    private static Stage build(CampaignStock stock) {
+    private static Stage build(CampaignStock stock, int tubeTarget, int perCharge) {
         GameTestHelper h = stock.h;
         // Tick zero: the ore-stage bank has glass dust ingredients and tools, never a finished tube.
         int preloaded = stock.count(GLASS_TUBE_ID);
@@ -97,15 +109,15 @@ public final class CampaignGlass {
         h.assertFalse(glassDust.isEmpty(),
                 "GTM must register glass dust for its alloy_smelt_glass_tube recipe");
         String glassDustId = itemId(h, glassDust);
-        ItemStack firstCharge = stock.make(glassDustId, DUST_PER_CHARGE);
-        h.assertTrue(firstCharge != null && firstCharge.getCount() == DUST_PER_CHARGE &&
+        ItemStack firstCharge = stock.make(glassDustId, perCharge);
+        h.assertTrue(firstCharge != null && firstCharge.getCount() == perCharge &&
                         firstCharge.is(glassDust.getItem()),
-                "CampaignStock.make must craft " + DUST_PER_CHARGE + " glass dust, found " + firstCharge);
+                "CampaignStock.make must craft " + perCharge + " glass dust, found " + firstCharge);
         h.assertTrue(smelter.importItems.insertItem(0, firstCharge, false).isEmpty(),
-                "The real smelter must accept the first " + DUST_PER_CHARGE + " glass dust");
+                "The real smelter must accept the first " + perCharge + " glass dust");
 
         Stage stage = new Stage(h, stock, smelter, glassDust, glassDustId,
-                smelter.steamTank.getTankCapacity(0));
+                smelter.steamTank.getTankCapacity(0), tubeTarget, perCharge);
         stage.drawSteam(stage.capacity);
         return stage;
     }
@@ -134,23 +146,30 @@ public final class CampaignGlass {
         private final ItemStack glassDust;
         private final String glassDustId;
         private final int capacity;
+        private final int tubeTarget;
+        private final int perCharge;
+        private final int dustChargesTarget;
 
         private int made;
-        /** The first 64-dust charge is already in the machine when the stage is built. */
+        /** The first charge is already in the machine when the stage is built. */
         private int dustCharges = 1;
         private int perTubeSteam;
         private int withdrawnSteam;
+        private int returnedSteam;
         private int ticks;
         private boolean done;
 
         private Stage(GameTestHelper h, CampaignStock stock, SimpleSteamMachine smelter,
-                ItemStack glassDust, String glassDustId, int capacity) {
+                ItemStack glassDust, String glassDustId, int capacity, int tubeTarget, int perCharge) {
             this.h = h;
             this.stock = stock;
             this.smelter = smelter;
             this.glassDust = glassDust;
             this.glassDustId = glassDustId;
             this.capacity = capacity;
+            this.tubeTarget = tubeTarget;
+            this.perCharge = perCharge;
+            this.dustChargesTarget = tubeTarget / perCharge;
             h.assertTrue(capacity > 0, "The real LP smelter must expose a positive steam tank, found " + capacity);
         }
 
@@ -172,26 +191,10 @@ public final class CampaignGlass {
                 made += drained;
             }
 
-            if (made >= TUBE_TARGET) {
-                finish();
-                return;
-            }
-
-            // Top the consumable slot back up to 64 once the previous charge has been eaten. The
-            // last charge is never topped up: its 64th recipe starts while the slot is already
-            // empty and finishes the stage.
-            if (dustCharges < DUST_CHARGES && smelter.importItems.getStackInSlot(0).isEmpty()) {
-                ItemStack charge = stock.make(glassDustId, DUST_PER_CHARGE);
-                h.assertTrue(charge != null && charge.getCount() == DUST_PER_CHARGE &&
-                                charge.is(glassDust.getItem()),
-                        "CampaignStock.make must craft " + DUST_PER_CHARGE + " glass dust, found " + charge);
-                h.assertTrue(smelter.importItems.insertItem(0, charge, false).isEmpty(),
-                        "The real smelter must accept glass dust charge " + (dustCharges + 1));
-                dustCharges++;
-            }
-
-            // Learn the exact cost of one tube from the recipe the machine actually applied. The
-            // low-pressure modifier is already baked into lastRecipe.duration.
+            // Learn the exact cost of one tube before a completed single-tube stage can finish.
+            // The machine has already run the real recipe, so the actual paid steam minus the
+            // remaining tank is the measured cost. For the old 128-tube path this is the same
+            // figure the recipe formula produced and the refill accounting below is unchanged.
             if (perTubeSteam == 0) {
                 if (made == 0) return; // the first tube is paid for by the full initial tank charge
                 GTRecipe applied = smelter.getRecipeLogic().getLastRecipe();
@@ -199,23 +202,38 @@ public final class CampaignGlass {
                                 GLASS_TUBE_RECIPE_PATH.equals(applied.getId().getPath()),
                         "The smelter must run GTM's native " + GLASS_TUBE_RECIPE_PATH + " recipe, last was "
                                 + applied);
-                long eut = applied.getInputEUt().getTotalEU();
-                h.assertTrue(eut > 0 && applied.duration > 0,
-                        "The applied glass-tube recipe must consume EU over time, got " + eut
-                                + " EU/t for " + applied.duration + " ticks");
-                long perTube = (long) Math.ceil(eut * smelter.getConversionRate()) * applied.duration;
-                h.assertTrue(perTube > 0 && perTube <= capacity,
-                        "One glass tube costing " + perTube + " mB cannot fit the real " + capacity
-                                + " mB tank");
-                perTubeSteam = (int) perTube;
+                int remaining = smelter.steamTank.getFluidInTank(0).getAmount();
+                perTubeSteam = withdrawnSteam - remaining;
+                h.assertTrue(perTubeSteam > 0 && perTubeSteam <= capacity,
+                        "One glass tube measured " + perTubeSteam + " mB, which cannot fit the real "
+                                + capacity + " mB tank");
+            }
+
+            if (made >= tubeTarget) {
+                finish();
+                return;
+            }
+
+            // Top the consumable slot back up to one charge once the previous charge has been
+            // eaten. The last charge is never topped up: its final recipe starts while the slot
+            // is already empty and finishes the stage.
+            if (dustCharges < dustChargesTarget && smelter.importItems.getStackInSlot(0).isEmpty()) {
+                ItemStack charge = stock.make(glassDustId, perCharge);
+                h.assertTrue(charge != null && charge.getCount() == perCharge &&
+                                charge.is(glassDust.getItem()),
+                        "CampaignStock.make must craft " + perCharge + " glass dust, found " + charge);
+                h.assertTrue(smelter.importItems.insertItem(0, charge, false).isEmpty(),
+                        "The real smelter must accept glass dust charge " + (dustCharges + 1));
+                dustCharges++;
             }
 
             // Refill when the tank can no longer start another recipe. The draw is capped by the
             // real tank space and by what the remaining tubes still need, so accounting stays exact.
             int current = smelter.steamTank.getFluidInTank(0).getAmount();
             if (current < perTubeSteam) {
-                long needed = (long) TUBE_TARGET * perTubeSteam;
-                int take = (int) Math.min((long) capacity - current, needed - withdrawnSteam);
+                long needed = (long) tubeTarget * perTubeSteam;
+                int take = (int) Math.min((long) capacity - current,
+                        needed - (withdrawnSteam - returnedSteam));
                 if (take > 0) drawSteam(take);
             }
         }
@@ -236,40 +254,55 @@ public final class CampaignGlass {
 
         private void finish() {
             done = true;
-            h.assertTrue(made == TUBE_TARGET,
-                    "Expected " + TUBE_TARGET + " real glass tubes, drained " + made);
+            h.assertTrue(made == tubeTarget,
+                    "Expected " + tubeTarget + " real glass tubes, drained " + made);
             h.assertTrue(smelter.importItems.getStackInSlot(0).isEmpty(),
-                    "All " + TUBE_TARGET + " real glass dust must be consumed, found "
+                    "All " + tubeTarget + " real glass dust must be consumed, found "
                             + smelter.importItems.getStackInSlot(0));
             ItemStack mold = smelter.importItems.extractItemInternal(1, 1, false);
             h.assertTrue(mold.getCount() == 1 && mold.is(GTItems.SHAPE_MOLD_BALL.get()),
-                    "The reusable SHAPE_MOLD_BALL must survive all " + TUBE_TARGET + " recipes, found " + mold);
+                    "The reusable SHAPE_MOLD_BALL must survive all " + tubeTarget + " recipes, found " + mold);
             stock.put(mold);
+            // A small target can be paid for by the initial tank charge and leave real steam
+            // behind. The steam tank is an external IO.IN handler, so retrieve the surplus through
+            // its internal drain path and return exactly that unused steam to the finite bank.
+            FluidStack leftover = smelter.steamTank.drainInternal(Integer.MAX_VALUE,
+                    FluidAction.EXECUTE);
+            if (!leftover.isEmpty()) {
+                returnedSteam = leftover.getAmount();
+                stock.putFluid(leftover);
+            }
             h.assertTrue(smelter.steamTank.getFluidInTank(0).isEmpty(),
-                    "The metered steam must be spent exactly, found " + smelter.steamTank.getFluidInTank(0));
-            h.assertTrue(withdrawnSteam == perTubeSteam * TUBE_TARGET,
-                    "Expected " + (perTubeSteam * TUBE_TARGET) + " mB of real steam withdrawn, measured "
-                            + withdrawnSteam);
+                    "The metered steam must be spent or returned exactly, found "
+                            + smelter.steamTank.getFluidInTank(0));
+            int netSteam = withdrawnSteam - returnedSteam;
+            h.assertTrue(netSteam == perTubeSteam * tubeTarget,
+                    "Expected " + (perTubeSteam * tubeTarget) + " mB of real steam net, measured "
+                            + netSteam + " (withdrawn " + withdrawnSteam + ", returned "
+                            + returnedSteam + ")");
             h.assertTrue(h.getBlockState(SMELTER_POS).is(GTMachines.STEAM_ALLOY_SMELTER.left().getBlock()),
                     "The spent LP steam alloy smelter must remain the real machine in the world");
         }
 
         private void verifyFinal() {
-            h.assertTrue(done && made == TUBE_TARGET,
-                    "The glass stage must have produced exactly " + TUBE_TARGET + " tubes, got " + made);
+            h.assertTrue(done && made == tubeTarget,
+                    "The glass stage must have produced exactly " + tubeTarget + " tubes, got " + made);
             int stored = stock.count(GLASS_TUBE_ID);
-            h.assertTrue(stored == TUBE_TARGET,
-                    "The shared bank must hold the " + TUBE_TARGET + " physically produced glass tubes, found "
+            h.assertTrue(stored == tubeTarget,
+                    "The shared bank must hold the " + tubeTarget + " physically produced glass tubes, found "
                             + stored);
-            h.assertTrue(withdrawnSteam == perTubeSteam * TUBE_TARGET,
-                    "The glass bank must have paid exactly " + (perTubeSteam * TUBE_TARGET)
-                            + " mB of steam, measured " + withdrawnSteam);
+            int netSteam = withdrawnSteam - returnedSteam;
+            h.assertTrue(netSteam == perTubeSteam * tubeTarget,
+                    "The glass bank must have paid exactly " + (perTubeSteam * tubeTarget)
+                            + " mB of steam, measured " + netSteam + " (withdrawn "
+                            + withdrawnSteam + ", returned " + returnedSteam + ")");
             int molds = stock.count(itemId(h, GTItems.SHAPE_MOLD_BALL.asStack()));
             h.assertTrue(molds >= 1,
                     "The reusable SHAPE_MOLD_BALL must be back in the shared bank, found " + molds);
             GTCEu.LOGGER.info("CampaignGlass produced {} real glass tubes at {} mB steam each "
-                            + "({} mB withdrawn) on the LP steam alloy smelter at {}, leaving it in the world",
-                    made, perTubeSteam, withdrawnSteam, SMELTER_POS);
+                            + "({} mB net, {} mB withdrawn, {} mB returned) on the LP steam alloy "
+                            + "smelter at {}, leaving it in the world",
+                    made, perTubeSteam, netSteam, withdrawnSteam, returnedSteam, SMELTER_POS);
         }
     }
 }

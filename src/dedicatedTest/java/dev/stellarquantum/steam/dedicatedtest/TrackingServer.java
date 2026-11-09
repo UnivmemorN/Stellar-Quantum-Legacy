@@ -114,10 +114,12 @@ public final class TrackingServer {
         var level = server.overworld();
         if (phase == Phase.PLACE_STRUCTURE) {
             placeStructure(server);
+            PressureTracking.place(level, controller);
             phase = Phase.WAIT_FOR_FORMATION;
         }
         var machine = (SteamParallelMultiblockMachine) MetaMachine.getMachine(level, controller);
         if (phase == Phase.WAIT_FOR_FORMATION && machine.isFormed()) {
+            if (!PressureTracking.serverReady(level, controller)) return;
             if (!server.getPlayerList().getPlayers().isEmpty()) {
                 throw new AssertionError("Player joined before formation");
             }
@@ -185,17 +187,32 @@ public final class TrackingServer {
             // The isolated circuit replacement trial is verified on the server's own effective
             // recipe manager. The trial switch belongs to this server JVM only; the client is
             // always launched at the stock value and proves the synced set afterwards.
-            boolean circuitTrial = CircuitReplacementTracking.trackingExpected();
+            boolean pressureTrial = PressureTrialTracking.expected();
+            boolean circuitTrial = PressureTrialTracking.circuitTrialExpected();
             CircuitReplacementTracking.requireLocalMode(circuitTrial, "server");
             Map<String, String> circuitRecipes =
-                    CircuitReplacementTracking.observe(level, circuitTrial, "server");
+                    CircuitReplacementTracking.observe(level, circuitTrial, pressureTrial, "server");
             TrackingProtocol.writeProperties("circuit-recipes", circuitRecipes);
+            // The bronze pressure trial is observed on the same raw manager. Its expectation
+            // signal is shared, while the two production switches stay on this server JVM only.
+            PressureTrialTracking.requireLocalMode(pressureTrial, "server");
+            Map<String, String> pressureRecipes =
+                    PressureTrialTracking.observe(level, pressureTrial, "server");
+            TrackingProtocol.writeProperties("pressure-recipes", pressureRecipes);
             TrackingProtocol.writeProperties("steam-exhaust",
                     ElectronicRecipeSync.steamExhaustObservation());
             TrackingProtocol.log("ASSERT circuit recipe manager mode="
                     + (circuitTrial ? "trial" : "baseline") + " entries=" + circuitRecipes.size()
                     + " hatchLv=" + circuitRecipes.get("heat-input.lv")
                     + " hatchMv=" + circuitRecipes.get("heat-input.mv"));
+            TrackingProtocol.log("ASSERT pressure recipe manager mode="
+                    + (pressureTrial ? "pressure" : "stock") + " entries="
+                    + pressureRecipes.size() + " handTube=" + pressureRecipes.get("hand-tube")
+                    + " removedHeatTubes=" + pressureRecipes.get("removed.heatTubes")
+                    + " craftingPages=" + pressureRecipes.get("count.crafting")
+                    + " machinePages=" + pressureRecipes.get("count.machinePages")
+                    + " lvRecipes=" + pressureRecipes.get("count.recipes")
+                    + " filtered=" + pressureRecipes.get("count.removed"));
             TrackingProtocol.log("ASSERT producer frozen unformed=true throttle="
                     + initialProducerSnapshot.get("throttle") + " burnProgress="
                     + initialProducerSnapshot.get("burnProgress") + " temperature="
@@ -209,7 +226,10 @@ public final class TrackingServer {
                     + EvaporationLavaRecipeSync.specs().size()
                     + "; electronic native HU recipes="
                     + ElectronicRecipeSync.specs().size()
-                    + " (8 heat_electronic_processor + 1 heat_chemical)"
+                    + " (" + ElectronicRecipeSync.processorCount()
+                    + " heat_electronic_processor + " + ElectronicRecipeSync.CHEMICAL_COUNT
+                    + " heat_chemical, filtered pressure fallbacks="
+                    + ElectronicRecipeSync.removedCount() + ")"
                     + "; survival crafting targets=" + SurvivalRecipeSync.EXPECTED_PATHS.size()
                     + " (18 heat ports + 8 controls/items + 4 large combustors + 2 steam hatches); "
                     + "G dust recycling absent; forward latex extractor control present"
@@ -283,13 +303,23 @@ public final class TrackingServer {
             }
             case WAIT_FOR_CLIENT_RESULT -> {
                 if (TrackingProtocol.has("client-pass") && targetRewatched) {
-                    if (!TrackingProtocol.has("client-circuit-recipes")) return;
+                    if (!TrackingProtocol.has("client-circuit-recipes")
+                            || !TrackingProtocol.has("client-pressure-recipes")) {
+                        return;
+                    }
                     Map<String, String> clientRecipes =
                             TrackingProtocol.readProperties("client-circuit-recipes");
                     CircuitReplacementTracking.requireMatches(
                             TrackingProtocol.readProperties("circuit-recipes"), clientRecipes);
+                    Map<String, String> clientPressure =
+                            TrackingProtocol.readProperties("client-pressure-recipes");
+                    PressureTrialTracking.requireMatches(
+                            TrackingProtocol.readProperties("pressure-recipes"), clientPressure);
                     TrackingProtocol.log("ASSERT connected client circuit recipe manager matches "
                             + "the server evidence map (" + clientRecipes.size() + " entries)");
+                    TrackingProtocol.log("ASSERT connected client pressure recipe manager matches "
+                            + "the server evidence map (" + clientPressure.size() + " entries, mode="
+                            + clientPressure.get("mode") + ")");
                     TrackingProtocol.write("server-pass", "PASS");
                     phase = Phase.WAIT_FOR_CLIENT_ACKNOWLEDGEMENT;
                 }
@@ -593,6 +623,8 @@ public final class TrackingServer {
             throw new AssertionError("Electronic recipe inspection requires a server level");
         }
         ElectronicRecipeSync.requireExpectedFixtureCount();
+        ElectronicRecipeSync.requirePressureRemovalVisible(serverLevel.getRecipeManager(),
+                PressureTrialTracking.expected(), "server");
         Map<String, GTRecipe> recipes = new LinkedHashMap<>();
         int processorRecipes = 0;
         for (Recipe<?> raw : serverLevel.getRecipeManager().getRecipes()) {
@@ -601,9 +633,9 @@ public final class TrackingServer {
                 if (ElectronicRecipeSync.isProcessor(recipe)) processorRecipes++;
             }
         }
-        if (processorRecipes != ElectronicRecipeSync.PROCESSOR_COUNT) {
+        if (processorRecipes != ElectronicRecipeSync.processorCount()) {
             throw new AssertionError("The recipe manager must hold exactly "
-                    + ElectronicRecipeSync.PROCESSOR_COUNT
+                    + ElectronicRecipeSync.processorCount()
                     + " heat_electronic_processor recipes, found " + processorRecipes);
         }
         Map<String, String> fingerprints = new LinkedHashMap<>();
@@ -616,9 +648,9 @@ public final class TrackingServer {
             ElectronicRecipeSync.requireMatches(recipe, spec, "server");
             fingerprints.put("recipe." + spec.path(), ElectronicRecipeSync.fingerprint(recipe));
         }
-        if (fingerprints.size() != ElectronicRecipeSync.EXPECTED_COUNT) {
+        if (fingerprints.size() != ElectronicRecipeSync.expectedCount()) {
             throw new AssertionError("The electronic server observation must publish exactly "
-                    + ElectronicRecipeSync.EXPECTED_COUNT + " fingerprints, found "
+                    + ElectronicRecipeSync.expectedCount() + " fingerprints, found "
                     + fingerprints.size());
         }
         return fingerprints;

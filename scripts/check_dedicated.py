@@ -1,7 +1,7 @@
 """Run Forge restart, steam delivery restart, thermal heat-furnace restart, native HU chemistry
 restart, wood-chain bioprocess restart, thermal ore/coke restart, evaporation/lava thermal restart,
-boiler/drill utility restart, multiplayer tracking and isolated circuit-replacement tracking checks
-in isolated worlds."""
+boiler/drill utility restart, multiplayer tracking, isolated circuit-replacement tracking and
+isolated bronze-pressure tracking checks in isolated worlds."""
 
 import argparse
 from contextlib import contextmanager, ExitStack
@@ -112,7 +112,7 @@ def wait_for(description, predicate):
         time.sleep(0.25)
 
 
-def allocate_session(results, exclude_port=None):
+def allocate_session(results, exclude_ports=()):
     """Create a fresh isolated run directory with its own exchange, worlds, client config and port."""
     session = Path(tempfile.mkdtemp(prefix="check-", dir=results))
     (session / "exchange").mkdir()
@@ -134,22 +134,46 @@ def allocate_session(results, exclude_port=None):
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
-        if port != exclude_port:
+        if port not in exclude_ports:
             return session, port
 
 
-def run_tracking_suite(java, session, server_dir, port, trial):
+# Production trial switches are forwarded to the dedicated server only. The stock client must
+# never receive them; it receives only the separate expectation signal.
+PRODUCTION_FLAGS = ("-PbronzePressureTrial", "-PcircuitTrial",
+                    "-Dstellar_quantum_steam.bronzePressureTrial",
+                    "-Dstellar_quantum_steam.circuitReplacement")
+
+
+def require_stock_client(arguments):
+    leaked = [argument for argument in arguments if argument.startswith(PRODUCTION_FLAGS)]
+    if leaked:
+        raise RuntimeError(f"Production trial flags leaked into the stock tracking client: {leaked}")
+
+
+def run_tracking_suite(java, session, server_dir, port, trial, pressure=False):
     """Run the one-client handshake in a session created only for this tracking run.
 
-    The baseline and the trial never share an exchange directory, world, log, result file or port,
-    so an old server-ready or PASS file cannot satisfy the handshake.
+    The baseline, circuit trial and pressure trial never share an exchange directory, world, log,
+    result file or port, so an old server-ready or PASS file cannot satisfy the handshake. The
+    pressure suite forwards both production switches to its dedicated server only and gives both
+    JVMs the separate pressure expectation signal.
     """
-    tracking_property = f"-PdedicatedCircuitTracking={'true' if trial else 'false'}"
-    server_properties = [tracking_property]
-    if trial:
-        # The production recipe switch is forwarded to the dedicated server JVM only. The stock
-        # client is launched without it and receives the trial set through normal recipe sync.
-        server_properties.append("-PcircuitTrial=true")
+    tracking_property = f"-PdedicatedCircuitTracking={'true' if trial or pressure else 'false'}"
+    if pressure:
+        # The pressure profile implies the circuit JVM switch, so this suite passes both Gradle
+        # switches together (a supported server-side combination) plus the two expectation
+        # signals. The stock client below still receives neither production switch.
+        server_properties = [tracking_property, "-PdedicatedPressureTracking=true",
+                             "-PbronzePressureTrial=true", "-PcircuitTrial=true"]
+        client_properties = [tracking_property, "-PdedicatedPressureTracking=true"]
+    elif trial:
+        server_properties = [tracking_property, "-PcircuitTrial=true"]
+        client_properties = [tracking_property]
+    else:
+        server_properties = [tracking_property]
+        client_properties = [tracking_property]
+    require_stock_client(client_properties)
     with ExitStack() as stack:
         server = launch(stack, java, session, server_dir, port, "tracking-server",
                         *server_properties)
@@ -159,7 +183,7 @@ def run_tracking_suite(java, session, server_dir, port, trial):
             return (session / "exchange/server-ready").is_file()
         wait_for("the tracking server to form its machine", ready)
         client = launch(stack, java, session, server_dir, port, "tracking-client",
-                        tracking_property)
+                        *client_properties)
         def both_finished():
             server_done = finished(server, session, "tracking-server")
             client_done = finished(client, session, "tracking-client")
@@ -174,7 +198,8 @@ def run_suite(suite, server_dir):
     results = ROOT / "run/dedicatedChecks"
     results.mkdir(parents=True, exist_ok=True)
     session = port = None
-    if suite != "circuit-tracking":
+    trial_port = pressure_port = None
+    if suite not in ("circuit-tracking", "pressure-tracking"):
         session, port = allocate_session(results)
         print(f"Isolated run: {session}", flush=True)
     if suite in ("restart", "all"):
@@ -304,11 +329,23 @@ def run_suite(suite, server_dir):
     if suite in ("circuit-tracking", "all"):
         # The trial gets a second, entirely independent session: its own exchange, world, logs,
         # results and port, so it can never observe the baseline's leftovers.
-        trial_session, trial_port = allocate_session(results, exclude_port=port)
+        trial_session, trial_port = allocate_session(
+            results, exclude_ports={p for p in (port,) if p is not None})
         print(f"Isolated circuit-tracking run: {trial_session}", flush=True)
         run_tracking_suite(java, trial_session, server_dir, trial_port, trial=True)
         if session is None:
             session = trial_session
+    if suite in ("pressure-tracking", "all"):
+        # The pressure trial is a third, independent session. It receives both production
+        # switches on its own dedicated server; its client stays stock and gets the expectation
+        # signal only.
+        pressure_session, pressure_port = allocate_session(
+            results, exclude_ports={p for p in (port, trial_port) if p is not None})
+        print(f"Isolated pressure-tracking run: {pressure_session}", flush=True)
+        run_tracking_suite(java, pressure_session, server_dir, pressure_port, trial=True,
+                           pressure=True)
+        if session is None:
+            session = pressure_session
     print(f"PASS: {suite} ({session})")
 
 
@@ -320,7 +357,8 @@ if __name__ == "__main__":
                                           "thermal-ore-coke-restart",
                                           "thermal-evaporation-lava-restart",
                                           "thermal-utility-restart", "tracking",
-                                          "circuit-tracking", "all"], default="all", nargs="?")
+                                          "circuit-tracking", "pressure-tracking", "all"], default="all",
+                        nargs="?")
     parser.add_argument("--server-dir", type=Path, default=ROOT / "run/dedicatedTestServer",
                         help="dedicated test instance with its own EULA, whitelist and configuration")
     args = parser.parse_args()
