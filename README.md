@@ -202,6 +202,8 @@ ULV 发射器、传感器、力场发生器和燃料配方均沿用 1.9 参数�
 
 ## 回归测试
 
+[下载玩家包 R2](https://raw.githubusercontent.com/UnivmemorN/Stellar-Quantum-Legacy/main/pack/GTSteam-Modern-1.20.1-a916fe7-r2.mrpack)，导入 HMCL 或 Prism Launcher。它使用 Forge 47.4.18、GTM 7.5.3 和附属构建 `a916fe7`，增加连锁采集、渲染、光影、动态光源及内存优化。两种电路模式、蒸汽时代设计图对照和后续耐雨验收清单见[玩家包说明](docs/player-pack.md)。
+
 ### 隔离的电路替换试验
 
 运行 `.\gradlew.bat --offline -PcircuitTrial=true runGameTestServer` 会在 `run/circuitGameTestServer` 的独立世界加载试验配方。日常启动、普通 `build` 和默认专服继续使用原有电路入口。双进程检查用 `python scripts/check_dedicated.py circuit-tracking --server-dir <隔离专服目录>`，只给专服启用试验，客户端通过正常登录同步配方。
