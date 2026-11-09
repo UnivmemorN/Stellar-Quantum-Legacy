@@ -328,5 +328,13 @@
   "stellar_quantum_steam.machine.heat_brewing_vat.heat": "Heat: %s / %s HU",
   "stellar_quantum_steam.machine.heat_brewing_vat.temperature": "Temperature: %s K",
   "stellar_quantum_steam.machine.heat_fermenter.heat": "Heat: %s / %s HU",
-  "stellar_quantum_steam.machine.heat_fermenter.temperature": "Temperature: %s K"
+  "stellar_quantum_steam.machine.heat_fermenter.temperature": "Temperature: %s K",
+  "block.stellar_quantum_steam.heat_coke_oven": "Heat Coke Oven",
+  "stellar_quantum_steam.machine.heat_coke_oven.tooltip": "Up to 4 parallels; preserves all products. Fluid-producing recipes require available fluid outputs. Zero-EU recipes still require heat and temperature.",
+  "stellar_quantum_steam.machine.heat_coke_oven.heat": "Heat: %s / %s HU",
+  "stellar_quantum_steam.machine.heat_coke_oven.temperature": "Temperature: %s K",
+  "block.stellar_quantum_steam.heat_thermal_centrifuge": "Heat Thermal Centrifuge",
+  "stellar_quantum_steam.machine.heat_thermal_centrifuge.tooltip": "Up to 8 parallels, limited by materials and temperature budget. Preserves all products and thermal recipe chance calculations.",
+  "stellar_quantum_steam.machine.heat_thermal_centrifuge.heat": "Heat: %s / %s HU",
+  "stellar_quantum_steam.machine.heat_thermal_centrifuge.temperature": "Temperature: %s K"
 }

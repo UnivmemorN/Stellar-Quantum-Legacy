@@ -8,6 +8,7 @@ import com.gregtechceu.gtceu.api.machine.MachineDefinition;
 import com.gregtechceu.gtceu.common.data.GTBlocks;
 import com.gregtechceu.gtceu.common.data.GTMachines;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
+import com.gregtechceu.gtceu.common.data.machines.GTMultiMachines;
 import com.gregtechceu.gtceu.data.recipe.CustomTags;
 import com.gregtechceu.gtceu.data.recipe.VanillaRecipeHelper;
 import it.unimi.dsi.fastutil.Pair;
@@ -146,6 +147,28 @@ final class ThermalCrafting {
                 'G', CustomTags.LV_CIRCUITS,
                 'M', ulvMachine("ulv_fermenter"),
                 'F', material(TagPrefix.screw, GTMaterials.Tin));
+
+        // Source heat coke oven: CGC / FMF / CGC with steel solid casing, the LV circuit tag in
+        // the top and bottom middle, steel firebox on the middle sides and the native coke oven
+        // controller.
+        VanillaRecipeHelper.addShapedRecipe(provider, id("heat_coke_oven"),
+                ThermalMachines.HEAT_COKE_OVEN.asStack(),
+                "CGC", "FMF", "CGC",
+                'C', new ItemStack(GTBlocks.CASING_STEEL_SOLID.get()),
+                'G', CustomTags.LV_CIRCUITS,
+                'F', new ItemStack(GTBlocks.FIREBOX_STEEL.get()),
+                'M', GTMultiMachines.COKE_OVEN.asStack());
+
+        // Source heat thermal centrifuge: CGC / FMF / CGC with steel solid casing, the LV circuit
+        // tag in the top and bottom middle, steel screws and our ULV thermal centrifuge
+        // controller.
+        VanillaRecipeHelper.addShapedRecipe(provider, id("heat_thermal_centrifuge"),
+                ThermalMachines.HEAT_THERMAL_CENTRIFUGE.asStack(),
+                "CGC", "FMF", "CGC",
+                'C', new ItemStack(GTBlocks.CASING_STEEL_SOLID.get()),
+                'G', CustomTags.LV_CIRCUITS,
+                'F', material(TagPrefix.screw, GTMaterials.Steel),
+                'M', ulvMachine("ulv_thermal_centrifuge"));
     }
 
     private static void addSourceRecipes(Consumer<FinishedRecipe> provider, String baseId,

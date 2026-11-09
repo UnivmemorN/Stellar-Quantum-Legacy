@@ -88,6 +88,8 @@ public final class SteamMachines {
         controllers.add(ThermalMachines.HEAT_CRACKING_UNIT);
         controllers.add(ThermalMachines.HEAT_BREWING_VAT);
         controllers.add(ThermalMachines.HEAT_FERMENTER);
+        controllers.add(ThermalMachines.HEAT_COKE_OVEN);
+        controllers.add(ThermalMachines.HEAT_THERMAL_CENTRIFUGE);
         CONTROLLERS = List.copyOf(controllers);
     }
 

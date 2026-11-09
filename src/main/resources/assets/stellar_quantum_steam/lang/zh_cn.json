@@ -328,5 +328,13 @@
   "stellar_quantum_steam.machine.heat_brewing_vat.heat": "热量：%s / %s HU",
   "stellar_quantum_steam.machine.heat_brewing_vat.temperature": "温度：%s K",
   "stellar_quantum_steam.machine.heat_fermenter.heat": "热量：%s / %s HU",
-  "stellar_quantum_steam.machine.heat_fermenter.temperature": "温度：%s K"
+  "stellar_quantum_steam.machine.heat_fermenter.temperature": "温度：%s K",
+  "block.stellar_quantum_steam.heat_coke_oven": "热力焦炉",
+  "stellar_quantum_steam.machine.heat_coke_oven.tooltip": "标称最多 4 并行，保留全部产物；产液配方需要可用的流体出口。零 EU 配方仍需热量与温度。",
+  "stellar_quantum_steam.machine.heat_coke_oven.heat": "热量：%s / %s HU",
+  "stellar_quantum_steam.machine.heat_coke_oven.temperature": "温度：%s K",
+  "block.stellar_quantum_steam.heat_thermal_centrifuge": "热力高温离心机",
+  "stellar_quantum_steam.machine.heat_thermal_centrifuge.tooltip": "标称最多 8 并行，实际受原料与温度预算限制；保留全部产物与热力配方的概率计算。",
+  "stellar_quantum_steam.machine.heat_thermal_centrifuge.heat": "热量：%s / %s HU",
+  "stellar_quantum_steam.machine.heat_thermal_centrifuge.temperature": "温度：%s K"
 }

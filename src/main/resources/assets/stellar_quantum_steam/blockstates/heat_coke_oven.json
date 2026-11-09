@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "stellar_quantum_steam:block/machine/heat_coke_oven",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "stellar_quantum_steam:block/machine/heat_coke_oven"
+    },
+    "facing=south": {
+      "model": "stellar_quantum_steam:block/machine/heat_coke_oven",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stellar_quantum_steam:block/machine/heat_coke_oven",
+      "y": 270
+    }
+  }
+}

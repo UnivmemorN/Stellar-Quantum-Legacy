@@ -60,6 +60,7 @@ public final class EmiClientTest {
     private static final Set<String> SHAPED_CONTROLLERS = Set.of(
             "heat_furnace", "heat_alloy_furnace", "heat_chemical_reactor",
             "heat_distillation_tower", "heat_cracking_unit", "heat_brewing_vat", "heat_fermenter",
+            "heat_coke_oven", "heat_thermal_centrifuge",
             "low_pressure_solid_combustor", "low_pressure_fluid_combustor",
             "high_pressure_solid_combustor", "high_pressure_fluid_combustor");
     /**

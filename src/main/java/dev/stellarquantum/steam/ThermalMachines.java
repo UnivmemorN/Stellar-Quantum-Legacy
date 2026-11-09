@@ -24,7 +24,7 @@ import java.util.function.Function;
  * Registration root of the thermal series: all six ordinary and six dense coal, lava and solar
  * heat sources, the nine input and nine output heat hatch tiers, the heat furnace, the heat
  * alloy furnace, the native-HU heat chemical reactor and the native-HU distillation tower,
- * cracking unit, heat brewing vat and heat fermenter.
+ * cracking unit, heat brewing vat, heat fermenter, heat coke oven and heat thermal centrifuge.
  *
  * <p>{@link #LEAD_COAL_COMBUSTOR} and {@link #LV_HEAT_INPUT_HATCH}/{@link #LV_HEAT_OUTPUT_HATCH}
  * are aliases into the arrays and keep their historical ids ({@code coal_combustor_lead},
@@ -75,6 +75,8 @@ public final class ThermalMachines {
     public static final MultiblockMachineDefinition HEAT_CRACKING_UNIT;
     public static final MultiblockMachineDefinition HEAT_BREWING_VAT;
     public static final MultiblockMachineDefinition HEAT_FERMENTER;
+    public static final MultiblockMachineDefinition HEAT_COKE_OVEN;
+    public static final MultiblockMachineDefinition HEAT_THERMAL_CENTRIFUGE;
 
     /** Single-block machines of the batch: 36 sources plus 18 heat hatches, in tab order. */
     public static final List<MachineDefinition> SINGLE_MACHINES;
@@ -232,6 +234,40 @@ public final class ThermalMachines {
                         GTCEu.id("block/multiblock/pyrolyse_oven"))
                 .register();
 
+        // Native HU heat coke oven: the source 3x3x4 pipe/firebox shell of the coke oven map.
+        // Fluid outputs are the necessary adaptation so creosote and CO2 can be recovered; all
+        // outputs are preserved and output voiding is refused by the controller.
+        HEAT_COKE_OVEN = GTSteamModern.REGISTRATE
+                .multiblock("heat_coke_oven", HeatCokeOvenMachine::new)
+                .rotationState(RotationState.NON_Y_AXIS)
+                .allowExtendedFacing(false)
+                .appearanceBlock(GTBlocks.CASING_STEEL_SOLID)
+                .recipeType(GTRecipeTypes.COKE_OVEN_RECIPES)
+                .tooltips(Component.translatable("stellar_quantum_steam.machine.heat.startup_hint"))
+                .recipeModifier(CokeOvenThermalProcessing.recipeModifier(HeatCokeOvenMachine.PARALLEL_LIMIT),
+                        true)
+                .pattern(HeatCokeOvenMachine::pattern)
+                .workableCasingModel(GTCEu.id("block/casings/solid/machine_casing_solid_steel"),
+                        GTCEu.id("block/multiblock/coke_oven"))
+                .register();
+
+        // Native HU heat thermal centrifuge: the source 5x3x5 firebox shell of the thermal
+        // centrifuge map. Same shared HU bank handling and the source parallel limit of eight.
+        HEAT_THERMAL_CENTRIFUGE = GTSteamModern.REGISTRATE
+                .multiblock("heat_thermal_centrifuge", HeatThermalCentrifugeMachine::new)
+                .rotationState(RotationState.NON_Y_AXIS)
+                .allowExtendedFacing(false)
+                .appearanceBlock(GTBlocks.CASING_STEEL_SOLID)
+                .recipeType(GTRecipeTypes.THERMAL_CENTRIFUGE_RECIPES)
+                .tooltips(Component.translatable("stellar_quantum_steam.machine.heat.startup_hint"))
+                .recipeModifier(
+                        ThermalCentrifugeProcessing.recipeModifier(HeatThermalCentrifugeMachine.PARALLEL_LIMIT),
+                        true)
+                .pattern(HeatThermalCentrifugeMachine::pattern)
+                .workableCasingModel(GTCEu.id("block/casings/solid/machine_casing_solid_steel"),
+                        GTCEu.id("block/machines/thermal_centrifuge"))
+                .register();
+
         List<MachineDefinition> singles = new ArrayList<>(SOURCE_TIERS * 6 + HATCH_TIERS * 2);
         Collections.addAll(singles, COAL_COMBUSTOR);
         Collections.addAll(singles, DENSE_COAL_COMBUSTOR);
@@ -244,7 +280,8 @@ public final class ThermalMachines {
         SINGLE_MACHINES = List.copyOf(singles);
 
         CONTROLLERS = List.of(HEAT_FURNACE, HEAT_ALLOY_FURNACE, HEAT_CHEMICAL_REACTOR,
-                HEAT_DISTILLATION_TOWER, HEAT_CRACKING_UNIT, HEAT_BREWING_VAT, HEAT_FERMENTER);
+                HEAT_DISTILLATION_TOWER, HEAT_CRACKING_UNIT, HEAT_BREWING_VAT, HEAT_FERMENTER,
+                HEAT_COKE_OVEN, HEAT_THERMAL_CENTRIFUGE);
     }
 
     private ThermalMachines() {}

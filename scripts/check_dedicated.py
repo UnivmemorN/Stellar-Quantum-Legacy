@@ -1,5 +1,5 @@
 """Run Forge restart, thermal heat-furnace restart, native HU chemistry restart, wood-chain
-bioprocess restart and multiplayer tracking checks in isolated worlds."""
+bioprocess restart, thermal ore/coke restart and multiplayer tracking checks in isolated worlds."""
 
 import argparse
 from contextlib import contextmanager, ExitStack
@@ -118,7 +118,7 @@ def run_suite(suite, server_dir):
     session = Path(tempfile.mkdtemp(prefix="check-", dir=results))
     (session / "exchange").mkdir()
     for world in ("restart", "thermal", "chemistry", "tracking", "coal-tower", "coal-cracking",
-                  "brewing", "fermenter"):
+                  "brewing", "fermenter", "coke-oven", "thermal-centrifuge"):
         server_config = session / "worlds" / world / "serverconfig"
         server_config.mkdir(parents=True)
         (server_config / "forge-server.toml").write_text(
@@ -188,6 +188,23 @@ def run_suite(suite, server_dir):
                     wait_for(scenario, lambda: finished(server, session, scenario))
                     if not (session / "worlds" / world / "level.dat").is_file():
                         raise RuntimeError(f"Dedicated server did not save the {world} fixture in this run's world")
+    if suite in ("thermal-ore-coke-restart", "all"):
+        # Four real JVMs on two isolated ore/coke worlds: the coke-oven pair runs the native
+        # 500-tick / 0-EU cactus recipe at four parallels (202 ticks / 7 HU/t / 473 K) beside a
+        # preheated high pressure combustor; the thermal-centrifuge pair runs the native iron
+        # crushed-ore recipe at one parallel (162 ticks / 7 HU/t / 473 K) with its 1/3 chanced
+        # byproduct resolved from the persisted GTM chance cache. Both halt around twenty working
+        # ticks and finish the same batch after the restart.
+        for world, scenarios in (("coke-oven", ("heat-coke-oven-restart-save",
+                                                "heat-coke-oven-restart-resume")),
+                                 ("thermal-centrifuge", ("heat-thermal-centrifuge-restart-save",
+                                                         "heat-thermal-centrifuge-restart-resume"))):
+            for scenario in scenarios:
+                with ExitStack() as stack:
+                    server = launch(stack, java, session, server_dir, port, scenario)
+                    wait_for(scenario, lambda: finished(server, session, scenario))
+                    if not (session / "worlds" / world / "level.dat").is_file():
+                        raise RuntimeError(f"Dedicated server did not save the {world} fixture in this run's world")
     if suite in ("tracking", "all"):
         with ExitStack() as stack:
             server = launch(stack, java, session, server_dir, port, "tracking-server")
@@ -208,7 +225,8 @@ def run_suite(suite, server_dir):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("suite", choices=["restart", "thermal-restart", "thermal-chemistry-restart",
-                                          "coal-chemistry-restart", "wood-bioprocess-restart", "tracking",
+                                          "coal-chemistry-restart", "wood-bioprocess-restart",
+                                          "thermal-ore-coke-restart", "tracking",
                                           "all"], default="all", nargs="?")
     parser.add_argument("--server-dir", type=Path, default=ROOT / "run/dedicatedTestServer",
                         help="dedicated test instance with its own EULA, whitelist and configuration")
