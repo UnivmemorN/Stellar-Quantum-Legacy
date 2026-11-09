@@ -7,14 +7,17 @@ import com.gregtechceu.gtceu.api.data.chemical.material.Material;
 import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gregtechceu.gtceu.api.recipe.GTRecipeType;
+import com.gregtechceu.gtceu.api.recipe.content.Content;
 import com.gregtechceu.gtceu.common.data.GTItems;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
+import com.gregtechceu.gtceu.common.item.IntCircuitBehaviour;
 import dev.stellarquantum.steam.GTSteamModern;
 import dev.stellarquantum.steam.SteamItems;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapedRecipe;
@@ -164,15 +167,21 @@ final class CircuitReplacementContract {
                 id + " must produce " + outputCount + " native vacuum tubes");
     }
 
-    /** Plain assembler route: 120 t at 7 EU/t for one glass tube, one bolt and two copper wires. */
+    /**
+     * Plain assembler route: 120 t at 7 EU/t for one glass tube, one bolt and two copper wires, plus
+     * the source's fourth, not-consumed circuit-1 input. GTM 7.5.3 {@code CircuitRecipes} declares
+     * that catalyst as {@code circuitMeta(1)}, so the route has four item inputs, not three.
+     */
     private static void assertPlainTube(GameTestHelper helper) {
         ResourceLocation id = gtceu("assembler/vacuum_tube_plain");
         GTRecipe recipe = requiredGt(helper, id, GTRecipeTypes.ASSEMBLER_RECIPES);
         helper.assertTrue(recipe.duration == 120 && recipe.getInputEUt().getTotalEU() == 7,
                 id + " must run 120 ticks at 7 EU/t, found " + recipe.duration + " at "
                         + recipe.getInputEUt().getTotalEU());
-        helper.assertTrue(recipe.getInputContents(ItemRecipeCapability.CAP).size() == 3,
-                id + " must declare exactly three item inputs");
+        List<Content> itemInputs = recipe.getInputContents(ItemRecipeCapability.CAP);
+        helper.assertTrue(itemInputs.size() == 4,
+                id + " must declare four item inputs: three consumed ingredients and one"
+                        + " not-consumed circuit-1 catalyst, found " + itemInputs);
         helper.assertTrue(CoalTestRig.inputItem(recipe, GTItems.GLASS_TUBE.get()) == 1
                         && CoalTestRig.inputItem(recipe,
                         ChemicalHelper.get(TagPrefix.bolt, GTMaterials.Steel).getItem()) == 1
@@ -180,11 +189,33 @@ final class CircuitReplacementContract {
                         ChemicalHelper.get(TagPrefix.wireGtSingle, GTMaterials.Copper).getItem())
                         == 2,
                 id + " must consume one glass tube, one steel bolt and two copper wires");
+        assertPlainCircuit(helper, id, itemInputs.get(3));
         helper.assertTrue(recipe.getInputContents(FluidRecipeCapability.CAP).isEmpty(),
                 id + " must not consume red alloy");
         helper.assertTrue(recipe.getOutputContents(ItemRecipeCapability.CAP).size() == 1
                         && CoalTestRig.outputItem(recipe, GTItems.VACUUM_TUBE.get()) == 2,
                 id + " must produce two native vacuum tubes");
+    }
+
+    /**
+     * The fourth plain-tube input is a catalyst: {@code chance == 0} keeps it unconsumed, it holds
+     * exactly one integrated circuit, and its circuit configuration is 1. The NBT-exact circuit
+     * ingredient cannot match configuration 2 or any other configuration.
+     */
+    private static void assertPlainCircuit(GameTestHelper helper, ResourceLocation id, Content fourth) {
+        Ingredient ingredient = ItemRecipeCapability.CAP.of(fourth.content);
+        ItemStack[] stacks = ingredient.getItems();
+        helper.assertTrue(fourth.chance == 0,
+                id + " fourth item input must be not-consumed, found chance " + fourth.chance);
+        helper.assertTrue(stacks.length == 1 && stacks[0].getCount() == 1
+                        && IntCircuitBehaviour.isIntegratedCircuit(stacks[0]),
+                id + " fourth item input must be exactly one integrated circuit, found "
+                        + Arrays.toString(stacks));
+        helper.assertTrue(IntCircuitBehaviour.getCircuitConfiguration(stacks[0]) == 1,
+                id + " fourth item input must select circuit 1, found "
+                        + IntCircuitBehaviour.getCircuitConfiguration(stacks[0]));
+        helper.assertFalse(ingredient.test(IntCircuitBehaviour.stack(2)),
+                id + " must not accept circuit 2 or any other configuration");
     }
     private static GTRecipe requiredGt(GameTestHelper helper, ResourceLocation id, GTRecipeType type) {
         Recipe<?> found = loaded(helper, id);
