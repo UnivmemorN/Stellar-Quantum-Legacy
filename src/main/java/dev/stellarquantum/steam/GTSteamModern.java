@@ -53,6 +53,10 @@ public final class GTSteamModern {
         UlvMachines.init();
         UlvGenerators.init();
         PrimitiveCombustors.init();
+        IndustrialCombustors.init();
+        // Register the two process fluid hatches (and their part abilities) before the steam
+        // structures that admit them build their patterns.
+        SteamProcessHatches.init();
         SteamMachines.init();
         LatexCollectorMachines.init();
         VulcanizingPresses.init();
@@ -62,6 +66,7 @@ public final class GTSteamModern {
     private void registerRecipeTypes(GTCEuAPI.RegisterEvent<ResourceLocation, GTRecipeType> event) {
         KilnRecipes.init();
         UlvRecipeTypes.init();
+        IndustrialCombustorFuels.init();
         SteamRubberRecipes.init();
         VulcanizingRecipes.init();
         // The native HU maps must be registered while the recipe type registry is open, before
@@ -87,6 +92,8 @@ public final class GTSteamModern {
             ThermalMachines.SINGLE_MACHINES.forEach(machine -> event.accept(machine.asStack()));
             event.accept(PrimitiveHatches.IMPORT_HATCH.asStack());
             event.accept(PrimitiveHatches.EXPORT_HATCH.asStack());
+            event.accept(SteamProcessHatches.IMPORT_HATCH.asStack());
+            event.accept(SteamProcessHatches.EXPORT_HATCH.asStack());
         }
         if (event.getTab() == GTCreativeModeTabs.ITEM.get()) {
             event.accept(SteamItems.ULV_ELECTRIC_MOTOR.asStack());

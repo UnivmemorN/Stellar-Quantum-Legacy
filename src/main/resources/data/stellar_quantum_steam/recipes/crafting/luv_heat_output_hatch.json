@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "PVP",
+    "hCP"
+  ],
+  "key": {
+    "P": {
+      "item": "gtceu:rhodium_plated_palladium_plate"
+    },
+    "C": {
+      "item": "gtceu:luv_machine_casing"
+    },
+    "V": {
+      "item": "gtceu:niobium_titanium_single_cable"
+    },
+    "h": {
+      "tag": "gtceu:tools/crafting_hammers"
+    }
+  },
+  "result": {
+    "item": "stellar_quantum_steam:luv_heat_output_hatch",
+    "count": 1
+  }
+}

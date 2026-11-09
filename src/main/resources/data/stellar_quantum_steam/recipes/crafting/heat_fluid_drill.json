@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PCP",
+    "FDF",
+    "PwP"
+  ],
+  "key": {
+    "P": {
+      "item": "gtceu:steel_plate"
+    },
+    "C": {
+      "item": "gtceu:solid_machine_casing"
+    },
+    "F": {
+      "item": "gtceu:steel_normal_fluid_pipe"
+    },
+    "D": {
+      "item": "gtceu:steel_drill_head"
+    },
+    "w": {
+      "tag": "gtceu:tools/crafting_wrenches"
+    }
+  },
+  "result": {
+    "item": "stellar_quantum_steam:heat_fluid_drill",
+    "count": 1
+  }
+}

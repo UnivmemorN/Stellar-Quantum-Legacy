@@ -98,17 +98,80 @@ public class ScalableStorageTest {
                                     machine.getStoredCount());
                     input.setStackInSlot(0, ItemStack.EMPTY);
                 })
-                .thenIdle(4)
-                .thenExecute(() -> {
+                .thenWaitUntil(() -> {
                     helper.assertTrue(machine.getUpgradeTier() == 0,
-                            "Removing the upgrade must return to the base tier");
+                            "Waiting for the removed upgrade to return the silo to the base tier");
+                    helper.assertTrue(machine.hasValidUpgrade(),
+                            "Waiting for the base-tier silo to become usable again");
+                })
+                .thenExecute(() -> {
+                    helper.assertTrue(machine.capacity() == ScalableStorageMachine.BASE_CAPACITY,
+                            "Removing the upgrade must restore the base capacity, found " +
+                                    machine.capacity());
                     helper.assertTrue(machine.getStoredCount() == 11_000_000,
                             "Removing an upgrade must not delete stored items, found " +
                                     machine.getStoredCount());
                     IItemHandlerModifiable capability = machine.getItemHandlerCap(null, false);
-                    ItemStack rejected = capability.insertItem(0, UtilityTestRig.taggedDiamond(1, 1), false);
+                    ItemStack rejected = capability.insertItem(0,
+                            UtilityTestRig.taggedDiamond(1, 1), false);
                     helper.assertTrue(rejected.getCount() == 1,
                             "An over-capacity store must reject further insertion");
+                    helper.assertTrue(machine.getStoredCount() == 11_000_000,
+                            "A rejected over-capacity insertion must not change the stored count, " +
+                                    "found " + machine.getStoredCount());
+                })
+                .thenExecute(() -> {
+                    IItemHandlerModifiable capability = machine.getItemHandlerCap(null, false);
+                    ItemStack extracted = capability.extractItem(0, 7_000_000, false);
+                    helper.assertTrue(extracted.getCount() == 7_000_000,
+                            "Extracting seven million items must return the full request, found " +
+                                    extracted.getCount());
+                    helper.assertTrue(extracted.is(Items.DIAMOND) && extracted.getTag() != null &&
+                                    extracted.getTag().getInt("rank") == 1,
+                            "Extracting seven million items must preserve the item identity");
+                    helper.assertTrue(machine.getStoredCount() == ScalableStorageMachine.BASE_CAPACITY,
+                            "Extracting seven million items must leave the store exactly at the " +
+                                    "base capacity, found " + machine.getStoredCount());
+                    ItemStack rejected = capability.insertItem(0,
+                            UtilityTestRig.taggedDiamond(1, 1), false);
+                    helper.assertTrue(rejected.getCount() == 1,
+                            "A store exactly at the base capacity must reject insertion");
+                    helper.assertTrue(machine.getStoredCount() == ScalableStorageMachine.BASE_CAPACITY,
+                            "A rejected insertion at the cap must not change the stored count, found " +
+                                    machine.getStoredCount());
+                })
+                .thenExecute(() -> {
+                    IItemHandlerModifiable capability = machine.getItemHandlerCap(null, false);
+                    ItemStack extracted = capability.extractItem(0, 1, false);
+                    helper.assertTrue(extracted.getCount() == 1,
+                            "Extracting exactly one item must return one item, found " +
+                                    extracted.getCount());
+                    helper.assertTrue(extracted.is(Items.DIAMOND) && extracted.getTag() != null &&
+                                    extracted.getTag().getInt("rank") == 1,
+                            "Extracting one item below the cap must preserve the item identity");
+                    helper.assertTrue(machine.getStoredCount() ==
+                                    ScalableStorageMachine.BASE_CAPACITY - 1,
+                            "Extracting one item must free exactly one slot below the cap, found " +
+                                    machine.getStoredCount());
+                    ItemStack accepted = capability.insertItem(0,
+                            UtilityTestRig.taggedDiamond(1, 1), false);
+                    helper.assertTrue(accepted.isEmpty(),
+                            "One free slot must accept exactly one item, left " + accepted.getCount());
+                    helper.assertTrue(machine.getStoredCount() == ScalableStorageMachine.BASE_CAPACITY,
+                            "The accepted item must refill the store to the cap, found " +
+                                    machine.getStoredCount());
+                    ItemStack extra = capability.insertItem(0,
+                            UtilityTestRig.taggedDiamond(64, 1), false);
+                    helper.assertTrue(extra.getCount() == 64,
+                            "A store refilled to the cap must reject every extra item, left " +
+                                    extra.getCount());
+                    helper.assertTrue(machine.getStoredCount() == ScalableStorageMachine.BASE_CAPACITY,
+                            "Rejected extra items must not change the stored count, found " +
+                                    machine.getStoredCount());
+                    helper.assertTrue(machine.getStoredType().is(Items.DIAMOND) &&
+                                    machine.getStoredType().getTag() != null &&
+                                    machine.getStoredType().getTag().getInt("rank") == 1,
+                            "The store must preserve the item identity through the cap boundary");
                 })
                 .thenSucceed();
     }

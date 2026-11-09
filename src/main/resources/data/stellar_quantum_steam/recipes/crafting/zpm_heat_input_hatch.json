@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PCP",
+    "PGP",
+    "wPP"
+  ],
+  "key": {
+    "P": {
+      "item": "gtceu:naquadah_alloy_plate"
+    },
+    "C": {
+      "item": "gtceu:zpm_machine_casing"
+    },
+    "G": {
+      "tag": "gtceu:circuits/zpm"
+    },
+    "w": {
+      "tag": "gtceu:tools/crafting_wrenches"
+    }
+  },
+  "result": {
+    "item": "stellar_quantum_steam:zpm_heat_input_hatch",
+    "count": 1
+  }
+}

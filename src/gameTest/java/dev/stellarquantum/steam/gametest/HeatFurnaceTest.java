@@ -5,17 +5,26 @@ import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gregtechceu.gtceu.api.recipe.content.Content;
 import com.gregtechceu.gtceu.api.recipe.ingredient.SizedIngredient;
 import com.gregtechceu.gtceu.common.data.GTBlocks;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.TransientCraftingContainer;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.minecraftforge.items.IItemHandlerModifiable;
+import net.minecraftforge.registries.ForgeRegistries;
 
 /**
  * End-to-end heat furnace tests.
@@ -52,10 +61,14 @@ public final class HeatFurnaceTest {
      * removes the LV heat input hatch while leaving the lead coal combustor physically in place
      * below the resulting hole. With no hatch above it, the combustor stores the burn heat in its
      * own 2048 HU store (the survival "preheat" step). Only once the real source itself reaches
-     * the 473 K recipe temperature is a fresh LV heat input hatch installed. The cached
-     * {@link HeatTestRig.FurnaceRig} still references the removed hatch, so the rig is re-resolved
-     * after the install and every post-install HU/T assertion reads the fresh hatch. The only
-     * inputs are one coal and one cobblestone; no fixture writes HU or temperature here.</p>
+     * the 473 K recipe temperature is a fresh LV heat input hatch installed. That replacement is
+     * crafted through the live vanilla recipe manager from independent literal early-LV
+     * ingredients (stock steel plates, a steel wrench, a real GTM LV circuit and the native GTM LV
+     * machine casing, itself crafted first from steel plates), and the block placed into the hole
+     * is the block of the assembled item. The cached {@link HeatTestRig.FurnaceRig} still
+     * references the removed hatch, so the rig is re-resolved after the install and every
+     * post-install HU/T assertion reads the fresh hatch. The only inputs are one coal and one
+     * cobblestone; no fixture writes HU or temperature here.</p>
      */
     @GameTest(template = HeatTestRig.TEMPLATE, timeoutTicks = 2000)
     public static void naturalCoalPreheatThenInstallHatchFormsAndSmeltsOneCobblestone(GameTestHelper helper) {
@@ -142,9 +155,12 @@ public final class HeatFurnaceTest {
                                     preheatState(initial));
                     helper.assertTrue(HeatTestRig.count(initial.output(), Items.STONE) == 0,
                             "The preheat phase must not produce stone; " + preheatState(initial));
-                    // Survival step 2: install the fresh LV heat input hatch in the hole above the
-                    // burning source, then rebuild the rig so the removed hatch is never reused.
-                    HeatTestRig.placeHeatHatch(helper, HeatTestRig.HEAT_INPUT, false, Direction.UP);
+                    // Survival step 2: craft the replacement LV heat input hatch through the live
+                    // vanilla recipe manager from independent literal early-LV ingredients, then
+                    // install the exact assembled item in the hole above the burning source. The
+                    // rig is rebuilt so the removed template hatch is never reused.
+                    var installed = craftLvHeatInputHatch(helper);
+                    placeAssembledHatch(helper, HeatTestRig.HEAT_INPUT, installed);
                     rig[0] = HeatTestRig.furnaceRig(helper);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(rig[0].machine().isFormed(),
@@ -651,6 +667,106 @@ public final class HeatFurnaceTest {
                                         rig.describe(helper));
                     }
                 });
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Survival crafting and placement of the replacement hatch
+    // ---------------------------------------------------------------------------------------------
+
+    /**
+     * Crafts the LV heat input hatch through the live vanilla recipe manager from independent
+     * literal early-LV ingredients: the native GTM LV machine casing is crafted first from eight
+     * stock {@code gtceu:steel_plate}s around a real {@code gtceu:steel_wrench} (GTM's own
+     * casing_lv layout), then the production hatch recipe uses that exact crafted casing plus six
+     * more stock steel plates, one real {@code gtceu:basic_electronic_circuit} (the LV circuit tag
+     * item) and the steel wrench. Nothing is read back from the recipe under test.
+     */
+    private static ItemStack craftLvHeatInputHatch(GameTestHelper helper) {
+        var plate = item(helper, "gtceu:steel_plate");
+        var wrench = item(helper, "gtceu:steel_wrench");
+        var casing = item(helper, "gtceu:lv_machine_casing");
+        var circuit = item(helper, "gtceu:basic_electronic_circuit");
+        var hatch = item(helper, "stellar_quantum_steam:lv_heat_input_hatch");
+
+        var craftedCasing = craftShaped(helper, "The native LV machine casing", wrench, 4, casing,
+                new ItemStack(plate), new ItemStack(plate), new ItemStack(plate),
+                new ItemStack(plate), new ItemStack(wrench), new ItemStack(plate),
+                new ItemStack(plate), new ItemStack(plate), new ItemStack(plate));
+
+        return craftShaped(helper, "The LV heat input hatch", wrench, 6, hatch,
+                new ItemStack(plate), craftedCasing.copyWithCount(1), new ItemStack(plate),
+                new ItemStack(plate), new ItemStack(circuit), new ItemStack(plate),
+                new ItemStack(wrench), new ItemStack(plate), new ItemStack(plate));
+    }
+
+    /**
+     * Runs one shaped workbench craft through the live recipe manager and checks the assembled
+     * result plus the reusable tool remainder; every other slot must be consumed.
+     */
+    private static ItemStack craftShaped(GameTestHelper helper, String label, Item tool, int toolSlot,
+            Item expected, ItemStack... slots) {
+        var grid = grid(slots);
+        var found = helper.getLevel().getRecipeManager()
+                .getRecipeFor(RecipeType.CRAFTING, grid, helper.getLevel());
+        helper.assertTrue(found.isPresent(), label + " must resolve a real workbench recipe");
+        var remaining = found.orElseThrow().getRemainingItems(grid);
+        for (int slot = 0; slot < remaining.size(); slot++) {
+            var left = remaining.get(slot);
+            if (slot == toolSlot) {
+                helper.assertTrue(left.is(tool) && left.getCount() == 1 &&
+                                left.getDamageValue() == grid.getItem(slot).getDamageValue() + 1,
+                        label + " must return the used " + tool + " once-damaged in slot " + toolSlot +
+                                ", got " + left);
+            } else {
+                helper.assertTrue(left.isEmpty(),
+                        label + " must consume slot " + slot + ", leftover " + left);
+            }
+        }
+        var assembled = found.orElseThrow().assemble(grid, helper.getLevel().registryAccess());
+        helper.assertTrue(assembled.is(expected) && assembled.getCount() == 1,
+                label + " must assemble exactly one " + expected + ", got " + assembled);
+        return assembled;
+    }
+
+    /** Places the assembled hatch item as its own block, facing up above the real source. */
+    private static void placeAssembledHatch(GameTestHelper helper, BlockPos pos, ItemStack stack) {
+        helper.assertTrue(stack.getItem() instanceof BlockItem,
+                "The assembled LV heat input hatch must be a placeable block item, got " + stack);
+        var block = ((BlockItem) stack.getItem()).getBlock();
+        var state = block.defaultBlockState();
+        helper.assertTrue(state.hasProperty(BlockStateProperties.FACING),
+                "The LV heat input hatch must expose its placement facing, found " + state);
+        // The template part sits above the source and is installed facing up; input hatches accept
+        // heat from every face, so only the physical block state carries that placement.
+        helper.setBlock(pos, state.setValue(BlockStateProperties.FACING, Direction.UP));
+        var placed = helper.getLevel().getBlockState(helper.absolutePos(pos));
+        helper.assertTrue(placed.is(block) &&
+                        placed.getValue(BlockStateProperties.FACING) == Direction.UP,
+                "The assembled " + stack + " must be placed as its own upward-facing block " + block +
+                        ", found " + placed);
+    }
+
+    private static TransientCraftingContainer grid(ItemStack... slots) {
+        var grid = new TransientCraftingContainer(new AbstractContainerMenu(null, -1) {
+            @Override
+            public ItemStack quickMoveStack(Player player, int slot) {
+                return ItemStack.EMPTY;
+            }
+
+            @Override
+            public boolean stillValid(Player player) {
+                return true;
+            }
+        }, 3, 3);
+        for (int slot = 0; slot < slots.length; slot++) grid.setItem(slot, slots[slot].copyWithCount(1));
+        return grid;
+    }
+
+    private static Item item(GameTestHelper helper, String namespacedId) {
+        var key = ResourceLocation.parse(namespacedId);
+        var registered = ForgeRegistries.ITEMS.getValue(key);
+        helper.assertTrue(registered != null, "Missing registered item " + key);
+        return registered;
     }
 
     // ---------------------------------------------------------------------------------------------

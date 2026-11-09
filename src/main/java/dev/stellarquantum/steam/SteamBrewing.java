@@ -7,7 +7,6 @@ import com.gregtechceu.gtceu.api.pattern.FactoryBlockPattern;
 import com.gregtechceu.gtceu.api.pattern.Predicates;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
-import com.gregtechceu.gtceu.common.machine.multiblock.steam.SteamParallelMultiblockMachine;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Blocks;
 
@@ -25,7 +24,7 @@ final class SteamBrewing {
     static final int MAX_PARALLELS = 4;
 
     static final MultiblockMachineDefinition DEFINITION = GTSteamModern.REGISTRATE
-            .multiblock("steam_brewing", holder -> new SteamParallelMultiblockMachine(holder, MAX_PARALLELS))
+            .multiblock("steam_brewing", holder -> new SteamBatchMultiblockMachine(holder, MAX_PARALLELS))
             .rotationState(RotationState.ALL)
             .appearanceBlock(SteamWoodBlocks.SEALED_WOOD_WALL)
             .recipeType(GTRecipeTypes.BREWING_RECIPES)
@@ -41,10 +40,11 @@ final class SteamBrewing {
                                     .setMaxGlobalLimited(4, 1))
                             .or(abilities(PartAbility.STEAM_EXPORT_ITEMS).setMinGlobalLimited(1)
                                     .setMaxGlobalLimited(4, 1))
-                            .or(abilities(PartAbility.IMPORT_FLUIDS).setMinGlobalLimited(1)
-                                    .setMaxGlobalLimited(4, 1)))
+                            .or(abilities(PartAbility.IMPORT_FLUIDS, SteamProcessHatches.IMPORT_FLUIDS)
+                                    .setMinGlobalLimited(1).setMaxGlobalLimited(4, 1)))
                     .where('O', blocks(SteamWoodBlocks.SEALED_WOOD_WALL.get())
-                            .or(abilities(PartAbility.EXPORT_FLUIDS).setMaxGlobalLimited(1)))
+                            .or(abilities(PartAbility.EXPORT_FLUIDS, SteamProcessHatches.EXPORT_FLUIDS)
+                                    .setMaxGlobalLimited(1)))
                     .where('G', blocks(Blocks.GLASS))
                     .where('B', blocks(SteamWoodBlocks.SEALED_WOOD_BOTTOM.get()))
                     .where('F', Predicates.frames(GTMaterials.Steel))

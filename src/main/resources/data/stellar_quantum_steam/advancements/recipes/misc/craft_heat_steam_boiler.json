@@ -1,0 +1,34 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_tank_wall": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "stellar_quantum_steam:tank_wall"
+            ]
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "stellar_quantum_steam:crafting/heat_steam_boiler"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_tank_wall",
+      "has_the_recipe"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "stellar_quantum_steam:crafting/heat_steam_boiler"
+    ]
+  }
+}

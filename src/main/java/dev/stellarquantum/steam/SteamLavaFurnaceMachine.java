@@ -8,7 +8,6 @@ import com.gregtechceu.gtceu.api.pattern.BlockPattern;
 import com.gregtechceu.gtceu.api.pattern.FactoryBlockPattern;
 import com.gregtechceu.gtceu.api.pattern.Predicates;
 import com.gregtechceu.gtceu.common.data.GTBlocks;
-import com.gregtechceu.gtceu.common.machine.multiblock.steam.SteamParallelMultiblockMachine;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -44,7 +43,7 @@ import static com.gregtechceu.gtceu.api.pattern.Predicates.blocks;
  * facing south.</p>
  */
 @ParametersAreNonnullByDefault
-public final class SteamLavaFurnaceMachine extends SteamParallelMultiblockMachine {
+public final class SteamLavaFurnaceMachine extends SteamBatchMultiblockMachine {
 
     /** 1.9 steam controller inherited AbstractRecipeLogic's default parallel count of one. */
     public static final int PARALLEL_LIMIT = 1;

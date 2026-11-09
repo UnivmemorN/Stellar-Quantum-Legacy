@@ -3,7 +3,9 @@ package dev.stellarquantum.steam.gametest;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.api.machine.feature.IExplosionMachine;
+import com.gregtechceu.gtceu.api.machine.feature.multiblock.IMultiPart;
 import com.gregtechceu.gtceu.common.data.GTMachines;
+import com.gregtechceu.gtceu.config.ConfigHolder;
 import dev.stellarquantum.steam.HeatSteamBoilerMachine;
 import dev.stellarquantum.steam.ThermalMachines;
 import dev.stellarquantum.steam.UtilityBlocks;
@@ -13,13 +15,17 @@ import dev.stellarquantum.steam.heat.HeatContainer;
 import dev.stellarquantum.steam.heat.SteamBoilerMath;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.AfterBatch;
+import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static dev.stellarquantum.steam.gametest.HeatSteamBoilerTestRig.DEFAULT_CONTROLLER;
@@ -52,7 +58,8 @@ import static dev.stellarquantum.steam.gametest.HeatSteamBoilerTestRig.RECTANGUL
  * a full output never pauses the boiler and instead vents the unaccepted steam (HU and water are
  * still consumed); water credit persists in plain steam units (never {@code * 1000}); the fractional
  * HU credit is kept in 1/200 HU units; multiple heat ports are debited exactly across the shared
- * bank; and the dry explosion is native and has no read-immunity flag after an NBT reload.</p>
+ * bank; and the 1.9 dry failure starts a 40 game-tick warning on the controller and every
+ * registered part before each one explodes, with no read-immunity flag after an NBT reload.</p>
  */
 @net.minecraftforge.gametest.GameTestHolder(dev.stellarquantum.steam.GTSteamModern.MOD_ID)
 @net.minecraftforge.gametest.PrefixGameTestTemplate(false)
@@ -935,25 +942,139 @@ public final class HeatSteamBoilerGameTests {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // 7. Native dry explosion and managed-NBT reload explosion
+    // 7. 1.9 dry warning on the controller and every registered part, plus reload behavior
     // ---------------------------------------------------------------------------------------------
 
-    @GameTest(template = CoalTestRig.WORKSHOP, timeoutTicks = 600)
-    public static void dry873BoilerExplodesNativelyAndRemovesTheController(GameTestHelper helper) {
-        BlockPos origin = new BlockPos(12, 3, 12);
+    /**
+     * Two global side effects are installed for each fatal dry batch: the object-based Forge
+     * explosion listener and {@code doesExplosionDamagesTerrain}. A per-test cleanup would be
+     * skipped on an assertion failure, so both are installed in {@code @BeforeBatch} and released
+     * in {@code @AfterBatch}. The vanilla batch runner calls the after-batch function for a failed
+     * batch as well as a passed one, so the next test can never inherit a leaked listener or the
+     * wrong terrain-damage setting.
+     */
+    private static TestExplosionProbe dryWarningProbe;
+    private static boolean dryWarningOldTerrainDamage = true;
+
+    @BeforeBatch(batch = "heat_steam_boiler_dry_warning")
+    public static void installDryWarningBatchIsolation(ServerLevel level) {
+        dryWarningOldTerrainDamage = ConfigHolder.INSTANCE.machines.doesExplosionDamagesTerrain;
+        ConfigHolder.INSTANCE.machines.doesExplosionDamagesTerrain = false;
+        dryWarningProbe = new TestExplosionProbe(level);
+        dryWarningProbe.install();
+    }
+
+    @AfterBatch(batch = "heat_steam_boiler_dry_warning")
+    public static void releaseDryWarningBatchIsolation(ServerLevel level) {
+        if (dryWarningProbe != null) {
+            dryWarningProbe.uninstall();
+            dryWarningProbe = null;
+        }
+        ConfigHolder.INSTANCE.machines.doesExplosionDamagesTerrain = dryWarningOldTerrainDamage;
+    }
+
+    private static TestExplosionProbe dryReloadProbe;
+    private static boolean dryReloadOldTerrainDamage = true;
+
+    @BeforeBatch(batch = "heat_steam_boiler_dry_reload")
+    public static void installDryReloadBatchIsolation(ServerLevel level) {
+        dryReloadOldTerrainDamage = ConfigHolder.INSTANCE.machines.doesExplosionDamagesTerrain;
+        ConfigHolder.INSTANCE.machines.doesExplosionDamagesTerrain = false;
+        dryReloadProbe = new TestExplosionProbe(level);
+        dryReloadProbe.install();
+    }
+
+    @AfterBatch(batch = "heat_steam_boiler_dry_reload")
+    public static void releaseDryReloadBatchIsolation(ServerLevel level) {
+        if (dryReloadProbe != null) {
+            dryReloadProbe.uninstall();
+            dryReloadProbe = null;
+        }
+        ConfigHolder.INSTANCE.machines.doesExplosionDamagesTerrain = dryReloadOldTerrainDamage;
+    }
+
+    /**
+     * A cycle cannot start without the separate 1 mB startup water. The source then simply waits:
+     * there is no warning, no HU/water debit and no explosion even with a hot bank.
+     */
+    @GameTest(template = CoalTestRig.WORKSHOP, batch = "heat_steam_boiler_dry_startup",
+            timeoutTicks = 400)
+    public static void startupWithoutWaterWaitsWithoutWarningOrExplosion(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(6, 2, 6);
         BoilerRig rig = HeatSteamBoilerTestRig.placeDefault(helper, origin, GTValues.EV);
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(rig.machine().isFormed(),
-                        "Waiting for the dry-explosion boiler fixture; " + rig.describe()))
+                        "Waiting for the startup-dry boiler fixture; " + rig.describe()))
                 .thenExecute(() -> {
+                    rig.setInternalTemperature(873);
+                    rig.fixtureHeat(4096L, 873);
+                    helper.assertTrue(rig.waterAmount() == 0,
+                            "The startup-dry fixture must really have no water, found " +
+                                    rig.waterAmount() + " mB");
+                })
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    HeatSteamBoilerMachine machine = rig.machine();
+                    helper.assertTrue(machine.getProgressTime() == 0 &&
+                                    machine.getStartedCycles() == 0 &&
+                                    machine.getTotalStartupWater() == 0L &&
+                                    machine.getTotalProcessWater() == 0L,
+                            "A dry startup must wait without starting or paying a cycle; " +
+                                    rig.describe());
+                    helper.assertFalse(machine.isDryWarningActive(),
+                            "A dry startup must not start the fatal process-water warning; " +
+                                    rig.describe());
+                    helper.assertTrue(machine.getDryWarningTicksRemaining() == 0 &&
+                                    machine.getActivePartDryWarnings() == 0,
+                            "A dry startup must leave every warning countdown at zero; " +
+                                    rig.describe());
+                    helper.assertTrue(helper.getBlockState(origin.offset(DEFAULT_CONTROLLER))
+                                    .is(ThermalMachines.HEAT_STEAM_BOILER.getBlock()),
+                            "The waiting controller must still exist after 60 ticks");
+                    helper.assertTrue(rig.waterAmount() == 0 &&
+                                    machine.getHeatStored() == 4096L,
+                            "A dry startup must not invent water or debit HU; " + rig.describe());
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * 1.9 dry process water after a started cycle: the controller and every part registered at
+     * that moment each get an independent 40 game-tick warning, then each explodes at
+     * {@code (873 / 873) * 8 = 8}. The dedicated batch disables terrain damage so the blast cannot
+     * destroy neighbouring fixtures; the machine blocks are still removed and the real
+     * {@code ExplosionEvent} centers are asserted for the controller and all four parts.
+     */
+    @GameTest(template = CoalTestRig.WORKSHOP, batch = "heat_steam_boiler_dry_warning",
+            timeoutTicks = 600)
+    public static void dry873BoilerWarnsFortyTicksThenExplodesControllerAndEveryRegisteredPart(
+            GameTestHelper helper) {
+        BlockPos origin = new BlockPos(12, 3, 12);
+        BoilerRig rig = HeatSteamBoilerTestRig.placeDefault(helper, origin, GTValues.EV);
+        TestExplosionProbe probe = dryWarningProbe;
+        helper.assertTrue(probe != null,
+                "The dry-warning batch must install the explosion probe before the test");
+        BlockPos controllerPos = helper.absolutePos(origin.offset(DEFAULT_CONTROLLER));
+        BlockPos witnessPos = origin.offset(-1, 1, 1);
+        List<BlockPos> partPositions = new ArrayList<>();
+        List<MetaMachine> partMachines = new ArrayList<>();
+        long[] warningStart = { -1L };
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(rig.machine().isFormed(),
+                        "Waiting for the dry-warning boiler fixture; " + rig.describe()))
+                .thenExecute(() -> {
+                    helper.assertFalse(ConfigHolder.INSTANCE.machines.doesExplosionDamagesTerrain,
+                            "The dry-warning batch must really run with terrain damage disabled");
+                    helper.setBlock(witnessPos, Blocks.DIRT);
                     helper.assertTrue(rig.machine() instanceof IExplosionMachine,
-                            "The boiler must route its explosion through GTM's native " +
-                                    "IExplosionMachine handler");
+                            "The boiler controller must keep GTM's native explosion interface " +
+                                    "even though the 1.9 warning countdown runs first");
                     rig.fixtureHeat(0L, 873);
                     rig.fillWater(1);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(rig.machine().getStartedCycles() == 1,
-                        "Waiting for the one-mB startup that leaves the boiler dry; " + rig.describe()))
+                        "Waiting for the one-mB startup that leaves the boiler dry; " +
+                                rig.describe()))
                 .thenExecute(() -> {
                     HeatSteamBoilerMachine machine = rig.machine();
                     helper.assertTrue(machine.getProgressTime() == 1 &&
@@ -963,39 +1084,167 @@ public final class HeatSteamBoilerGameTests {
                                     machine.getProgressTime() + "/" + machine.getRatedSteam());
                     helper.assertTrue(rig.waterAmount() == 0,
                             "The one startup mB must leave zero water, found " + rig.waterAmount());
+                    partPositions.clear();
+                    partMachines.clear();
+                    for (IMultiPart part : machine.getParts()) {
+                        MetaMachine partMachine = part.self();
+                        partMachines.add(partMachine);
+                        partPositions.add(partMachine.getPos());
+                    }
+                    helper.assertTrue(partPositions.size() == 4,
+                            "The default blueprint must register four parts (heat, water and two " +
+                                    "fluid outputs), found " + partPositions.size());
                     rig.setInternalTemperature(873);
                     rig.fixtureHeat(4096L, 873);
-                    helper.assertTrue(rig.machine().getHeatStored() == 4096L,
+                    helper.assertTrue(machine.getHeatStored() == 4096L,
                             "The dry fixture must hold a real 4096 HU budget, found " +
-                                    rig.machine().getHeatStored());
+                                    machine.getHeatStored());
                 })
-                .thenWaitUntil(() -> helper.assertTrue(controllerGone(helper, rig),
-                        "Waiting for the native dry explosion to remove the controller at " +
-                                origin.offset(DEFAULT_CONTROLLER)))
+                .thenWaitUntil(() -> helper.assertTrue(rig.machine().isDryWarningActive(),
+                        "Waiting for the first real dry process-water tick to start the warning; " +
+                                "gameTime=" + helper.getLevel().getGameTime() + " probe=" +
+                                probe.total()))
                 .thenExecute(() -> {
-                    BlockPos absolute = helper.absolutePos(origin.offset(DEFAULT_CONTROLLER));
-                    helper.assertTrue(MetaMachine.getMachine(helper.getLevel(), absolute) == null,
-                            "The exploded boiler controller machine must be gone at " + absolute);
-                    helper.assertFalse(helper.getLevel().getBlockState(absolute)
+                    HeatSteamBoilerMachine machine = rig.machine();
+                    warningStart[0] = machine.getDryWarningStartedGameTime();
+                    helper.assertTrue(warningStart[0] > 0L,
+                            "The dry warning must record its start time; " + rig.describe());
+                    helper.assertTrue(machine.getDryWarningTicksRemaining() >= 39 &&
+                                    machine.getDryWarningTicksRemaining() <= 40,
+                            "The controller warning must start at 40 ticks (39 if the audit " +
+                                    "observes one tick late), found " +
+                                    machine.getDryWarningTicksRemaining() + "; " + rig.describe());
+                    helper.assertTrue(machine.getDryWarningPower() == 8.0F,
+                            "873 K internal / 873 K bank must produce the source strength 8, found " +
+                                    machine.getDryWarningPower() + "; " + rig.describe());
+                    helper.assertTrue(machine.getActivePartDryWarnings() == 4,
+                            "Every one of the four registered parts must get its own warning, " +
+                                    "found " + machine.getActivePartDryWarnings() + " active; " +
+                                    rig.describe());
+                    for (MetaMachine partMachine : partMachines) {
+                        helper.assertTrue(
+                                machine.getPartDryWarningTicksRemaining(partMachine) >= 39 &&
+                                        machine.getPartDryWarningTicksRemaining(partMachine) <= 40,
+                                "Each part warning must start at 40 ticks, found " +
+                                        machine.getPartDryWarningTicksRemaining(partMachine) +
+                                        " for " + partMachine.getPos() + "; " + rig.describe());
+                        helper.assertTrue(MetaMachine.getMachine(helper.getLevel(),
+                                        partMachine.getPos()) == partMachine,
+                                "The warned part must still be attached at " +
+                                        partMachine.getPos() + "; " + rig.describe());
+                    }
+                    helper.assertTrue(helper.getBlockState(origin.offset(DEFAULT_CONTROLLER))
                                     .is(ThermalMachines.HEAT_STEAM_BOILER.getBlock()),
-                            "The exploded boiler controller block must not survive at " + absolute);
+                            "The controller must still exist when the warning starts; " +
+                                    rig.describe());
+                    helper.assertTrue(probe.total() == 0,
+                            "No machine may explode at the warning start; probe recorded " +
+                                    probe.total());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(
+                                helper.getLevel().getGameTime() >= warningStart[0] + 39L,
+                        "Waiting for the 39th game tick of the boiler dry warning; gameTime=" +
+                                helper.getLevel().getGameTime() + " probe=" + probe.total()))
+                .thenExecute(() -> {
+                    helper.assertTrue(probe.total() == 0,
+                            "No machine may explode before the 40th game tick; " + probe.summary());
+                    HeatSteamBoilerMachine machine = rig.machine();
+                    helper.assertTrue(machine.getDryWarningTicksRemaining() == 1,
+                            "After 39 game ticks one controller countdown tick must remain, found " +
+                                    machine.getDryWarningTicksRemaining() + "; gameTime=" +
+                                    helper.getLevel().getGameTime());
+                    for (MetaMachine partMachine : partMachines) {
+                        helper.assertTrue(
+                                machine.getPartDryWarningTicksRemaining(partMachine) == 1,
+                                "After 39 game ticks each part must have one countdown tick " +
+                                        "remaining, found " +
+                                        machine.getPartDryWarningTicksRemaining(partMachine) +
+                                        " for " + partMachine.getPos());
+                        helper.assertTrue(MetaMachine.getMachine(helper.getLevel(),
+                                        partMachine.getPos()) == partMachine,
+                                "At 39 ticks the part must still be attached at " +
+                                        partMachine.getPos());
+                    }
+                    helper.assertTrue(helper.getBlockState(origin.offset(DEFAULT_CONTROLLER))
+                                    .is(ThermalMachines.HEAT_STEAM_BOILER.getBlock()),
+                            "The controller must still exist 39 ticks after the warning; gameTime=" +
+                                    helper.getLevel().getGameTime());
+                })
+                // The GameTest observation order inside one tick is not fixed: at t+40 the
+                // sequence may look before or after the block-entity ticks that explode the
+                // machines. Waiting for the probe to collect the real Detonate events and then
+                // asserting their recorded game time is exactly start+40 proves both "all five
+                // explode" and "none may explode early" without depending on that order.
+                .thenWaitUntil(() -> helper.assertTrue(
+                        probe.total() >= 5 ||
+                                helper.getLevel().getGameTime() >= warningStart[0] + 60L,
+                        "Waiting for the five real explosion events (controller plus four parts); " +
+                                "gameTime=" + helper.getLevel().getGameTime() + " " +
+                                probe.summary()))
+                .thenExecute(() -> {
+                    helper.assertTrue(probe.total() == 5,
+                            "The warning must produce exactly five explosions; " + probe.summary());
+                    helper.assertTrue(probe.distinctCenters(0.75D) == 5,
+                            "All five real blast points must be distinct; " + probe.summary());
+                    for (TestExplosionProbe.Blast blast : probe.blasts()) {
+                        helper.assertTrue(blast.gameTime() - warningStart[0] == 40L,
+                                "Every real explosion must happen exactly 40 game ticks after the " +
+                                        "warning start, start " + warningStart[0] + "; " +
+                                        probe.summary());
+                        if (blast.hasStrength()) {
+                            helper.assertTrue(blast.strength() == 8.0F,
+                                    "A real 873 K internal / 873 K bank dry explosion must use " +
+                                            "the source strength 8, found " + blast.strength() +
+                                            "; " + probe.summary());
+                        }
+                    }
+                    helper.assertTrue(probe.countNear(controllerPos, 0.75D) == 1,
+                            "Exactly one explosion must be centered on the controller at " +
+                                    controllerPos + "; " + probe.summary());
+                    for (BlockPos partPos : partPositions) {
+                        helper.assertTrue(probe.countNear(partPos, 0.75D) == 1,
+                                "Exactly one explosion must be centered on the registered part at " +
+                                        partPos + "; " + probe.summary());
+                        helper.assertTrue(helper.getLevel().getBlockState(partPos).isAir(),
+                                "The exploded part block must be removed at " + partPos);
+                        helper.assertTrue(MetaMachine.getMachine(helper.getLevel(), partPos) == null,
+                                "The exploded part machine must be gone at " + partPos);
+                    }
+                    helper.assertTrue(helper.getLevel().getBlockState(controllerPos).isAir() &&
+                                    MetaMachine.getMachine(helper.getLevel(), controllerPos) == null,
+                            "The exploded controller block and machine must be gone at " +
+                                    controllerPos);
+                    helper.assertTrue(helper.getBlockState(witnessPos).is(Blocks.DIRT),
+                            "With terrain damage disabled the adjacent witness must survive; " +
+                                    "witness state " + helper.getBlockState(witnessPos) + " at " +
+                                    witnessPos);
                 })
                 .thenSucceed();
     }
 
-    @GameTest(template = CoalTestRig.WORKSHOP, timeoutTicks = 600)
-    public static void fullNbtReloadDoesNotGrantDryImmunityAndExplodesOnFirstDryTick(
+    @GameTest(template = CoalTestRig.WORKSHOP, batch = "heat_steam_boiler_dry_reload",
+            timeoutTicks = 600)
+    public static void fullNbtReloadWarnsFortyTicksOnFirstDryTickAndExplodesTheController(
             GameTestHelper helper) {
         BlockPos origin = new BlockPos(12, 3, 12);
         BoilerRig rig = HeatSteamBoilerTestRig.placeDefault(helper, origin, GTValues.EV);
+        TestExplosionProbe probe = dryReloadProbe;
+        helper.assertTrue(probe != null,
+                "The dry-reload batch must install the explosion probe before the test");
         int[] saved = { -1, -1, -1 };
+        long[] warningStart = { -1L };
         HeatContainer[] expectedHeat = { null };
+        float[] expectedPower = { Float.NaN };
+        BlockPos controllerPos = helper.absolutePos(origin.offset(DEFAULT_CONTROLLER));
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(rig.machine().isFormed(),
-                        "Waiting for the reload-explosion boiler fixture; " + rig.describe()))
+                        "Waiting for the reload-warning boiler fixture; " + rig.describe()))
                 .thenExecute(() -> {
+                    helper.assertFalse(ConfigHolder.INSTANCE.machines.doesExplosionDamagesTerrain,
+                            "The dry-reload batch must really run with terrain damage disabled");
                     helper.assertTrue(rig.machine() instanceof IExplosionMachine,
-                            "The reloaded dry failure must still use the native explosion handler");
+                            "The reloaded dry failure must still use the native explosion " +
+                                    "interface behind the 1.9 40-tick warning");
                     rig.fixtureHeat(0L, 873);
                     rig.fillWater(1);
                 })
@@ -1011,7 +1260,7 @@ public final class HeatSteamBoilerGameTests {
                     // The startup is genuinely cold (0 K) and the heat hatch is still empty. Pause
                     // before the controlled dry fixture so the save captures the paid state intact,
                     // then give the reloaded boiler the real HU budget and an internal temperature
-                    // that can actually generate steam. The native dry failure must remain.
+                    // that can actually generate steam. The native 40-tick dry failure must remain.
                     helper.assertTrue(machine.getBoilerTemperature() == 0,
                             "The reload fixture startup must be cold at 0 K, found " +
                                     machine.getBoilerTemperature() + " K");
@@ -1065,27 +1314,104 @@ public final class HeatSteamBoilerGameTests {
                     HeatSteamBoilerMachine restored = rig.machine();
                     helper.assertFalse(restored.isWorkingEnabled(),
                             "The re-formed reloaded boiler must stay paused until enabled");
-                    helper.assertTrue(restored.getBoilerTemperature() > 373,
+                    int internalTemperature = restored.getBoilerTemperature();
+                    int bankTemperature = restored.getHeatBank().getTemperature();
+                    helper.assertTrue(internalTemperature > 373,
                             "The reloaded internal temperature must still support dry steam " +
-                                    "generation, found " + restored.getBoilerTemperature() + " K");
+                                    "generation, found " + internalTemperature + " K");
+                    helper.assertTrue(bankTemperature > 0,
+                            "The reloaded heat bank must expose its real temperature, found " +
+                                    bankTemperature + " K");
+                    // The paused reload is naturally cooled while the native async scan
+                    // reattaches the parts, so the source strength is not a constant 8: it must
+                    // be exactly internal / bank * 8 from these independent reads, taken before
+                    // the boiler is enabled and can trigger its first dry tick. The normal
+                    // 873 K / 873 K case still asserts the exact source strength 8.
+                    expectedPower[0] = (internalTemperature / (float) bankTemperature) * 8.0F;
+                    helper.assertTrue(expectedPower[0] > 0.0F && expectedPower[0] <= 8.0F,
+                            "The reloaded dry strength must follow the source internal/bank*8 law, " +
+                                    "computed " + expectedPower[0] + " from " +
+                                    internalTemperature + " K / " + bankTemperature + " K");
                     helper.assertTrue(restored.getHeatStored() == 4096L,
                             "The reloaded boiler must still hold the real 4096 HU dry budget, " +
                                     "found " + restored.getHeatStored());
                     helper.assertTrue(restored.getRatedSteam() == 123,
                             "The reloaded cycle must keep the 123 mB rated steam, found " +
                                     restored.getRatedSteam());
+                    helper.assertFalse(restored.isDryWarningActive(),
+                            "A paused reloaded boiler must not start the dry warning before its " +
+                                    "first real working tick");
+                    helper.assertTrue(probe.total() == 0,
+                            "A paused reloaded boiler must not explode before it is enabled; " +
+                                    probe.summary());
                     restored.setWorkingEnabled(true);
                 })
-                .thenWaitUntil(() -> helper.assertTrue(controllerGone(helper, rig),
-                        "Waiting for the reloaded boiler's first dry tick to explode at " +
-                                origin.offset(DEFAULT_CONTROLLER)))
+                .thenWaitUntil(() -> helper.assertTrue(rig.machine().isDryWarningActive(),
+                        "Waiting for the reloaded boiler's first real dry tick to start the " +
+                                "warning; gameTime=" + helper.getLevel().getGameTime() +
+                                " probe=" + probe.total()))
                 .thenExecute(() -> {
-                    BlockPos absolute = helper.absolutePos(origin.offset(DEFAULT_CONTROLLER));
-                    helper.assertTrue(MetaMachine.getMachine(helper.getLevel(), absolute) == null &&
-                                    !helper.getLevel().getBlockState(absolute)
-                                            .is(ThermalMachines.HEAT_STEAM_BOILER.getBlock()),
-                            "A reloaded boiler must not get a free dry tick; the controller must " +
-                                    "be gone at " + absolute);
+                    HeatSteamBoilerMachine restored = rig.machine();
+                    warningStart[0] = restored.getDryWarningStartedGameTime();
+                    helper.assertTrue(warningStart[0] > 0L &&
+                                    restored.getDryWarningTicksRemaining() >= 39 &&
+                                    restored.getDryWarningTicksRemaining() <= 40,
+                            "A reload must still start the exact 40-tick controller warning, " +
+                                    "found " + restored.getDryWarningTicksRemaining() + " ticks at " +
+                                    "gameTime " + helper.getLevel().getGameTime());
+                    helper.assertTrue(restored.getDryWarningPower() == expectedPower[0],
+                            "The reloaded dry warning must use the recorded internal/bank*8 " +
+                                    "strength " + expectedPower[0] + ", found " +
+                                    restored.getDryWarningPower());
+                    helper.assertTrue(helper.getBlockState(origin.offset(DEFAULT_CONTROLLER))
+                                    .is(ThermalMachines.HEAT_STEAM_BOILER.getBlock()),
+                            "A reloaded boiler must not explode on the first dry tick");
+                    helper.assertTrue(probe.total() == 0,
+                            "No explosion may happen when the reloaded warning starts; probe " +
+                                    "recorded " + probe.total());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(
+                                helper.getLevel().getGameTime() >= warningStart[0] + 39L,
+                        "Waiting for the 39th game tick of the reloaded dry warning; gameTime=" +
+                                helper.getLevel().getGameTime() + " probe=" + probe.total()))
+                .thenExecute(() -> {
+                    helper.assertTrue(probe.total() == 0,
+                            "A reloaded boiler must not explode before the 40th tick; " +
+                                    probe.summary());
+                    helper.assertTrue(helper.getBlockState(origin.offset(DEFAULT_CONTROLLER))
+                                    .is(ThermalMachines.HEAT_STEAM_BOILER.getBlock()),
+                            "The reloaded controller must survive 39 warning ticks; gameTime=" +
+                                    helper.getLevel().getGameTime());
+                })
+                // Same observation-order rule as the fresh dry case: wait for the real Detonate
+                // event, then prove its recorded game time is exactly warning start + 40.
+                .thenWaitUntil(() -> helper.assertTrue(
+                        probe.countNear(controllerPos, 0.75D) == 1 ||
+                                helper.getLevel().getGameTime() >= warningStart[0] + 60L,
+                        "Waiting for the reloaded controller's real explosion event; gameTime=" +
+                                helper.getLevel().getGameTime() + " " + probe.summary()))
+                .thenExecute(() -> {
+                    helper.assertTrue(probe.countNear(controllerPos, 0.75D) == 1,
+                            "The reloaded controller explosion must be centered at " +
+                                    controllerPos + "; " + probe.summary());
+                    helper.assertTrue(probe.distinctCenters(0.75D) == probe.total(),
+                            "Every reloaded blast point must be distinct; " + probe.summary());
+                    for (TestExplosionProbe.Blast blast : probe.blasts()) {
+                        helper.assertTrue(blast.gameTime() - warningStart[0] == 40L,
+                                "Every reloaded explosion must happen exactly 40 game ticks " +
+                                        "after the warning start, start " + warningStart[0] +
+                                        "; " + probe.summary());
+                        if (blast.hasStrength()) {
+                            helper.assertTrue(blast.strength() == expectedPower[0],
+                                    "A reloaded dry explosion must use the recorded internal/bank*8 " +
+                                            "strength " + expectedPower[0] + ", found " +
+                                            blast.strength() + "; " + probe.summary());
+                        }
+                    }
+                    helper.assertTrue(MetaMachine.getMachine(helper.getLevel(), controllerPos) == null &&
+                                    helper.getLevel().getBlockState(controllerPos).isAir(),
+                            "A reloaded boiler must not get a free dry warning; the controller " +
+                                    "must be gone at " + controllerPos);
                 })
                 .thenSucceed();
     }
@@ -1324,11 +1650,6 @@ public final class HeatSteamBoilerGameTests {
     // ---------------------------------------------------------------------------------------------
     // Shared helpers
     // ---------------------------------------------------------------------------------------------
-
-    private static boolean controllerGone(GameTestHelper helper, BoilerRig rig) {
-        return MetaMachine.getMachine(helper.getLevel(),
-                helper.absolutePos(rig.origin().offset(DEFAULT_CONTROLLER))) == null;
-    }
 
     private static void recordTicks(GameTestSequence sequence, int ticks, Runnable recorder) {
         for (int tick = 0; tick < ticks; tick++) {

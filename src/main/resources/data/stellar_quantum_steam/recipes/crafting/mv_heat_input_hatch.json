@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PCP",
+    "PGP",
+    "wPP"
+  ],
+  "key": {
+    "P": {
+      "item": "gtceu:aluminium_plate"
+    },
+    "C": {
+      "item": "gtceu:mv_machine_casing"
+    },
+    "G": {
+      "tag": "gtceu:circuits/mv"
+    },
+    "w": {
+      "tag": "gtceu:tools/crafting_wrenches"
+    }
+  },
+  "result": {
+    "item": "stellar_quantum_steam:mv_heat_input_hatch",
+    "count": 1
+  }
+}

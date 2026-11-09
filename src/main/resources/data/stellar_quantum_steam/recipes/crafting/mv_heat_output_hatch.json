@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "PVP",
+    "hCP"
+  ],
+  "key": {
+    "P": {
+      "item": "gtceu:aluminium_plate"
+    },
+    "C": {
+      "item": "gtceu:mv_machine_casing"
+    },
+    "V": {
+      "item": "gtceu:copper_single_cable"
+    },
+    "h": {
+      "tag": "gtceu:tools/crafting_hammers"
+    }
+  },
+  "result": {
+    "item": "stellar_quantum_steam:mv_heat_output_hatch",
+    "count": 1
+  }
+}

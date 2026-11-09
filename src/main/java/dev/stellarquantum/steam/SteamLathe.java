@@ -9,7 +9,6 @@ import com.gregtechceu.gtceu.api.pattern.Predicates;
 import com.gregtechceu.gtceu.common.data.GTBlocks;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
-import com.gregtechceu.gtceu.common.machine.multiblock.steam.SteamParallelMultiblockMachine;
 
 import static com.gregtechceu.gtceu.api.pattern.Predicates.abilities;
 import static com.gregtechceu.gtceu.api.pattern.Predicates.blocks;
@@ -18,7 +17,7 @@ final class SteamLathe {
     private static final int MAX_PARALLELS = 4;
 
     static final MultiblockMachineDefinition DEFINITION = GTSteamModern.REGISTRATE
-            .multiblock("steam_lathe", holder -> new SteamParallelMultiblockMachine(holder, MAX_PARALLELS))
+            .multiblock("steam_lathe", holder -> new SteamBatchMultiblockMachine(holder, MAX_PARALLELS))
             .rotationState(RotationState.ALL)
             .appearanceBlock(GTBlocks.CASING_BRONZE_BRICKS)
             .recipeType(GTRecipeTypes.LATHE_RECIPES)

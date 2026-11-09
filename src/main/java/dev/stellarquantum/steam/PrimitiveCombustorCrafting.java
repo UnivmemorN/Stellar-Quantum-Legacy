@@ -35,7 +35,8 @@ import java.util.function.Consumer;
  * <p>Controllers use {@code PSP / SAS / PSP}: low pressure builds take steel plates and the
  * ULV circuit tag around their matching firebox, high pressure builds take galvanized steel
  * plates and the LV circuit tag around the matching low pressure controller (the source
- * "upgrade donor"). No heat hatch recipe is added: the source has none.</p>
+ * "upgrade donor"). The heat hatch workbench recipes belong to the separate survival-access
+ * batch, not to this class.</p>
  */
 public final class PrimitiveCombustorCrafting {
 

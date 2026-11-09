@@ -8,7 +8,6 @@ import com.gregtechceu.gtceu.api.pattern.FactoryBlockPattern;
 import com.gregtechceu.gtceu.api.pattern.Predicates;
 import com.gregtechceu.gtceu.common.data.GTBlocks;
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
-import com.gregtechceu.gtceu.common.machine.multiblock.steam.SteamParallelMultiblockMachine;
 import net.minecraft.world.level.block.Blocks;
 
 import static com.gregtechceu.gtceu.api.pattern.Predicates.abilities;
@@ -18,7 +17,7 @@ final class SteamCompressor {
     private static final int MAX_PARALLELS = 8;
 
     static final MultiblockMachineDefinition DEFINITION = GTSteamModern.REGISTRATE
-            .multiblock("steam_compressor", holder -> new SteamParallelMultiblockMachine(holder, MAX_PARALLELS))
+            .multiblock("steam_compressor", holder -> new SteamBatchMultiblockMachine(holder, MAX_PARALLELS))
             .rotationState(RotationState.ALL)
             .appearanceBlock(GTBlocks.CASING_BRONZE_BRICKS)
             .recipeType(GTRecipeTypes.COMPRESSOR_RECIPES)

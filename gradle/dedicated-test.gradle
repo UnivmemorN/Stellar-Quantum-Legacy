@@ -24,6 +24,7 @@ if (project.hasProperty('dedicatedScenario')) {
             'heat-lava-furnace-restart-save', 'heat-lava-furnace-restart-resume',
             'heat-steam-boiler-restart-save', 'heat-steam-boiler-restart-resume',
             'heat-fluid-drill-restart-save', 'heat-fluid-drill-restart-resume',
+            'steam-delivery-restart-save', 'steam-delivery-restart-resume',
             'tracking-server', 'tracking-client'])) {
         throw new GradleException("Unknown dedicated test scenario: ${scenario}")
     }
@@ -43,6 +44,7 @@ if (project.hasProperty('dedicatedScenario')) {
     def isLavaFurnaceRestart = scenario.startsWith('heat-lava-furnace-restart')
     def isBoilerRestart = scenario.startsWith('heat-steam-boiler-restart')
     def isDrillRestart = scenario.startsWith('heat-fluid-drill-restart')
+    def isSteamDeliveryRestart = scenario.startsWith('steam-delivery-restart')
     // Restart probes share one state file between their save and resume processes; each batch
     // keeps its measurements apart so no suite can observe another suite's state.
     def stateFile = new File(sessionDir, isCoalTowerRestart ? 'coal-tower-restart.properties'
@@ -55,6 +57,7 @@ if (project.hasProperty('dedicatedScenario')) {
             : isLavaFurnaceRestart ? 'heat-lava-furnace-restart.properties'
             : isBoilerRestart ? 'heat-steam-boiler-restart.properties'
             : isDrillRestart ? 'heat-fluid-drill-restart.properties'
+            : isSteamDeliveryRestart ? 'steam-delivery-restart.properties'
             : isChemistryRestart ? 'chemistry-restart.properties'
             : isThermalRestart ? 'thermal-restart.properties' : 'restart.properties')
     def worldName = isCoalTowerRestart ? 'coal-tower'
@@ -67,6 +70,7 @@ if (project.hasProperty('dedicatedScenario')) {
             : isLavaFurnaceRestart ? 'lava-furnace'
             : isBoilerRestart ? 'steam-boiler'
             : isDrillRestart ? 'fluid-drill'
+            : isSteamDeliveryRestart ? 'steam-delivery'
             : isChemistryRestart ? 'chemistry'
             : isThermalRestart ? 'thermal' : (scenario.startsWith('restart') ? 'restart' : 'tracking')
     minecraft.runs.named(isClient ? 'client' : 'server').configure {

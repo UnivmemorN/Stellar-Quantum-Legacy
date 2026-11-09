@@ -81,6 +81,7 @@ public final class TrackingClient {
     private static boolean woodChainRecipesChecked;
     private static boolean evaporationLavaRecipesChecked;
     private static boolean electronicRecipesChecked;
+    private static boolean survivalRecipesChecked;
     private static BlockEntity initialProducerEntity;
     /** Last materialized heat-hatch state, reported by the bounded timeout. */
     private static String heatHatchDiagnostic = "heat hatch state not sampled yet";
@@ -533,6 +534,12 @@ public final class TrackingClient {
             }
             electronicRecipesChecked = true;
         }
+        if (!survivalRecipesChecked) {
+            if (!survivalRecipesReady(minecraft)) {
+                return false;
+            }
+            survivalRecipesChecked = true;
+        }
         TrackingProtocol.log("ASSERT " + (reloaded ? "reloaded" : "initial") + " producer "
                 + producerDiagnostic);
         return true;
@@ -820,6 +827,47 @@ public final class TrackingClient {
                 + "raw item+fluid inputs/outputs exact, server fingerprints identical; "
                 + "STEAM_EXHAUST gas 353 K identical " + localExhaust
                 + "; raw recipe network sync only, no runtime client/server machine behavior claimed");
+        return true;
+    }
+
+    /**
+     * Verifies the survival-access workbench recipes in the recipe manager copy that the real
+     * network round trip delivered to this client, and compares that observation with the
+     * canonical server observation written by the other JVM.
+     *
+     * <p>{@link SurvivalRecipeSync#isReady} makes the check wait for the full synced recipe list
+     * instead of failing on a partially delivered manager; once ready, the client requires each
+     * of the thirty-two targets (18 heat ports + 8 controls/items + 4 large combustors + 2 steam
+     * hatches) to resolve to exactly one shaped workbench recipe, item G's two suppressed dust
+     * recycling ids to be absent, and the forward latex plus neighbouring polyethylene extractor
+     * controls to remain loaded. The two steam hatches are additionally held to their exact
+     * crafting ids, one-wide two-tall shape, single output and drum/casing vertical order on this
+     * process's own manager. A fingerprint difference between the two distinct processes is a
+     * failure, never a retry.</p>
+     */
+    private static boolean survivalRecipesReady(Minecraft minecraft) throws Exception {
+        if (!TrackingProtocol.has("survival-recipes")) {
+            producerDiagnostic = "server survival crafting observation is not published yet";
+            return false;
+        }
+        if (!SurvivalRecipeSync.isReady(minecraft.level.getRecipeManager(),
+                minecraft.level.registryAccess())) {
+            producerDiagnostic = "client crafting recipe manager has not received all "
+                    + SurvivalRecipeSync.EXPECTED_PATHS.size() + " survival crafts yet";
+            return false;
+        }
+        Map<String, String> server = TrackingProtocol.readProperties("survival-recipes");
+        Map<String, String> client = SurvivalRecipeSync.observe(
+                minecraft.level.getRecipeManager(), minecraft.level.registryAccess());
+        SurvivalRecipeSync.requireMatches(server, client);
+        TrackingProtocol.log("ASSERT client and server effective crafting RecipeManagers agree on "
+                + SurvivalRecipeSync.EXPECTED_PATHS.size() + " survival crafts (18 heat ports + 8 "
+                + "controls/items + 4 large combustors + 2 steam hatches): one shaped recipe each, "
+                + "identical ids/counts/shapes; the two steam hatches carry exact ids, a one-wide "
+                + "two-tall shape, single output and drum/casing vertical order; G "
+                + "extractor/extract_latex_dust and extract_resin_dust absent on both sides; "
+                + "forward latex and neighbouring polyethylene extractor controls present on both "
+                + "sides");
         return true;
     }
 

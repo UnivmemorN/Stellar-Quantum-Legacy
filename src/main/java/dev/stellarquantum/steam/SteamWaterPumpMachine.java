@@ -17,6 +17,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.Component;
 import net.minecraft.tags.BiomeTags;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome.Precipitation;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraftforge.common.Tags;
@@ -33,21 +34,28 @@ import java.util.List;
  * GTSteam 1.9 steam water pump.
  *
  * <p>The fixed 5x5x6 structure is a treated-wood frame around a two-high bronze brick pump
- * chamber. One steam hatch feeds it and one fluid export hatch receives water. Every 20 ticks it
- * converts exactly as much steam into water as the output hatch accepts; a full output hatch
- * therefore never consumes steam.</p>
+ * chamber. One steam hatch feeds it and one fluid export hatch receives water.</p>
+ *
+ * <p>The 1.9 update law is kept verbatim: every 20 ticks the pump requires a whole rated batch of
+ * steam. A short batch does nothing at all (no steam is spent and no water appears). A complete
+ * batch spends the full rated steam amount, and the produced water is only accepted up to the real
+ * export hatch room; a partial hatch or a full hatch therefore loses the unaccepted water, it never
+ * reduces the steam debit.</p>
  *
  * <p>Produced water per update is {@code (int) (biome * hatch * (raining ? 1.5 : 1)) * 4}, with the
  * GTSteam 1.9 biome table (water 4000, swamp/wet 3200, jungle 1400, snowy 1200, plains/forest
- * 1000, cold 700, beach 680, other 400). The pump hatch is not a legal part in the 1.9 pattern, so
- * the hatch factor is 2 for an 8000 mB hatch and 4 for everything larger; a pump hatch would be
- * 1.</p>
+ * 1000, cold 700, beach 680, other 400). The rating uses the real export hatch capacity:
+ * 8000 mB (ULV 1x) gives {@code 2} and anything else gives {@code 4}. The source
+ * {@code PUMP_FLUID_HATCH -> 1} branch is unreachable because the source pattern never accepts that
+ * part either, so it is not invented here.</p>
  */
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class SteamWaterPumpMachine extends MultiblockControllerMachine implements IDisplayUIMachine {
     private static final ManagedFieldHolder MANAGED_FIELD_HOLDER = new ManagedFieldHolder(
             SteamWaterPumpMachine.class, MultiblockControllerMachine.MANAGED_FIELD_HOLDER);
+    /** The 1.9 source compares the export hatch capacity against exactly 8000 mB. */
+    private static final long SOURCE_RATED_HATCH_CAPACITY = 8L * FluidType.BUCKET_VOLUME;
 
     @Persisted @DescSynced private int biomeModifier;
     @Persisted @DescSynced private int hatchModifier;
@@ -91,16 +99,12 @@ public class SteamWaterPumpMachine extends MultiblockControllerMachine implement
             } else if (part instanceof FluidHatchPartMachine hatch &&
                     hatch.tank.getHandlerIO().support(IO.OUT) && waterTank == null) {
                 waterTank = hatch.tank;
+                // 1.9: hatchModifier = tanks.get(0).getCapacity() == 8000 ? 2 : 4.
                 long capacity = hatch.tank.getTankCapacity(0);
-                if (capacity == FluidType.BUCKET_VOLUME) {
-                    hatchModifier = 1;
-                } else if (capacity == 8L * FluidType.BUCKET_VOLUME) {
-                    hatchModifier = 2;
-                } else {
-                    hatchModifier = 4;
-                }
+                hatchModifier = capacity == SOURCE_RATED_HATCH_CAPACITY ? 2 : 4;
             }
         }
+        markDirty();
         if (waterTank == null || steamTank == null) {
             onStructureInvalid();
         }
@@ -114,13 +118,17 @@ public class SteamWaterPumpMachine extends MultiblockControllerMachine implement
         hatchModifier = 0;
         biomeModifier = 0;
         lastProduction = 0;
+        markDirty();
     }
 
     private void updatePump() {
-        if (getLevel() == null || getLevel().isClientSide || !isFormed()) return;
+        Level level = getLevel();
+        if (level == null || level.isClientSide || !isFormed()) return;
         if (getOffsetTimer() % 20 != 0) return;
         if (biomeModifier == 0) {
+            // Source first interval only rates the biome; production starts on the next interval.
             biomeModifier = biomeWaterAmount();
+            markDirty();
             return;
         }
         if (biomeModifier < 0 || steamTank == null || waterTank == null) return;
@@ -129,21 +137,18 @@ public class SteamWaterPumpMachine extends MultiblockControllerMachine implement
             lastProduction = 0;
             return;
         }
-        FluidStack water = new FluidStack(Fluids.WATER, production);
-        int accepted = waterTank.fillInternal(water.copy(), FluidAction.SIMULATE);
-        if (accepted <= 0) {
-            lastProduction = 0;
-            return;
-        }
+
+        // Source batch law: less than the whole rated batch spends nothing and pumps nothing.
         FluidStack steam = new FluidStack(
-                com.gregtechceu.gtceu.common.data.GTMaterials.Steam.getFluid(), accepted);
-        if (steamTank.drainInternal(steam.copy(), FluidAction.SIMULATE).getAmount() < accepted) {
+                com.gregtechceu.gtceu.common.data.GTMaterials.Steam.getFluid(), production);
+        if (steamTank.drainInternal(steam.copy(), FluidAction.SIMULATE).getAmount() < production) {
             lastProduction = 0;
             return;
         }
-        waterTank.fillInternal(new FluidStack(Fluids.WATER, accepted), FluidAction.EXECUTE);
-        steamTank.drainInternal(new FluidStack(
-                com.gregtechceu.gtceu.common.data.GTMaterials.Steam.getFluid(), accepted), FluidAction.EXECUTE);
+        // A complete batch is always spent in full, even when the export hatch is full or can only
+        // accept part of the produced water. The unaccepted water is lost, never refunded as steam.
+        steamTank.drainInternal(steam.copy(), FluidAction.EXECUTE);
+        int accepted = waterTank.fillInternal(new FluidStack(Fluids.WATER, production), FluidAction.EXECUTE);
         lastProduction = accepted;
     }
 
@@ -151,7 +156,7 @@ public class SteamWaterPumpMachine extends MultiblockControllerMachine implement
      * The 1.9 biome table, in mB per update before the hatch multiplier and the final x4.
      */
     private int biomeWaterAmount() {
-        var level = getLevel();
+        Level level = getLevel();
         if (level == null) return 0;
         if (level.dimensionType().ultraWarm()) return 0;
         var biome = level.getBiome(getPos());
@@ -171,7 +176,7 @@ public class SteamWaterPumpMachine extends MultiblockControllerMachine implement
     }
 
     private boolean isRainingInBiome() {
-        var level = getLevel();
+        Level level = getLevel();
         if (level == null || !level.isRaining()) return false;
         return level.getBiome(getPos()).value().getPrecipitationAt(getPos()) != Precipitation.NONE;
     }
@@ -180,9 +185,9 @@ public class SteamWaterPumpMachine extends MultiblockControllerMachine implement
      * @return mB of water produced by the next 20-tick update, after all 1.9 multipliers.
      */
     public int fluidProduction() {
-        if (biomeModifier == 0) biomeModifier = biomeWaterAmount();
-        if (biomeModifier <= 0 || hatchModifier <= 0) return 0;
-        int value = (int) ((double) (biomeModifier * hatchModifier) * (isRainingInBiome() ? 1.5 : 1.0));
+        int biome = biomeModifier == 0 ? biomeWaterAmount() : biomeModifier;
+        if (biome <= 0 || hatchModifier <= 0) return 0;
+        int value = (int) ((double) (biome * hatchModifier) * (isRainingInBiome() ? 1.5 : 1.0));
         return Math.max(0, value * 4);
     }
 
@@ -194,6 +199,7 @@ public class SteamWaterPumpMachine extends MultiblockControllerMachine implement
         return hatchModifier;
     }
 
+    /** Water actually delivered to the export hatch by the last 20-tick batch. */
     public int getLastProduction() {
         return lastProduction;
     }

@@ -9,7 +9,6 @@ import com.gregtechceu.gtceu.api.pattern.Predicates;
 import com.gregtechceu.gtceu.common.data.GTBlocks;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
-import com.gregtechceu.gtceu.common.machine.multiblock.steam.SteamParallelMultiblockMachine;
 
 import static com.gregtechceu.gtceu.api.pattern.Predicates.abilities;
 import static com.gregtechceu.gtceu.api.pattern.Predicates.blocks;
@@ -18,7 +17,7 @@ final class SteamBender {
     private static final int MAX_PARALLELS = 4;
 
     static final MultiblockMachineDefinition DEFINITION = GTSteamModern.REGISTRATE
-            .multiblock("steam_bender", holder -> new SteamParallelMultiblockMachine(holder, MAX_PARALLELS))
+            .multiblock("steam_bender", holder -> new SteamBatchMultiblockMachine(holder, MAX_PARALLELS))
             .rotationState(RotationState.ALL)
             .appearanceBlock(GTBlocks.CASING_BRONZE_BRICKS)
             .recipeType(GTRecipeTypes.BENDER_RECIPES)

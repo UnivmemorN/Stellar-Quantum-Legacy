@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PFP",
+    "FPF",
+    "PhP"
+  ],
+  "key": {
+    "P": {
+      "item": "gtceu:iron_plate"
+    },
+    "F": {
+      "item": "gtceu:copper_normal_fluid_pipe"
+    },
+    "h": {
+      "tag": "gtceu:tools/crafting_hammers"
+    }
+  },
+  "result": {
+    "item": "stellar_quantum_steam:basic_serpentine",
+    "count": 2
+  }
+}

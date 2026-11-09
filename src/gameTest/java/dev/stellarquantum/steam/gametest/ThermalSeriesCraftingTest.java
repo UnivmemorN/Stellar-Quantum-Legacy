@@ -24,6 +24,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -37,9 +38,11 @@ import java.util.List;
  * {@link net.minecraft.world.item.crafting.RecipeManager} with a real 3x3
  * {@link TransientCraftingContainer}, real wrench-tag and material-form tag stacks, and the
  * matching native bronze (ordinary) or steel (dense) small boiler as donor. The same is done for
- * both thermal controllers. The native hatch recipes are deliberately absent from the audited 1.9
- * source, so no hatch craft is asserted or invented; the survival validation is consequently
- * reported as limited instead of claiming a full craftable chain.</p>
+ * both thermal controllers. The eighteen heat hatch tiers were the documented 1.9 gap; the
+ * survival-access batch now supplies one shaped workbench recipe for every tier, so the hatch
+ * checks assert the real loaded recipes through the same recipe manager instead of an absence.
+ * The presence checks resolve each recipe by its actual output item, so data-driven and Java-built
+ * recipes are both accepted without assuming the id prefix.</p>
  */
 @GameTestHolder(dev.stellarquantum.steam.GTSteamModern.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -132,32 +135,38 @@ public final class ThermalSeriesCraftingTest {
     }
 
     @GameTest(template = HeatTestRig.TEMPLATE, timeoutTicks = 200)
-    public static void noHeatHatchCraftingRecipeExistsInTheAuditedSource(GameTestHelper helper) {
-        List<Item> hatchItems = new ArrayList<>();
-        for (var definition : ThermalMachines.HEAT_INPUT_HATCH) hatchItems.add(definition.asStack().getItem());
-        for (var definition : ThermalMachines.HEAT_OUTPUT_HATCH) hatchItems.add(definition.asStack().getItem());
-        helper.assertTrue(hatchItems.size() == 18, "Expected eighteen heat hatch plain items");
-        int checked = 0;
-        for (CraftingRecipe recipe : helper.getLevel().getRecipeManager()
-                .getAllRecipesFor(RecipeType.CRAFTING)) {
-            ItemStack result = recipe.getResultItem(helper.getLevel().registryAccess());
-            helper.assertFalse(hatchItems.contains(result.getItem()),
-                    "The audited 1.9 source has no heat hatch crafting recipe, but " + recipe.getId() +
-                            " crafts " + result);
-            checked++;
-        }
-        helper.assertTrue(checked > 0, "The crafting recipe manager must contain crafting recipes");
+    public static void everyHeatHatchTierHasExactlyOneShapedWorkbenchRecipe(GameTestHelper helper) {
+        assertEveryHeatPortHasOneShapedCraft(helper);
         helper.succeed();
     }
 
     /**
-     * Explicitly limited validation: the source and both controllers assemble through the real
-     * recipe manager with their real ingredients, but every heat hatch part has no audited
-     * crafting source. This test therefore does not claim a complete survival heat chain; it only
-     * proves the craftable source recipe plus the documented absence of hatch crafts.
+     * Shared presence contract of the eighteen heat ports. Used by the heat-source series and by
+     * the primitive-combustor batch, which both used to assert the audited absence instead.
+     */
+    static void assertEveryHeatPortHasOneShapedCraft(GameTestHelper helper) {
+        List<Item> hatchItems = heatHatchItems();
+        helper.assertTrue(hatchItems.size() == 18, "Expected eighteen heat hatch plain items");
+        helper.assertTrue(new java.util.HashSet<>(hatchItems).size() == 18,
+                "Every heat hatch tier and direction must be a distinct item, found " + hatchItems);
+        List<ResourceLocation> recipeIds = new ArrayList<>();
+        for (Item hatch : hatchItems) {
+            CraftingRecipe recipe = requireSingleShapedCraft(helper, hatch, hatch.toString());
+            helper.assertFalse(recipeIds.contains(recipe.getId()),
+                    "Two heat hatch tiers share the survival recipe id " + recipe.getId());
+            recipeIds.add(recipe.getId());
+        }
+    }
+
+    /**
+     * Survival validation of the assembled heat chain: the lead coal source crafts through the
+     * real manager, and every one of the eighteen heat hatch tiers also resolves to one real
+     * shaped workbench recipe whose own grid matches again and assembles the intended hatch.
+     * The former "no hatch craft" limitation no longer applies; the unrelated source/controller
+     * assertions are kept.
      */
     @GameTest(template = HeatTestRig.TEMPLATE, timeoutTicks = 200)
-    public static void survivalCraftingIsLimitedToSourcesAndControllers(GameTestHelper helper) {
+    public static void survivalCraftingIncludesSourcesControllersAndEveryHeatPort(GameTestHelper helper) {
         var wrenchItems = Ingredient.of(WRENCH_TAG).getItems();
         helper.assertTrue(wrenchItems.length > 0, "The wrench tag must resolve");
         var grid = grid();
@@ -174,21 +183,78 @@ public final class ThermalSeriesCraftingTest {
                         craftedSource.getCount() == 1,
                 "Survival must really craft the lead coal source, got " + craftedSource);
 
-        List<Item> hatchItems = new ArrayList<>();
-        for (var definition : ThermalMachines.HEAT_INPUT_HATCH) hatchItems.add(definition.asStack().getItem());
-        for (var definition : ThermalMachines.HEAT_OUTPUT_HATCH) hatchItems.add(definition.asStack().getItem());
-        for (CraftingRecipe recipe : helper.getLevel().getRecipeManager()
-                .getAllRecipesFor(RecipeType.CRAFTING)) {
-            ItemStack result = recipe.getResultItem(helper.getLevel().registryAccess());
-            helper.assertFalse(hatchItems.contains(result.getItem()),
-                    "A hatch craft must not be invented: " + recipe.getId() + " outputs " + result);
+        List<Item> hatchItems = heatHatchItems();
+        for (Item hatch : hatchItems) {
+            CraftingRecipe recipe = requireSingleShapedCraft(helper, hatch, hatch.toString());
+            ItemStack crafted = craftFromLoadedGrid(helper, recipe, hatch);
+            helper.assertTrue(crafted.is(hatch),
+                    "The " + recipe.getId() + " grid must assemble the intended heat hatch, got " + crafted);
+            helper.assertTrue(crafted.getCount() ==
+                            recipe.getResultItem(helper.getLevel().registryAccess()).getCount(),
+                    "The " + recipe.getId() + " craft must assemble its declared result count, got " +
+                            crafted.getCount());
         }
-        // The documented limitation: the chain controller is craftable, the heat part is not.
+        // The chain controller remains a real item; the heat part is now equally craftable.
         helper.assertTrue(ThermalMachines.HEAT_FURNACE.asStack().getItem() != null,
                 "The heat furnace controller must be a real item");
         helper.assertTrue(hatchItems.stream().allMatch(item -> item != null),
                 "Every heat hatch tier must still be a registered item definition");
         helper.succeed();
+    }
+
+    private static List<Item> heatHatchItems() {
+        List<Item> hatchItems = new ArrayList<>();
+        for (var definition : ThermalMachines.HEAT_INPUT_HATCH) hatchItems.add(definition.asStack().getItem());
+        for (var definition : ThermalMachines.HEAT_OUTPUT_HATCH) hatchItems.add(definition.asStack().getItem());
+        return hatchItems;
+    }
+
+    /** The one loaded workbench recipe that outputs this item, required to be shaped. */
+    private static CraftingRecipe requireSingleShapedCraft(GameTestHelper helper, Item item, String label) {
+        List<CraftingRecipe> matches = new ArrayList<>();
+        for (CraftingRecipe recipe : helper.getLevel().getRecipeManager()
+                .getAllRecipesFor(RecipeType.CRAFTING)) {
+            if (recipe.getResultItem(helper.getLevel().registryAccess()).is(item)) matches.add(recipe);
+        }
+        helper.assertFalse(matches.isEmpty(), "Missing the survival workbench recipe for " + label);
+        helper.assertTrue(matches.size() == 1,
+                "Expected exactly one survival workbench recipe for " + label + ", found " +
+                        matches.stream().map(recipe -> recipe.getId().toString()).toList());
+        CraftingRecipe recipe = matches.get(0);
+        helper.assertTrue(recipe instanceof ShapedRecipe,
+                "The survival recipe for " + label + " must be shaped, found " +
+                        recipe.getClass().getName() + " (" + recipe.getId() + ")");
+        return recipe;
+    }
+
+    /**
+     * Rebuilds the loaded recipe's own grid (one representative item per slot), then requires the
+     * live manager to resolve that exact grid back to the same recipe and assembles the result.
+     */
+    private static ItemStack craftFromLoadedGrid(GameTestHelper helper, CraftingRecipe recipe, Item expected) {
+        helper.assertTrue(recipe instanceof ShapedRecipe, "Only shaped recipes have a reusable grid");
+        ShapedRecipe shaped = (ShapedRecipe) recipe;
+        var grid = grid();
+        var ingredients = shaped.getIngredients();
+        for (int index = 0; index < ingredients.size(); index++) {
+            ItemStack[] stacks = ingredients.get(index).getItems();
+            helper.assertTrue(stacks.length > 0,
+                    "The " + shaped.getId() + " recipe slot " + index + " has no matching item");
+            int row = index / shaped.getWidth();
+            int column = index % shaped.getWidth();
+            grid.setItem(row * 3 + column, stacks[0].copyWithCount(1));
+        }
+        var found = helper.getLevel().getRecipeManager()
+                .getRecipeFor(RecipeType.CRAFTING, grid, helper.getLevel());
+        helper.assertTrue(found.isPresent(),
+                "The rebuilt grid from " + shaped.getId() + " must match a real recipe");
+        helper.assertTrue(found.orElseThrow().getId().equals(shaped.getId()),
+                "The rebuilt grid must resolve to " + shaped.getId() + ", found " +
+                        found.orElseThrow().getId());
+        ItemStack result = shaped.assemble(grid, helper.getLevel().registryAccess());
+        helper.assertTrue(!result.isEmpty() && result.is(expected),
+                "The " + shaped.getId() + " grid must produce " + expected + ", got " + result);
+        return result;
     }
 
     // ---------------------------------------------------------------------------------------------

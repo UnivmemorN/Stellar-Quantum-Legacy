@@ -5,6 +5,7 @@ import com.gregtechceu.gtceu.api.capability.recipe.RecipeCapability;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.api.machine.trait.NotifiableRecipeHandlerTrait;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
+import com.gregtechceu.gtceu.utils.GTUtil;
 
 import com.lowdragmc.lowdraglib.syncdata.annotation.DescSynced;
 import com.lowdragmc.lowdraglib.syncdata.annotation.Persisted;
@@ -36,6 +37,10 @@ import java.util.List;
  * <p>Quotas are reset by the world game-time epoch, lazily on the first operation that sees a
  * new epoch. They are runtime-only ({@code inputUsedThisTick}/{@code outputUsedThisTick} are not
  * persisted and not synced), so a machine tick order can never starve another machine.</p>
+ *
+ * <p>Overheat follows 1.9 exactly: a real receipt (never a simulation) above 1.2 times the
+ * material maximum starts the shared {@link DelayedExplosionWarning} countdown instead of
+ * exploding immediately. The warning and its final strength are runtime-only.</p>
  */
 public class HeatContainer extends NotifiableRecipeHandlerTrait<Long> implements IHeatNode {
 
@@ -64,6 +69,9 @@ public class HeatContainer extends NotifiableRecipeHandlerTrait<Long> implements
     private long inputUsedThisTick;
     private long outputUsedThisTick;
 
+    // Runtime-only 1.9 overload countdown. The source never persisted its warning state either.
+    private final DelayedExplosionWarning overheatWarning;
+
     public HeatContainer(MetaMachine owner, long capacity, int maxTemperature, long inputLimit, long outputLimit,
                          IO recipeIO) {
         super(owner);
@@ -73,6 +81,7 @@ public class HeatContainer extends NotifiableRecipeHandlerTrait<Long> implements
         this.outputLimit = Math.max(0L, outputLimit);
         this.recipeIO = recipeIO == null ? IO.NONE : recipeIO;
         this.temperature = (int) HeatMath.clamp(HeatMath.ROOM_TEMPERATURE, 0, this.maxTemperature);
+        this.overheatWarning = new DelayedExplosionWarning(owner);
     }
 
     @Override
@@ -97,6 +106,14 @@ public class HeatContainer extends NotifiableRecipeHandlerTrait<Long> implements
         this.quotaEpoch = NO_WORLD;
         this.inputUsedThisTick = 0L;
         this.outputUsedThisTick = 0L;
+        // The 1.9 overload countdown was runtime-only; a reload starts like a fresh load.
+        this.overheatWarning.cancel();
+    }
+
+    @Override
+    public void onMachineUnLoad() {
+        this.overheatWarning.cancel();
+        super.onMachineUnLoad();
     }
 
     //////////////////////////////////////////////////////////////////////
@@ -228,19 +245,39 @@ public class HeatContainer extends NotifiableRecipeHandlerTrait<Long> implements
     }
 
     private void handleOverheat(int kelvin) {
-        MetaMachine owner = getMachine();
-        if (owner == null) return;
-        Level level = owner.getLevel();
-        if (level == null || level.isClientSide) return;
-        if (owner.isInValid()) return;
-        double safetyLimit = maxTemperature * 1.2D;
-        if (kelvin >= safetyLimit) {
-            float power = Math.max(1.0F, (kelvin - maxTemperature) / 100.0F);
-            // Only the real receipt/setTemperature path reaches the native explosion;
-            // simulation returns before any overheat side effect.
-            level.explode(null, owner.getPos().getX() + 0.5D, owner.getPos().getY() + 0.5D,
-                    owner.getPos().getZ() + 0.5D, power, Level.ExplosionInteraction.BLOCK);
-        }
+        // 1.9 source threshold: only 20 % above the material maximum is fatal. Values between the
+        // maximum and this limit are silently ignored (the temperature assignment is rejected), and
+        // values at/above it start the source 40 game-tick warning.
+        if (kelvin < maxTemperature * 1.2D) return;
+        overheatWarning.start(explosionPowerFor(kelvin, maxTemperature));
+    }
+
+    /**
+     * The source overheat strength: the excess over the material maximum, in whole 100 K steps, is
+     * interpreted as a voltage and mapped through {@code GTUtility.getExplosionPower} (the current
+     * GTM equivalent of {@code getTierByVoltage(voltage) + 1}). A LV hatch at 673 K receiving
+     * 873 K therefore has a 200 K delta and explodes with strength 1, exactly like 1.9.
+     */
+    public static float explosionPowerFor(int kelvin, int maxTemperature) {
+        int delta = (int) ((kelvin - maxTemperature) / 100.0F);
+        return GTUtil.getExplosionPower(delta);
+    }
+
+    /** Runtime-only 1.9 overload warning state, exposed for the GameTest audit. */
+    public boolean isOverheatWarningActive() {
+        return overheatWarning.isWarningActive();
+    }
+
+    public int getOverheatWarningTicksRemaining() {
+        return overheatWarning.getRemainingTicks();
+    }
+
+    public long getOverheatWarningStartedGameTime() {
+        return overheatWarning.getStartedGameTime();
+    }
+
+    public float getOverheatWarningPower() {
+        return overheatWarning.getPower();
     }
 
     //////////////////////////////////////////////////////////////////////

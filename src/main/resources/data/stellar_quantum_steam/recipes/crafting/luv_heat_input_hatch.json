@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PCP",
+    "PGP",
+    "wPP"
+  ],
+  "key": {
+    "P": {
+      "item": "gtceu:rhodium_plated_palladium_plate"
+    },
+    "C": {
+      "item": "gtceu:luv_machine_casing"
+    },
+    "G": {
+      "tag": "gtceu:circuits/luv"
+    },
+    "w": {
+      "tag": "gtceu:tools/crafting_wrenches"
+    }
+  },
+  "result": {
+    "item": "stellar_quantum_steam:luv_heat_input_hatch",
+    "count": 1
+  }
+}

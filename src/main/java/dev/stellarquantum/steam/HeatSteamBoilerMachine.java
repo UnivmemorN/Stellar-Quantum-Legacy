@@ -3,6 +3,7 @@ package dev.stellarquantum.steam;
 import com.gregtechceu.gtceu.api.capability.IControllable;
 import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity;
+import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.api.machine.TickableSubscription;
 import com.gregtechceu.gtceu.api.machine.feature.IExplosionMachine;
 import com.gregtechceu.gtceu.api.machine.feature.multiblock.IDisplayUIMachine;
@@ -19,6 +20,7 @@ import com.lowdragmc.lowdraglib.gui.widget.ComponentPanelWidget;
 import com.lowdragmc.lowdraglib.syncdata.annotation.DescSynced;
 import com.lowdragmc.lowdraglib.syncdata.annotation.Persisted;
 import com.lowdragmc.lowdraglib.syncdata.field.ManagedFieldHolder;
+import dev.stellarquantum.steam.heat.DelayedExplosionWarning;
 import dev.stellarquantum.steam.heat.HeatBank;
 import dev.stellarquantum.steam.heat.HeatContainer;
 import dev.stellarquantum.steam.heat.HeatMath;
@@ -38,7 +40,9 @@ import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * GTSteam 1.9 heat steam boiler runtime.
@@ -71,9 +75,15 @@ import java.util.List;
  * </ul>
  *
  * <p>A dry tick follows the source order: the exact HU debit happens first, then the planned
- * water is checked against the real input hatches. A missing or short water selection calls the
- * native controller explosion with {@code (internalK / bankT) * 8}. There is no
- * {@code bombFlag}: a reload never grants a free explosion, exactly like a fresh load.</p>
+ * water is checked against the real input hatches. A missing or short water selection starts the
+ * 1.9 {@code explodeMultiblock} warning: the controller copies the parts registered at that
+ * moment and gives the controller and every copied part its own independent 40 game-tick
+ * countdown, each of which finally explodes with {@code (internalK / bankT) * 8}. The countdowns
+ * are owned and ticked by their own machine, exactly like every other 1.9 block entity: a
+ * controller removed during the warning cannot disarm a part that is still in the world, and a
+ * warned machine whose block was replaced is invalid, so its old countdown cancels instead of
+ * exploding the replacement block. There is no {@code bombFlag}: a reload never grants free dry
+ * immunity, so the first real process-water shortfall after a reload starts a new warning.</p>
  *
  * <p><strong>Invalidation compatibility adaptation.</strong> GTM 7.5.3 re-checks structures
  * asynchronously, so a formed controller can receive {@link #onStructureInvalid()} during a
@@ -139,8 +149,18 @@ public final class HeatSteamBoilerMachine extends MultiblockControllerMachine
     @Nullable private BlockPattern cachedPattern;
     @Nullable private HeatSteamBoilerStructure.Dimensions cachedDimensions;
 
+    // Runtime-only 1.9 overload warnings. This mirrors MultiblockControllerBase.explodeMultiblock:
+    // the controller copies every registered part and each target then owns its own countdown
+    // through DelayedExplosionWarning.start(float). A part subscription therefore survives a
+    // controller that is removed mid-countdown, while a warned machine whose block was replaced
+    // becomes invalid and cancels on its own identity check. The map is only the lookup cache for
+    // the public audit getters; it owns no subscription and is dropped on controller unload.
+    private final DelayedExplosionWarning dryWarning;
+    private final Map<MetaMachine, DelayedExplosionWarning> partDryWarnings = new IdentityHashMap<>();
+
     public HeatSteamBoilerMachine(IMachineBlockEntity holder) {
         super(holder);
+        this.dryWarning = new DelayedExplosionWarning(this);
     }
 
     @Override
@@ -155,6 +175,12 @@ public final class HeatSteamBoilerMachine extends MultiblockControllerMachine
     @Override
     public void onLoad() {
         super.onLoad();
+        // The 1.9 warning countdowns were runtime-only. A load gives this controller a fresh tick
+        // schedule, so the controller's own stale countdown must not survive it. The parts own
+        // their independent subscriptions; this controller load must never cancel one of them,
+        // because a part can be exactly the target whose warning is still valid.
+        this.dryWarning.cancel();
+        this.partDryWarnings.clear();
         // New-save fields are already sane; clamp hand-edited or downgraded saves to the exact
         // persisted ranges. Never reset the internal temperature or the cycle progress on load.
         this.waterCredit = Math.floorMod(waterCredit, SteamBoilerMath.STEAM_PER_WATER);
@@ -171,6 +197,12 @@ public final class HeatSteamBoilerMachine extends MultiblockControllerMachine
 
     @Override
     public void onUnload() {
+        // 1.9 explodeMultiblock() removed the parts from the controller but each part kept its own
+        // doExplosion countdown. The controller leaving the world therefore ends only its own
+        // countdown; the warned parts that are still in the world must finish their own countdown.
+        // Dropping the audit cache is safe precisely because the cache owns no subscription.
+        this.dryWarning.cancel();
+        this.partDryWarnings.clear();
         unsubscribe(tickSubscription);
         tickSubscription = null;
         super.onUnload();
@@ -265,6 +297,18 @@ public final class HeatSteamBoilerMachine extends MultiblockControllerMachine
     private void tick() {
         Level level = getLevel();
         if (level == null || level.isClientSide) return;
+        // The source stops producing as soon as the dry warning starts: the parts are already
+        // doomed and every further paid tick would only burn HU/water for 40 more ticks. The
+        // controller keeps only its own countdown here; every target (the controller included)
+        // explodes from its own independent subscription. The persisted cycle stays intact so a
+        // save/reload does not turn the warning into a free pass (the next real dry tick after a
+        // reload starts a new warning).
+        if (dryWarning.isWarningActive()) {
+            if (!isInValid()) {
+                updateRenderStatus();
+            }
+            return;
+        }
         if (!isFormed()) {
             if (active) {
                 active = false;
@@ -431,18 +475,81 @@ public final class HeatSteamBoilerMachine extends MultiblockControllerMachine
     }
 
     /**
-     * Native dry-controller explosion. There is intentionally no {@code bombFlag}: a reload is
-     * exactly as dry as a fresh tick and must explode the same way.
+     * 1.9 dry-controller warning. {@code explodeMultiblock} copied every registered part, called
+     * {@code removeFromMultiBlock} and {@code doExplosion} on each part and then {@code doExplosion}
+     * on the controller, i.e. a separate 40-tick warning per machine. This port keeps that
+     * per-machine behaviour and uses {@link DelayedExplosionWarning#start(float)}, so every target
+     * owns and ticks its own countdown instead of being advanced by this controller.
+     *
+     * <p>There is intentionally no {@code bombFlag}: a reload is exactly as dry as a fresh tick and
+     * the first real process-water shortfall after the reload must start the warning again.</p>
      */
     private boolean explodeDry(int bankTemperature) {
         this.lastTickSteamOutput = 0;
         this.lastTickVentedSteam = 0;
         this.active = false;
-        this.cycleProgress = 0;
-        this.ratedSteam = 0;
         float strength = (boilerTemperature / (float) bankTemperature) * 8.0F;
-        doExplosion(strength);
+        startDryWarnings(strength);
         return true;
+    }
+
+    private void startDryWarnings(float strength) {
+        // Re-entrancy guard: a second dry path in the same tick, or a further dry tick during the
+        // countdown, must never schedule a second countdown on the same targets. start(float) is
+        // also idempotent per target, but this keeps the controller from even walking the parts.
+        if (dryWarning.isWarningActive()) return;
+
+        for (IMultiPart part : new ArrayList<>(getParts())) {
+            MetaMachine partMachine = part.self();
+            if (partMachine == null || partMachine == this) continue;
+            // 1.9: every part copied out of the controller got its own doExplosion and therefore
+            // its own independent 40-tick countdown. start() subscribes that countdown on the part
+            // itself, so removing the controller mid-countdown cannot disarm it, and replacing the
+            // part block invalidates the warned machine identity, which cancels the old countdown
+            // instead of exploding the replacement.
+            partDryWarnings.computeIfAbsent(partMachine, DelayedExplosionWarning::new)
+                    .start(strength);
+        }
+        // The source warned and exploded every part first and then the controller: the controller
+        // is a separately subscribed target, never the ticker of the whole group.
+        dryWarning.start(strength);
+        markDirty();
+    }
+
+    /** Runtime-only controller dry-warning countdown, exposed for the GameTest audit. */
+    public boolean isDryWarningActive() {
+        return dryWarning.isWarningActive();
+    }
+
+    public int getDryWarningTicksRemaining() {
+        return dryWarning.getRemainingTicks();
+    }
+
+    public long getDryWarningStartedGameTime() {
+        return dryWarning.getStartedGameTime();
+    }
+
+    public float getDryWarningPower() {
+        return dryWarning.getPower();
+    }
+
+    /** Runtime-only part countdown; {@code 0} when that part has no pending warning. */
+    public int getPartDryWarningTicksRemaining(MetaMachine part) {
+        DelayedExplosionWarning warning = partDryWarnings.get(part);
+        // A part whose block identity is already gone (replaced or destroyed) must not keep an
+        // audit countdown alive: its old warning cancels on the next identity check, but that
+        // check may never run once the part's own tick subscription is unloaded.
+        if (warning == null || part == null || part.isInValid()) return 0;
+        return warning.getRemainingTicks();
+    }
+
+    /** Number of registered parts that currently have a pending dry warning. */
+    public int getActivePartDryWarnings() {
+        int active = 0;
+        for (Map.Entry<MetaMachine, DelayedExplosionWarning> entry : partDryWarnings.entrySet()) {
+            if (!entry.getKey().isInValid() && entry.getValue().isWarningActive()) active++;
+        }
+        return active;
     }
 
     private static int safeInt(long value) {

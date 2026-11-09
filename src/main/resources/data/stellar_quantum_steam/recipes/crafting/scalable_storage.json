@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ChC",
+    "CHC",
+    "CwC"
+  ],
+  "key": {
+    "C": {
+      "item": "gtceu:ulv_machine_casing"
+    },
+    "H": {
+      "item": "minecraft:chest"
+    },
+    "h": {
+      "tag": "gtceu:tools/crafting_hammers"
+    },
+    "w": {
+      "tag": "gtceu:tools/crafting_wrenches"
+    }
+  },
+  "result": {
+    "item": "stellar_quantum_steam:scalable_storage",
+    "count": 1
+  }
+}

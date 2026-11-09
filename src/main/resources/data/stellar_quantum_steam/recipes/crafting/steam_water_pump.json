@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PFP",
+    "FCF",
+    "PRP"
+  ],
+  "key": {
+    "P": {
+      "item": "gtceu:treated_wood_planks"
+    },
+    "F": {
+      "item": "gtceu:bronze_normal_fluid_pipe"
+    },
+    "C": {
+      "item": "gtceu:bronze_brick_casing"
+    },
+    "R": {
+      "item": "gtceu:bronze_rotor"
+    }
+  },
+  "result": {
+    "item": "stellar_quantum_steam:steam_water_pump",
+    "count": 1
+  }
+}

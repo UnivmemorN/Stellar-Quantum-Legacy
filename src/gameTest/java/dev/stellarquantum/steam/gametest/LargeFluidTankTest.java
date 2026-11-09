@@ -121,41 +121,154 @@ public class LargeFluidTankTest {
     @GameTest(template = "large_fluid_tank", timeoutTicks = 400)
     public static void keepsStoredFluidAcrossShellBreakAndReload(GameTestHelper helper) {
         LargeFluidTankMachine machine = controller(helper);
+        FluidHatchPartMachine output = UtilityTestRig.fluidHatch(helper, EXPORT_HATCH);
         CompoundTag[] saved = new CompoundTag[1];
+        FluidStack taggedWater = new FluidStack(Fluids.WATER, 5000);
+        CompoundTag waterData = new CompoundTag();
+        waterData.putString("batch", "tank-reload-regression");
+        taggedWater.setTag(waterData);
+        int[] outputCapacity = new int[1];
+
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(machine.isFormed(),
                         "Waiting for the large fluid tank"))
                 .thenExecute(() -> {
+                    outputCapacity[0] = output.tank.getTankCapacity(0);
+                    FluidStack lava = new FluidStack(Fluids.LAVA, outputCapacity[0]);
+                    helper.assertTrue(output.tank.fillInternal(lava, FluidAction.EXECUTE) ==
+                                    outputCapacity[0],
+                            "The export hatch must accept a full incompatible lava lock");
                     IFluidHandlerModifiable capability = machine.getFluidHandlerCap(null, false);
-                    helper.assertTrue(capability.fill(new FluidStack(Fluids.WATER, 5000),
-                            FluidAction.EXECUTE) == 5000, "The store must accept 5000 mB");
+                    helper.assertTrue(capability.fill(taggedWater.copy(), FluidAction.EXECUTE) == 5000,
+                            "The store must accept 5000 mB of tagged water");
+                    assertStoredWater(helper, machine, taggedWater, "after the initial fill");
+                    assertOutputLava(helper, output, outputCapacity[0], "after the initial fill");
                     helper.setBlock(SIDE_WALL, Blocks.AIR);
                 })
                 .thenWaitUntil(() -> helper.assertFalse(machine.isFormed(),
                         "Breaking a tank wall must invalidate the tank"))
                 .thenExecute(() -> {
-                    helper.assertTrue(machine.getStoredAmount() == 5000,
-                            "Breaking the shell must keep the stored fluid");
+                    assertStoredWater(helper, machine, taggedWater, "while the shell is broken");
+                    assertOutputLava(helper, output, outputCapacity[0], "while the shell is broken");
                     helper.setBlock(SIDE_WALL, UtilityBlocks.TANK_WALL.get());
                 })
                 .thenWaitUntil(() -> helper.assertTrue(machine.isFormed(),
                         "Waiting for the tank to reform"))
                 .thenExecute(() -> {
+                    assertStoredWater(helper, machine, taggedWater, "after the shell is repaired");
+                    assertOutputLava(helper, output, outputCapacity[0], "after the shell is repaired");
                     saved[0] = new CompoundTag();
                     machine.saveToItem(saved[0]);
                     helper.assertFalse(saved[0].isEmpty(), "Saving the tank must write its contents");
+                    helper.assertTrue(saved[0].contains("StoredAmount") &&
+                                    saved[0].contains("StoredFluid"),
+                            "The saved NBT must contain the tank ledger keys");
+                    helper.assertTrue(saved[0].getLong("StoredAmount") == 5000,
+                            "The saved NBT must record the complete 5000 mB volume, found " +
+                                    saved[0].getLong("StoredAmount"));
+                    FluidStack savedFluid = FluidStack.loadFluidStackFromNBT(
+                            saved[0].getCompound("StoredFluid"));
+                    helper.assertTrue(savedFluid != null && savedFluid.isFluidEqual(taggedWater),
+                            "The saved NBT must record the tagged water identity, found " +
+                                    savedFluid);
                     IFluidHandlerModifiable capability = machine.getFluidHandlerCap(null, false);
-                    helper.assertTrue(capability.drain(5000, FluidAction.EXECUTE).getAmount() == 5000,
-                            "The test must be able to empty the store before reloading");
+                    FluidStack drained = capability.drain(5000, FluidAction.EXECUTE);
+                    helper.assertTrue(drained.getAmount() == 5000 &&
+                                    drained.isFluidEqual(taggedWater),
+                            "The test must empty the complete tagged water store, found " +
+                                    drained.getAmount() + " mB");
+                    helper.assertTrue(machine.getStoredAmount() == 0,
+                            "Draining the store must leave it empty, found " +
+                                    machine.getStoredAmount());
+                    assertOutputLava(helper, output, outputCapacity[0],
+                            "after draining the controller");
                 })
                 .thenExecute(() -> {
                     machine.loadFromItem(saved[0]);
-                    helper.assertTrue(machine.getStoredAmount() == 5000,
-                            "Loading the saved NBT must restore the stored amount, found " +
-                                    machine.getStoredAmount());
-                    helper.assertTrue(machine.getStoredFluid().getFluid() == Fluids.WATER,
-                            "Loading the saved NBT must restore the stored fluid");
+                    assertStoredWater(helper, machine, taggedWater, "after loading the saved NBT");
+                    assertOutputLava(helper, output, outputCapacity[0],
+                            "after loading the saved NBT");
                 })
                 .thenSucceed();
+    }
+
+    @GameTest(template = "large_fluid_tank", timeoutTicks = 400)
+    public static void openExportHatchReceivesStoredVolumeAndKeepsLedger(GameTestHelper helper) {
+        LargeFluidTankMachine machine = controller(helper);
+        FluidHatchPartMachine output = UtilityTestRig.fluidHatch(helper, EXPORT_HATCH);
+        CompoundTag[] saved = new CompoundTag[1];
+        FluidStack taggedWater = new FluidStack(Fluids.WATER, 5000);
+        CompoundTag waterData = new CompoundTag();
+        waterData.putString("batch", "tank-open-export-regression");
+        taggedWater.setTag(waterData);
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(machine.isFormed(),
+                        "Waiting for the large fluid tank"))
+                .thenExecute(() -> {
+                    IFluidHandlerModifiable capability = machine.getFluidHandlerCap(null, false);
+                    helper.assertTrue(capability.fill(taggedWater.copy(), FluidAction.EXECUTE) == 5000,
+                            "The store must accept 5000 mB of tagged water");
+                    helper.assertTrue(machine.getStoredAmount() == 5000,
+                            "The controller must hold the complete volume before the transfer");
+                })
+                .thenWaitUntil(() -> {
+                    helper.assertTrue(machine.isFormed(),
+                            "The tank must remain formed while waiting for the export transfer");
+                    helper.assertTrue(machine.getStoredAmount() == 0,
+                            "Waiting for the store to empty into the export hatch, found " +
+                                    machine.getStoredAmount());
+                    helper.assertTrue(output.tank.getFluidInTank(0).getAmount() == 5000,
+                            "Waiting for the export hatch to receive 5000 mB, found " +
+                                    output.tank.getFluidInTank(0).getAmount());
+                })
+                .thenExecute(() -> {
+                    helper.assertTrue(output.tank.getFluidInTank(0).isFluidEqual(taggedWater),
+                            "The open export hatch must receive the tagged water identity");
+                    helper.assertTrue(machine.getStoredAmount() +
+                                    output.tank.getFluidInTank(0).getAmount() == 5000,
+                            "The controller and export hatch together must hold exactly 5000 mB");
+                    saved[0] = new CompoundTag();
+                    machine.saveToItem(saved[0]);
+                    helper.assertFalse(saved[0].isEmpty(), "Saving the empty controller must write NBT");
+                    helper.assertTrue(saved[0].contains("StoredAmount") &&
+                                    saved[0].contains("StoredFluid"),
+                            "The saved NBT must contain the controller ledger keys");
+                    helper.assertTrue(saved[0].getLong("StoredAmount") == 0,
+                            "After the transfer the saved controller volume must be 0, found " +
+                                    saved[0].getLong("StoredAmount"));
+                    FluidStack savedFluid = FluidStack.loadFluidStackFromNBT(
+                            saved[0].getCompound("StoredFluid"));
+                    helper.assertTrue(savedFluid == null || savedFluid.isEmpty(),
+                            "After the transfer the saved controller identity must be empty");
+                    machine.loadFromItem(saved[0]);
+                    helper.assertTrue(machine.getStoredAmount() == 0,
+                            "Loading the saved NBT must keep the controller at 0 mB, found " +
+                                    machine.getStoredAmount());
+                    helper.assertTrue(output.tank.getFluidInTank(0).getAmount() == 5000 &&
+                                    output.tank.getFluidInTank(0).isFluidEqual(taggedWater),
+                            "The export hatch must keep the complete tagged volume after the reload");
+                })
+                .thenSucceed();
+    }
+
+    private static void assertStoredWater(GameTestHelper helper, LargeFluidTankMachine machine,
+            FluidStack expected, String context) {
+        helper.assertTrue(machine.getStoredAmount() == expected.getAmount(),
+                context + ": expected " + expected.getAmount() + " mB in the store, found " +
+                        machine.getStoredAmount());
+        helper.assertTrue(machine.getStoredFluid().isFluidEqual(expected),
+                context + ": the store must keep the tagged water identity, found " +
+                        machine.getStoredFluid().getAmount() + " mB with tag " +
+                        machine.getStoredFluid().getTag());
+    }
+
+    private static void assertOutputLava(GameTestHelper helper, FluidHatchPartMachine output,
+            int capacity, String context) {
+        FluidStack actual = output.tank.getFluidInTank(0);
+        helper.assertTrue(actual.getFluid() == Fluids.LAVA && actual.getAmount() == capacity,
+                context + ": the export hatch must stay blocked by " + capacity +
+                        " mB of lava, found " + actual.getAmount() + " mB of " +
+                        actual.getFluid());
     }
 }

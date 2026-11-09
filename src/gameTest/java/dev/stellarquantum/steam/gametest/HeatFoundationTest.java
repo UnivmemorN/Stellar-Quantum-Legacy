@@ -10,7 +10,9 @@ import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
 import com.gregtechceu.gtceu.data.recipe.builder.GTRecipeBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.gregtechceu.gtceu.config.ConfigHolder;
 import dev.stellarquantum.steam.GTSteamModern;
+import dev.stellarquantum.steam.ThermalMachines;
 import dev.stellarquantum.steam.heat.HeatBank;
 import dev.stellarquantum.steam.heat.HeatCapability;
 import dev.stellarquantum.steam.heat.HeatContainer;
@@ -20,11 +22,14 @@ import dev.stellarquantum.steam.heat.TemperatureCondition;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.AfterBatch;
+import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -471,8 +476,9 @@ public final class HeatFoundationTest {
             heat.changeHeat(100 - heat.getHeatStored());
             heat.setTemperature(350);
 
-            // 900 K is above 1.2x the 673 K material maximum, so a real receive would explode the
-            // holder. Simulation must never even reach the overheat path.
+            // 900 K is above 1.2x the 673 K material maximum, so a real receive would start the
+            // 40-tick warning and eventually explode the holder. Simulation must never even reach
+            // the overheat path.
             long simulated = heat.receiveHeat(1000, 900, true);
             helper.assertTrue(simulated == HeatTestRig.LV_HEAT_FLOW,
                     "A simulated overheat must still report the 640 HU/t quota, got " + simulated + "; " +
@@ -480,6 +486,10 @@ public final class HeatFoundationTest {
             helper.assertTrue(heat.getHeatStored() == 100 && heat.getTemperature() == 350,
                     "A simulated overheat must not change HU/T, got HU=" + heat.getHeatStored() +
                             " T=" + heat.getTemperature() + "K; " + HeatTestRig.describe(hatch));
+            helper.assertFalse(heat.isOverheatWarningActive() &&
+                            heat.getOverheatWarningTicksRemaining() == 0,
+                    "A simulated overheat must not start the 1.9 warning countdown; " +
+                            HeatTestRig.describe(hatch));
             helper.assertTrue(blockEntity(helper, HeatTestRig.STANDALONE_A) == holder && !holder.isRemoved(),
                     "A simulated overheat must not damage or remove the holder; " +
                             HeatTestRig.describe(hatch));
@@ -509,6 +519,249 @@ public final class HeatFoundationTest {
                     "Simulation after the quota closed must stay 0 and change nothing, stored " +
                             heat.getHeatStored() + " HU; " + HeatTestRig.describe(hatch));
         }).thenSucceed();
+    }
+
+    /**
+     * The probe is a global Forge listener and {@code doesExplosionDamagesTerrain} is global config,
+     * so both hatch-overheat cases install them in {@code @BeforeBatch} and release them in
+     * {@code @AfterBatch}. The vanilla batch runner calls the after-batch function for a failed
+     * batch as well as a passed one, so a failed assertion can never leak either side effect into
+     * the next batch.
+     */
+    private static TestExplosionProbe terrainHatchProbe;
+    private static boolean terrainHatchOldDamage = true;
+    private static TestExplosionProbe safeHatchProbe;
+    private static boolean safeHatchOldDamage = true;
+
+    @BeforeBatch(batch = "heat_hatch_overheat_terrain")
+    public static void installTerrainHatchBatchIsolation(ServerLevel level) {
+        terrainHatchOldDamage = ConfigHolder.INSTANCE.machines.doesExplosionDamagesTerrain;
+        ConfigHolder.INSTANCE.machines.doesExplosionDamagesTerrain = true;
+        terrainHatchProbe = new TestExplosionProbe(level);
+        terrainHatchProbe.install();
+    }
+
+    @AfterBatch(batch = "heat_hatch_overheat_terrain")
+    public static void releaseTerrainHatchBatchIsolation(ServerLevel level) {
+        if (terrainHatchProbe != null) {
+            terrainHatchProbe.uninstall();
+            terrainHatchProbe = null;
+        }
+        ConfigHolder.INSTANCE.machines.doesExplosionDamagesTerrain = terrainHatchOldDamage;
+    }
+
+    @BeforeBatch(batch = "heat_hatch_overheat_no_terrain")
+    public static void installSafeHatchBatchIsolation(ServerLevel level) {
+        safeHatchOldDamage = ConfigHolder.INSTANCE.machines.doesExplosionDamagesTerrain;
+        ConfigHolder.INSTANCE.machines.doesExplosionDamagesTerrain = false;
+        safeHatchProbe = new TestExplosionProbe(level);
+        safeHatchProbe.install();
+    }
+
+    @AfterBatch(batch = "heat_hatch_overheat_no_terrain")
+    public static void releaseSafeHatchBatchIsolation(ServerLevel level) {
+        if (safeHatchProbe != null) {
+            safeHatchProbe.uninstall();
+            safeHatchProbe = null;
+        }
+        ConfigHolder.INSTANCE.machines.doesExplosionDamagesTerrain = safeHatchOldDamage;
+    }
+
+    /**
+     * 1.9 overheat acceptance: the LV hatch is rated 673 K, and a real 873 K receipt is exactly a
+     * 200 K delta. The source starts a 40 game-tick warning and then explodes with the tier value of
+     * that delta, i.e. strength 1. This case keeps terrain damage enabled and checks both the real
+     * blast point and the destroyed witness block.
+     */
+    @GameTest(template = HeatTestRig.TEMPLATE, batch = "heat_hatch_overheat_terrain",
+            timeoutTicks = 200)
+    public static void lvHatchOverheatWarnsFortyGameTicksThenExplodesAtStrengthOneWithTerrainDamage(
+            GameTestHelper helper) {
+        var hatch = HeatTestRig.placeHeatHatch(helper, HeatTestRig.STANDALONE_A, false,
+                Direction.NORTH);
+        var heat = hatch.getHeatContainer();
+        var probe = terrainHatchProbe;
+        helper.assertTrue(probe != null,
+                "The terrain hatch batch must install the explosion probe before the test");
+        BlockPos absoluteHatch = helper.absolutePos(HeatTestRig.STANDALONE_A);
+        BlockPos witness = HeatTestRig.STANDALONE_A.above();
+        long[] warningStart = { -1L };
+        helper.startSequence()
+                .thenIdle(1)
+                .thenExecute(() -> {
+                    helper.setBlock(witness, Blocks.DIRT);
+                    heat.changeHeat(100L - heat.getHeatStored());
+                    heat.setTemperature(HeatTestRig.ROOM_TEMPERATURE);
+
+                    // Simulation must be completely inert even at a fatal source temperature.
+                    helper.assertTrue(heat.receiveHeat(1L, 873, true) == 1L,
+                            "The simulated 873 K receipt must report the real 1 HU acceptance; " +
+                                    HeatTestRig.describe(hatch));
+                    helper.assertFalse(heat.isOverheatWarningActive(),
+                            "A simulated overheat must not start the warning; " +
+                                    HeatTestRig.describe(hatch));
+                    helper.assertTrue(probe.total() == 0,
+                            "A simulated overheat must not explode anything; " +
+                                    HeatTestRig.describe(hatch));
+
+                    // The real receipt is the source trigger.
+                    helper.assertTrue(heat.receiveHeat(1L, 873, false) == 1L,
+                            "The real 873 K receipt must accept 1 HU; " +
+                                    HeatTestRig.describe(hatch));
+                    warningStart[0] = heat.getOverheatWarningStartedGameTime();
+                    helper.assertTrue(warningStart[0] > 0L,
+                            "The real overheat must record its warning start time; " +
+                                    HeatTestRig.describe(hatch));
+                    helper.assertTrue(heat.getOverheatWarningTicksRemaining() == 40,
+                            "The source warning is exactly 40 game ticks, found " +
+                                    heat.getOverheatWarningTicksRemaining() + "; " +
+                                    HeatTestRig.describe(hatch));
+                    helper.assertTrue(heat.getOverheatWarningPower() == 1.0F,
+                            "673 K rated + 200 K overheat must map to source strength 1, found " +
+                                    heat.getOverheatWarningPower() + "; " +
+                                    HeatTestRig.describe(hatch));
+                    helper.assertTrue(helper.getBlockState(HeatTestRig.STANDALONE_A)
+                                    .is(ThermalMachines.LV_HEAT_INPUT_HATCH.getBlock()),
+                            "The hatch must still be present when the warning starts; " +
+                                    HeatTestRig.describe(hatch));
+                    helper.assertTrue(probe.total() == 0,
+                            "The warning start must not explode the hatch; " +
+                                    HeatTestRig.describe(hatch));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(
+                                helper.getLevel().getGameTime() >= warningStart[0] + 39L,
+                        "Waiting for the 39th game tick of the LV hatch warning; " +
+                                HeatTestRig.describe(hatch)))
+                .thenExecute(() -> {
+                    helper.assertTrue(heat.getOverheatWarningTicksRemaining() == 1,
+                            "After 39 game ticks exactly one countdown tick must remain, found " +
+                                    heat.getOverheatWarningTicksRemaining() + "; " +
+                                    HeatTestRig.describe(hatch));
+                    helper.assertTrue(helper.getBlockState(HeatTestRig.STANDALONE_A)
+                                    .is(ThermalMachines.LV_HEAT_INPUT_HATCH.getBlock()),
+                            "39 ticks after the warning the hatch must still be present; " +
+                                    HeatTestRig.describe(hatch));
+                    helper.assertTrue(probe.total() == 0,
+                            "The hatch must not explode before the 40th game tick; " +
+                                    HeatTestRig.describe(hatch));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(
+                                helper.getLevel().getGameTime() >= warningStart[0] + 40L,
+                        "Waiting for the 40th game tick of the LV hatch warning; " +
+                                HeatTestRig.describe(hatch)))
+                .thenExecute(() -> {
+                    helper.assertFalse(helper.getBlockState(HeatTestRig.STANDALONE_A)
+                                    .is(ThermalMachines.LV_HEAT_INPUT_HATCH.getBlock()),
+                            "At 40 game ticks the LV hatch block must be removed by the source " +
+                                    "explosion; " + HeatTestRig.describe(hatch));
+                    helper.assertFalse(helper.getBlockState(witness).is(Blocks.DIRT),
+                            "With terrain damage enabled the adjacent witness must be destroyed; " +
+                                    "witness state " + helper.getBlockState(witness));
+                    helper.assertTrue(probe.countNear(absoluteHatch, 0.75D) == 1,
+                            "Exactly one real explosion must be centered on the hatch; " +
+                                    "probe recorded " + probe.total() + " explosions");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * The same LV overheat with terrain damage disabled, plus the exact 1.9 threshold and the
+     * temperature-delta tier mapping. The witness must survive while the hatch block is still
+     * removed, and simulation at 900 K must stay inert.
+     */
+    @GameTest(template = HeatTestRig.TEMPLATE, batch = "heat_hatch_overheat_no_terrain",
+            timeoutTicks = 200)
+    public static void lvHatchOverheatThresholdAndTierLawRemoveOnlyTheHatchWhenTerrainIsSafe(
+            GameTestHelper helper) {
+        var hatch = HeatTestRig.placeHeatHatch(helper, HeatTestRig.STANDALONE_B, false,
+                Direction.NORTH);
+        var heat = hatch.getHeatContainer();
+        var probe = safeHatchProbe;
+        helper.assertTrue(probe != null,
+                "The safe-terrain hatch batch must install the explosion probe before the test");
+        BlockPos absoluteHatch = helper.absolutePos(HeatTestRig.STANDALONE_B);
+        BlockPos witness = HeatTestRig.STANDALONE_B.above();
+        long[] warningStart = { -1L };
+        helper.startSequence()
+                .thenIdle(1)
+                .thenExecute(() -> {
+                    helper.setBlock(witness, Blocks.DIRT);
+                    heat.changeHeat(100L - heat.getHeatStored());
+                    heat.setTemperature(HeatTestRig.ROOM_TEMPERATURE);
+
+                    // 1.9 threshold: 673 * 1.2 = 807.6, so 807 K is below and 808 K is fatal.
+                    helper.assertTrue(HeatContainer.explosionPowerFor(873, 673) == 1.0F,
+                            "The 873 K / 673 K case is a 200 K overheat, i.e. two 100 K steps; " +
+                                    "source getExplosionPower(2) is ULV + 1 = strength 1, found " +
+                                    HeatContainer.explosionPowerFor(873, 673));
+                    helper.assertTrue(HeatContainer.explosionPowerFor(1573, 673) == 2.0F,
+                            "A 900 K overheat is nine 100 K steps; source getExplosionPower(9) " +
+                                    "is LV + 1 = strength 2, found " +
+                                    HeatContainer.explosionPowerFor(1573, 673));
+
+                    helper.assertTrue(heat.receiveHeat(1L, 900, true) == 1L &&
+                                    !heat.isOverheatWarningActive() && probe.total() == 0,
+                            "A simulated 900 K receipt must stay inert, including no warning; " +
+                                    HeatTestRig.describe(hatch));
+                    helper.assertTrue(heat.getHeatStored() == 100L &&
+                                    heat.getTemperature() == HeatTestRig.ROOM_TEMPERATURE,
+                            "Simulation must not change HU/T; " + HeatTestRig.describe(hatch));
+
+                    helper.assertTrue(heat.receiveHeat(1L, 807, false) == 1L &&
+                                    !heat.isOverheatWarningActive(),
+                            "807 K is still below the 807.6 K source safety limit and must not " +
+                                    "warn; " + HeatTestRig.describe(hatch));
+                    helper.assertTrue(heat.getTemperature() == HeatTestRig.ROOM_TEMPERATURE,
+                            "A sub-safety over-temperature receipt must be ignored, not clamped; " +
+                                    HeatTestRig.describe(hatch));
+
+                    helper.assertTrue(heat.receiveHeat(1L, 808, false) == 1L,
+                            "808 K is the first fatal integer temperature; " +
+                                    HeatTestRig.describe(hatch));
+                    warningStart[0] = heat.getOverheatWarningStartedGameTime();
+                    helper.assertTrue(warningStart[0] > 0L &&
+                                    heat.getOverheatWarningTicksRemaining() == 40 &&
+                                    heat.getOverheatWarningPower() == 1.0F,
+                            "808 K must start the exact 40-tick / strength-1 warning, found " +
+                                    heat.getOverheatWarningTicksRemaining() + " ticks / " +
+                                    heat.getOverheatWarningPower() + " power; " +
+                                    HeatTestRig.describe(hatch));
+                    helper.assertTrue(helper.getBlockState(HeatTestRig.STANDALONE_B)
+                                    .is(ThermalMachines.LV_HEAT_INPUT_HATCH.getBlock()) &&
+                                    probe.total() == 0,
+                            "The warning start itself must not explode or remove the hatch; " +
+                                    HeatTestRig.describe(hatch));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(
+                                helper.getLevel().getGameTime() >= warningStart[0] + 39L,
+                        "Waiting for the 39th game tick of the safe-terrain hatch warning; " +
+                                HeatTestRig.describe(hatch)))
+                .thenExecute(() -> {
+                    helper.assertTrue(helper.getBlockState(HeatTestRig.STANDALONE_B)
+                                    .is(ThermalMachines.LV_HEAT_INPUT_HATCH.getBlock()),
+                            "The safe-terrain hatch must survive 39 warning ticks; " +
+                                    HeatTestRig.describe(hatch));
+                    helper.assertTrue(probe.total() == 0,
+                            "No explosion may happen before the 40th tick; probe recorded " +
+                                    probe.total());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(
+                                helper.getLevel().getGameTime() >= warningStart[0] + 40L,
+                        "Waiting for the 40th game tick of the safe-terrain hatch warning; " +
+                                HeatTestRig.describe(hatch)))
+                .thenExecute(() -> {
+                    helper.assertFalse(helper.getBlockState(HeatTestRig.STANDALONE_B)
+                                    .is(ThermalMachines.LV_HEAT_INPUT_HATCH.getBlock()),
+                            "At 40 ticks the hatch block must be removed even with safe terrain; " +
+                                    HeatTestRig.describe(hatch));
+                    helper.assertTrue(helper.getBlockState(witness).is(Blocks.DIRT),
+                            "With terrain damage disabled the adjacent witness must survive; " +
+                                    "witness state " + helper.getBlockState(witness));
+                    helper.assertTrue(probe.countNear(absoluteHatch, 0.75D) == 1,
+                            "The safe-terrain explosion must still be centered on the hatch; " +
+                                    "probe recorded " + probe.total() + " explosions");
+                })
+                .thenSucceed();
     }
 
     @GameTest(template = HeatTestRig.TEMPLATE)

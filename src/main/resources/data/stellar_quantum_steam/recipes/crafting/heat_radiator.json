@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PCP",
+    "PSP",
+    "PwP"
+  ],
+  "key": {
+    "P": {
+      "item": "gtceu:steel_plate"
+    },
+    "C": {
+      "item": "gtceu:solid_machine_casing"
+    },
+    "S": {
+      "item": "stellar_quantum_steam:basic_serpentine"
+    },
+    "w": {
+      "tag": "gtceu:tools/crafting_wrenches"
+    }
+  },
+  "result": {
+    "item": "stellar_quantum_steam:heat_radiator",
+    "count": 1
+  }
+}

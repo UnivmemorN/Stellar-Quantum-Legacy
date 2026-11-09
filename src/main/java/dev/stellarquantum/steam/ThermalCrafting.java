@@ -48,8 +48,8 @@ import java.util.function.Consumer;
  * row (rotors for the vat, screws for the fermenter) and the matching ULV brewery/fermenter
  * controller.</p>
  *
- * <p>There is deliberately no heat hatch recipe: the full pinned GTQT 1.9 archive and the 1.8.7
- * pack scripts contain no hatch crafting source, so none is invented here.</p>
+ * <p>The eighteen heat hatch tiers are not registered here: the survival-access batch supplies
+ * their separate workbench recipes, while this class keeps the 1.9 source-verified machine crafts.</p>
  */
 final class ThermalCrafting {
 

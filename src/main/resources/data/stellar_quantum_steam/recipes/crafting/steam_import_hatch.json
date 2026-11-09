@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "D",
+    "C"
+  ],
+  "key": {
+    "D": {
+      "item": "gtceu:bronze_drum"
+    },
+    "C": {
+      "item": "gtceu:bronze_machine_casing"
+    }
+  },
+  "result": {
+    "item": "stellar_quantum_steam:steam_import_hatch"
+  }
+}

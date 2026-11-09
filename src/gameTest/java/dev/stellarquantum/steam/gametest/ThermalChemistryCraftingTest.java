@@ -29,7 +29,9 @@ import net.minecraftforge.registries.ForgeRegistries;
 /**
  * Real workbench-recipe validation of the primitive combustor batch and the heat chemical
  * reactor. Every recipe is assembled through the live recipe manager with the audited 1.9
- * material forms and tool keys; no recipe is invented for the audited-missing heat hatches.
+ * material forms and tool keys. The eighteen heat hatch tiers are no longer an audited gap:
+ * the survival-access batch added one shaped workbench recipe per tier, so the former absence
+ * scan is replaced by an exact presence check against the loaded crafting manager.
  */
 @GameTestHolder(dev.stellarquantum.steam.GTSteamModern.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -116,16 +118,10 @@ public final class ThermalChemistryCraftingTest {
         helper.assertTrue(helper.getLevel().getRecipeManager()
                         .byKey(GTCEu.id("assembler/resistor_coal")).isPresent(),
                 "The default resistor assembler recipe must stay registered");
-        // No heat hatch craft may be invented by this batch.
-        java.util.List<Item> hatchItems = new java.util.ArrayList<>();
-        for (var definition : ThermalMachines.HEAT_INPUT_HATCH) hatchItems.add(definition.asStack().getItem());
-        for (var definition : ThermalMachines.HEAT_OUTPUT_HATCH) hatchItems.add(definition.asStack().getItem());
-        for (CraftingRecipe recipe : helper.getLevel().getRecipeManager()
-                .getAllRecipesFor(RecipeType.CRAFTING)) {
-            ItemStack result = recipe.getResultItem(helper.getLevel().registryAccess());
-            helper.assertFalse(hatchItems.contains(result.getItem()),
-                    "The audited source has no heat hatch recipe: " + recipe.getId());
-        }
+        // The former audited hatch gap is closed: the survival-access batch now provides one
+        // shaped workbench recipe for every heat port. Reuse the shared presence contract instead
+        // of the stale absence scan, while keeping all unrelated default-entry assertions above.
+        ThermalSeriesCraftingTest.assertEveryHeatPortHasOneShapedCraft(helper);
         helper.succeed();
     }
 

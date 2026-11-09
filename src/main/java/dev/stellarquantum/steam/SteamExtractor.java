@@ -12,7 +12,6 @@ import com.gregtechceu.gtceu.api.recipe.modifier.ModifierFunction;
 import com.gregtechceu.gtceu.api.recipe.modifier.RecipeModifier;
 import com.gregtechceu.gtceu.common.data.GTBlocks;
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
-import com.gregtechceu.gtceu.common.machine.multiblock.steam.SteamParallelMultiblockMachine;
 
 import static com.gregtechceu.gtceu.api.pattern.Predicates.abilities;
 import static com.gregtechceu.gtceu.api.pattern.Predicates.blocks;
@@ -27,7 +26,7 @@ final class SteamExtractor {
             hasFluidOutput(recipe) ? ModifierFunction.NULL : STEAM_MODIFIER.getModifier(machine, recipe);
 
     static final MultiblockMachineDefinition DEFINITION = GTSteamModern.REGISTRATE
-            .multiblock("steam_extractor", holder -> new SteamParallelMultiblockMachine(holder, MAX_PARALLELS))
+            .multiblock("steam_extractor", holder -> new SteamBatchMultiblockMachine(holder, MAX_PARALLELS))
             .rotationState(RotationState.ALL)
             .appearanceBlock(GTBlocks.CASING_BRONZE_BRICKS)
             .recipeType(GTRecipeTypes.EXTRACTOR_RECIPES)

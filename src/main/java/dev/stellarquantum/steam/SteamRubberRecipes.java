@@ -35,7 +35,9 @@ import static dev.stellarquantum.steam.SteamRubberMaterials.RUBBER_PULP;
 
 /**
  * The non-thermal half of GTSteam's rubber and resin chains. Heat-dependent recipes stay in the
- * second stage; nothing here removes or rewrites GTM's own rubber processing.
+ * second stage. These entries are additive; GTM's own rubber processing stays in place, and the
+ * addon only removes the native duplicate-input entries this class replaces plus the two reverse
+ * dust-to-fluid recycling pages that would bypass the forward chain.
  */
 public final class SteamRubberRecipes {
     public static final GTRecipeType COAGULATION_RECIPES = register(

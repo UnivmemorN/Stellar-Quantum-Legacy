@@ -9,7 +9,6 @@ import com.gregtechceu.gtceu.api.pattern.Predicates;
 import com.gregtechceu.gtceu.common.data.GTBlocks;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
-import com.gregtechceu.gtceu.common.machine.multiblock.steam.SteamParallelMultiblockMachine;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -22,7 +21,7 @@ public final class SteamMachines {
     private static final int CENTRIFUGE_PARALLELS = 4;
     public static final MultiblockMachineDefinition STEAM_CENTRIFUGE = GTSteamModern.REGISTRATE
             .multiblock("steam_centrifuge", holder ->
-                    new SteamParallelMultiblockMachine(holder, CENTRIFUGE_PARALLELS))
+                    new SteamBatchMultiblockMachine(holder, CENTRIFUGE_PARALLELS))
             .rotationState(RotationState.ALL)
             .appearanceBlock(GTBlocks.CASING_BRONZE_BRICKS)
             .recipeType(GTRecipeTypes.CENTRIFUGE_RECIPES)
@@ -38,8 +37,10 @@ public final class SteamMachines {
                             .or(abilities(PartAbility.STEAM).setExactLimit(1))
                             .or(abilities(PartAbility.STEAM_IMPORT_ITEMS).setMaxGlobalLimited(4, 1))
                             .or(abilities(PartAbility.STEAM_EXPORT_ITEMS).setMaxGlobalLimited(4, 1))
-                            .or(abilities(PartAbility.IMPORT_FLUIDS).setMaxGlobalLimited(4, 1))
-                            .or(abilities(PartAbility.EXPORT_FLUIDS).setMaxGlobalLimited(4, 1)))
+                            .or(abilities(PartAbility.IMPORT_FLUIDS, SteamProcessHatches.IMPORT_FLUIDS)
+                                    .setMaxGlobalLimited(4, 1))
+                            .or(abilities(PartAbility.EXPORT_FLUIDS, SteamProcessHatches.EXPORT_FLUIDS)
+                                    .setMaxGlobalLimited(4, 1)))
                     .where('T', blocks(GTBlocks.CASING_BRONZE_PIPE.get()))
                     .where('F', Predicates.frames(GTMaterials.Bronze))
                     .where('G', blocks(GTBlocks.CASING_BRONZE_GEARBOX.get()))
@@ -106,6 +107,7 @@ public final class SteamMachines {
         controllers.add(ThermalMachines.HEAT_RADIATOR);
         controllers.add(ThermalMachines.HEAT_FLUID_DRILL);
         controllers.add(ThermalMachines.HEAT_ELECTRONIC_PROCESSOR);
+        controllers.addAll(IndustrialCombustors.CONTROLLERS);
         CONTROLLERS = List.copyOf(controllers);
     }
 

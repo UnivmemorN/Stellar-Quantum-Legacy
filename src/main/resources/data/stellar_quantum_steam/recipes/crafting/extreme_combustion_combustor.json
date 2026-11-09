@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PCP",
+    "CMC",
+    "PEP"
+  ],
+  "key": {
+    "P": {
+      "item": "gtceu:tungsten_steel_plate"
+    },
+    "C": {
+      "item": "gtceu:robust_machine_casing"
+    },
+    "M": {
+      "item": "stellar_quantum_steam:large_tungstensteel_combustor"
+    },
+    "E": {
+      "item": "gtceu:extreme_engine_intake_casing"
+    }
+  },
+  "result": {
+    "item": "stellar_quantum_steam:extreme_combustion_combustor",
+    "count": 1
+  }
+}

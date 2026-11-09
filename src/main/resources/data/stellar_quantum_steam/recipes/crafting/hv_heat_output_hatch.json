@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "PVP",
+    "hCP"
+  ],
+  "key": {
+    "P": {
+      "item": "gtceu:stainless_steel_plate"
+    },
+    "C": {
+      "item": "gtceu:hv_machine_casing"
+    },
+    "V": {
+      "item": "gtceu:gold_single_cable"
+    },
+    "h": {
+      "tag": "gtceu:tools/crafting_hammers"
+    }
+  },
+  "result": {
+    "item": "stellar_quantum_steam:hv_heat_output_hatch",
+    "count": 1
+  }
+}

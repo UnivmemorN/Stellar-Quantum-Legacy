@@ -176,6 +176,12 @@ public final class TrackingServer {
                     verifyEvaporationLavaRecipes(level));
             TrackingProtocol.writeProperties("electronic-recipes",
                     verifyElectronicRecipes(level));
+            // The survival-access workbench recipes are read from this server's effective crafting
+            // manager, not from the JSON files. Item G's two suppressed dust recycling ids must be
+            // absent here; the client independently repeats both checks on its synced manager.
+            TrackingProtocol.writeProperties("survival-recipes",
+                    SurvivalRecipeSync.observe(server.overworld().getRecipeManager(),
+                            server.registryAccess()));
             TrackingProtocol.writeProperties("steam-exhaust",
                     ElectronicRecipeSync.steamExhaustObservation());
             TrackingProtocol.log("ASSERT producer frozen unformed=true throttle="
@@ -192,6 +198,9 @@ public final class TrackingServer {
                     + "; electronic native HU recipes="
                     + ElectronicRecipeSync.specs().size()
                     + " (8 heat_electronic_processor + 1 heat_chemical)"
+                    + "; survival crafting targets=" + SurvivalRecipeSync.EXPECTED_PATHS.size()
+                    + " (18 heat ports + 8 controls/items + 4 large combustors + 2 steam hatches); "
+                    + "G dust recycling absent; forward latex extractor control present"
                     + "; STEAM_EXHAUST gas 353 K registered");
             TrackingProtocol.log("ASSERT dedicated=true; formed=true before player joins controller=" + controller);
             TrackingProtocol.write("server-ready", "ready");

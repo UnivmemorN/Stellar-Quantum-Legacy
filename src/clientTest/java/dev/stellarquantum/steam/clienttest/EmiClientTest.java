@@ -9,12 +9,14 @@ import com.lowdragmc.lowdraglib.gui.widget.LabelWidget;
 import com.lowdragmc.lowdraglib.gui.widget.WidgetGroup;
 import dev.stellarquantum.steam.LatexCollectorMachines;
 import dev.stellarquantum.steam.HeatUtilityBlocks;
+import dev.stellarquantum.steam.IndustrialCombustors;
 import dev.stellarquantum.steam.NativeHeatRecipes;
 import dev.stellarquantum.steam.PrimitiveCombustorBlocks;
 import dev.stellarquantum.steam.PrimitiveCombustors;
 import dev.stellarquantum.steam.SteamBasicMaterials;
 import dev.stellarquantum.steam.SteamItems;
 import dev.stellarquantum.steam.SteamMachines;
+import dev.stellarquantum.steam.SteamProcessHatches;
 import dev.stellarquantum.steam.ThermalMachines;
 import dev.stellarquantum.steam.UlvGenerators;
 import dev.stellarquantum.steam.UlvMachines;
@@ -26,8 +28,10 @@ import dev.emi.emi.registry.EmiRecipes;
 import dev.emi.emi.runtime.EmiReloadManager;
 import dev.emi.emi.screen.RecipeScreen;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -49,11 +53,12 @@ public final class EmiClientTest {
     private static final String NAMESPACE = "stellar_quantum_steam";
     private static final Path RESULT = Path.of("emi-test-result.txt");
     /**
-     * The utility controllers whose GTSteam 1.9 source registers no workbench recipe. Every other
-     * controller must still show a crafting page; these controllers keep the model and
-     * multiblock info page requirement.
+     * The utility controllers whose GTSteam 1.9 source registers no workbench recipe. They are now
+     * part of the twenty-six-recipe survival-access batch, but the recipe may live under either the
+     * data-driven {@code crafting/} folder or the Java builder's {@code shaped/} prefix. The test
+     * therefore never guesses that path: it finds the page by the real output item.
      */
-    private static final Set<String> NO_CRAFTING_CONTROLLERS = Set.of(
+    private static final Set<String> SURVIVAL_CRAFT_CONTROLLERS = Set.of(
             "steam_water_pump", "scalable_storage",
             "heat_steam_boiler", "heat_radiator", "heat_fluid_drill");
     /**
@@ -76,8 +81,10 @@ public final class EmiClientTest {
             "low_pressure_solid_combustor", "low_pressure_fluid_combustor",
             "high_pressure_solid_combustor", "high_pressure_fluid_combustor");
     /**
-     * The native GTCEu rubber recipes that the 1.9 rubber entries replace in
-     * {@code GTSteamAddon}. Their absence keeps each input on a single EMI entry.
+     * The native GTCEu rubber recipes that {@code GTSteamAddon} removes: the entries the 1.9
+     * rubber recipes replace, plus the two generated reverse dust-to-fluid recycling pages for
+     * latex and resin that would bypass the forward chain. Their absence keeps each input on a
+     * single EMI entry and proves the client recipe list is as scoped as the server one.
      */
     private static final List<String> REPLACED_NATIVE_RUBBER_RECIPES = List.of(
             "gtceu:extractor/raw_rubber_from_resin",
@@ -86,7 +93,9 @@ public final class EmiClientTest {
             "gtceu:extractor/raw_rubber_from_sapling",
             "gtceu:extractor/raw_rubber_from_slime",
             "gtceu:centrifuge/sticky_resin_separation",
-            "gtceu:centrifuge/rubber_log_separation");
+            "gtceu:centrifuge/rubber_log_separation",
+            "gtceu:extractor/extract_latex_dust",
+            "gtceu:extractor/extract_resin_dust");
     /**
      * Fixed audited law of every native HU page: HU/t and declared temperature. The client test
      * asserts these literal values instead of copying the production recipe formulas. The
@@ -200,9 +209,13 @@ public final class EmiClientTest {
                     }
                     openPage(minecraft, structure);
                 }
-                if (NO_CRAFTING_CONTROLLERS.contains(machine)) {
-                    diagnostics.append(machine).append(" source has no crafting recipe; ")
-                            .append("model and structure pages opened\n");
+                if (SURVIVAL_CRAFT_CONTROLLERS.contains(machine)
+                        || IndustrialCombustors.CONTROLLERS.contains(definition)) {
+                    // The survival batch added this controller's workbench recipe, but it may be
+                    // data-driven (crafting/<id>) or Java-built (shaped/<id>); the real output
+                    // item identifies it, so no id prefix is assumed here.
+                    openSurvivalCraft(minecraft, diagnostics, definition.asStack(), machine);
+                    diagnostics.append(machine).append(" survival crafting and structure pages opened\n");
                     continue;
                 }
                 // VanillaRecipeHelper stores both thermal controller recipes under shaped/.
@@ -230,17 +243,77 @@ public final class EmiClientTest {
                     diagnostics.append(definition.getId().getPath()).append(" crafting page opened\n");
                 }
             }
-            // All 18 heat hatch tiers need an inventory model only: the audited source registers no
-            // hatch crafting recipe, so no crafting page may be required or invented.
+            // All 18 heat hatch tiers now have a real survival workbench page from the
+            // survival-access batch (plus their inventory model). The page is found by its actual
+            // output item, because the data-driven crafting/ prefix and a Java shaped/ prefix are
+            // both valid storage locations for the loaded recipe.
             for (var group : List.of(ThermalMachines.HEAT_INPUT_HATCH,
                     ThermalMachines.HEAT_OUTPUT_HATCH)) {
                 for (var definition : group) {
-                    assertItemModel(minecraft, definition.asStack());
+                    openSurvivalCraft(minecraft, diagnostics, definition.asStack(),
+                            definition.getId().getPath());
                 }
             }
-            diagnostics.append("36 source crafts/models and 18 hatch models verified\n");
+            diagnostics.append("36 source crafts/models and 18 heat port survival crafts/models verified\n");
             assertItemModel(minecraft, ThermalMachines.LV_HEAT_INPUT_HATCH.asStack());
             assertItemModel(minecraft, ThermalMachines.LV_HEAT_OUTPUT_HATCH.asStack());
+            // The two early steam process fluid hatches are not the steam energy hatch: each is a
+            // real survival craft item with an inventory model and exactly one workbench page, and
+            // its tooltip shows the localized description plus exactly one native capacity line.
+            for (var hatch : List.of(SteamProcessHatches.IMPORT_HATCH,
+                    SteamProcessHatches.EXPORT_HATCH)) {
+                String path = hatch.getId().getPath();
+                openSurvivalCraft(minecraft, diagnostics, hatch.asStack(), path);
+                String description = Component
+                        .translatable("stellar_quantum_steam.machine." + path + ".tooltip").getString();
+                String capacity = Component
+                        .translatable("gtceu.universal.tooltip.fluid_storage_capacity", 16000).getString();
+                for (var flag : new TooltipFlag[] { TooltipFlag.NORMAL, TooltipFlag.ADVANCED }) {
+                    var lines = hatch.asStack().getTooltipLines(minecraft.player, flag).stream()
+                            .map(Component::getString).toList();
+                    long descriptions = lines.stream().filter(description::equals).count();
+                    long capacities = lines.stream().filter(capacity::equals).count();
+                    // A separate worded line that embeds 16000/16,000 would duplicate the capacity.
+                    long mentions = lines.stream()
+                            .filter(line -> line.replaceAll("[^0-9]", "").contains("16000")).count();
+                    if (descriptions != 1 || capacities != 1 || mentions != 1) {
+                        throw new AssertionError("Tooltip " + path + " " + flag + " descriptions="
+                                + descriptions + ", capacities=" + capacities + ", 16000 lines="
+                                + mentions + ", actual=" + lines);
+                    }
+                }
+            }
+            // The eight addon semi-fluid fuel rows are indexed under the addon category with their
+            // exact ids, and the four large combustors must advertise that category as their
+            // workstation. This is index-only: none of these eight pages is displayed.
+            var fuelCategory = id("industrial_semi_fluid_generator_fuels");
+            EmiRecipe firstFuelPage = null;
+            for (String fuel : List.of("creosote", "biomass", "oil", "oil_heavy",
+                    "sulfuric_heavy_fuel", "heavy_fuel", "fish_oil", "lava")) {
+                String path = "industrial_semi_fluid_generator_fuels/industrial_semi_fluid/" + fuel;
+                var page = manager.getRecipe(id(path));
+                if (page == null) {
+                    throw new AssertionError("Missing industrial semi-fluid fuel recipe " + path);
+                }
+                if (!page.getCategory().getId().equals(fuelCategory)) {
+                    throw new AssertionError(path + " expected category " + fuelCategory +
+                            ", found " + page.getCategory().getId());
+                }
+                if (firstFuelPage == null) firstFuelPage = page;
+            }
+            var fuelWorkstations = manager.getWorkstations(firstFuelPage.getCategory());
+            for (String machine : List.of("large_bronze_combustor", "large_steel_combustor",
+                    "large_titanium_combustor", "large_tungstensteel_combustor")) {
+                var expected = id(machine);
+                if (fuelWorkstations.stream()
+                        .flatMap(ingredient -> ingredient.getEmiStacks().stream())
+                        .map(stack -> stack.getId())
+                        .noneMatch(expected::equals)) {
+                    throw new AssertionError("Missing workstation " + expected + " in " + fuelCategory);
+                }
+            }
+            diagnostics.append("8 semi-fluid fuel recipes and 4 large combustor workstations indexed under ")
+                    .append(fuelCategory).append('\n');
             // The four new casings have real models and shaped workbench pages; the two fireboxes
             // output one block per craft in the EMI display.
             for (var casing : List.of(PrimitiveCombustorBlocks.LOW_PRESSURE_TANK,
@@ -363,8 +436,10 @@ public final class EmiClientTest {
                 assertItemModel(minecraft, item(casing));
                 checkPages(minecraft, diagnostics, "minecraft:crafting", "crafting/" + casing);
             }
-            // The radiator's serpentine casing has no source craft, only a model requirement.
-            assertItemModel(minecraft, HeatUtilityBlocks.BASIC_SERPENTINE.asStack());
+            // The radiator's normal serpentine casing now has a real survival craft (one of the
+            // twenty-six approved recipes) in addition to its inventory model.
+            openSurvivalCraft(minecraft, diagnostics, HeatUtilityBlocks.BASIC_SERPENTINE.asStack(),
+                    "basic_serpentine");
             // The electronic circuit chain's two alternative coated-board routes and the untouched
             // native GTM routes; the defaults are asserted to prove they were not replaced.
             checkPages(minecraft, diagnostics, "minecraft:crafting",
@@ -420,12 +495,12 @@ public final class EmiClientTest {
             for (String replaced : REPLACED_NATIVE_RUBBER_RECIPES) {
                 var stale = manager.getRecipe(ResourceLocation.parse(replaced));
                 if (stale != null) {
-                    throw new AssertionError("Replaced native rubber recipe still indexed " + replaced
+                    throw new AssertionError("Removed native rubber recipe still indexed " + replaced
                             + " in " + stale.getCategory().getId());
                 }
             }
             diagnostics.append(REPLACED_NATIVE_RUBBER_RECIPES.size())
-                    .append(" replaced native rubber recipes absent\n");
+                    .append(" removed native rubber recipes absent\n");
             for (String path : List.of("ulv_electric_pump", "ulv_electric_piston", "ulv_conveyor_module",
                     "ulv_robot_arm",
                     "bone_ceramic_clay_dust",
@@ -449,15 +524,45 @@ public final class EmiClientTest {
 
     private static void openCraftingForItem(Minecraft minecraft, StringBuilder diagnostics, ItemStack item) {
         assertItemModel(minecraft, item);
-        var recipe = EmiApi.getRecipeManager().getRecipes().stream()
+        var pages = craftingPagesFor(item);
+        if (pages.isEmpty()) throw new AssertionError("Missing crafting page for " + item);
+        var recipe = pages.get(0);
+        openPage(minecraft, recipe);
+        diagnostics.append(recipe.getId()).append(" crafting page opened\n");
+    }
+
+    /**
+     * Requires exactly one real survival workbench page for a formerly missing recipe and opens it.
+     *
+     * <p>The page is resolved from the actual outputs in the final EMI manager, so a data-driven
+     * {@code crafting/<id>} recipe and a Java-built {@code shaped/<id>} recipe are treated the same.
+     * More than one page for the same target is a duplicate, not an accepted alternative.</p>
+     */
+    private static void openSurvivalCraft(Minecraft minecraft, StringBuilder diagnostics, ItemStack item,
+                                          String label) {
+        assertItemModel(minecraft, item);
+        var pages = craftingPagesFor(item);
+        if (pages.isEmpty()) {
+            throw new AssertionError("Missing survival crafting page for " + label + " (" + item + ")");
+        }
+        if (pages.size() > 1) {
+            throw new AssertionError("Duplicate survival crafting pages for " + label + ": "
+                    + pages.stream().map(page -> page.getId().toString()).toList());
+        }
+        openPage(minecraft, pages.get(0));
+        diagnostics.append(label).append(" survival craft page ")
+                .append(pages.get(0).getId()).append(" opened\n");
+    }
+
+    /** All final EMI crafting pages in this addon whose output is the given item. */
+    private static List<EmiRecipe> craftingPagesFor(ItemStack item) {
+        return EmiApi.getRecipeManager().getRecipes().stream()
                 .filter(candidate -> candidate.getCategory() == VanillaEmiRecipeCategories.CRAFTING)
                 .filter(candidate -> candidate.getId() != null &&
                         NAMESPACE.equals(candidate.getId().getNamespace()))
                 .filter(candidate -> candidate.getOutputs().stream()
                         .anyMatch(output -> output.getItemStack().is(item.getItem())))
-                .findFirst().orElseThrow(() -> new AssertionError("Missing crafting page for " + item));
-        openPage(minecraft, recipe);
-        diagnostics.append(recipe.getId()).append(" crafting page opened\n");
+                .toList();
     }
 
     private static void assertItemModel(Minecraft minecraft, ItemStack item) {

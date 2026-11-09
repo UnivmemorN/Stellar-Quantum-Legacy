@@ -18,7 +18,8 @@ import net.minecraft.world.level.block.Blocks;
  * block with the source strength, the metal base properties and the source-like wrench/pickaxe
  * harvest role (see the block loot table and block tags). Its texture is the exact 1.9
  * {@code assets/gregtech/textures/blocks/casings/serpentine/serpentine.png} (the unused
- * {@code _serpentine_bloom} variant is not shipped). No recipe is registered for it.</p>
+ * {@code _serpentine_bloom} variant is not shipped). Its survival workbench recipe is supplied by
+ * the separate survival-access batch.</p>
  */
 public final class HeatUtilityBlocks {
 

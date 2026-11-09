@@ -24,6 +24,25 @@ public final class GTSteamAddon implements IGTAddon {
             ResourceLocation.fromNamespaceAndPath("gtceu", "extractor/raw_rubber_from_slime"),
             ResourceLocation.fromNamespaceAndPath("gtceu", "centrifuge/sticky_resin_separation"),
             ResourceLocation.fromNamespaceAndPath("gtceu", "centrifuge/rubber_log_separation"));
+
+    /**
+     * GTM's generated recycling pass adds an extractor "dust to fluid" page for every material
+     * that has both a dust and a fluid. Latex and resin are such materials, but the 1.9 chain
+     * only goes fluid to dust (coagulation) and dust to the rubber products; letting the
+     * reverse page exist would let a player skip latex/resin production entirely.
+     *
+     * <p>GTM 7.5.3's {@code RecyclingRecipeHandler} and {@code RecyclingRecipes} only test for
+     * the dust property when they build this page, so neither the material's existing
+     * {@code DISABLE_DECOMPOSITION} flag (added by {@code polymer()}) nor {@code NO_SMELTING}
+     * suppresses it. The material-level alternative, {@code NO_UNIFICATION} or
+     * {@code DISABLE_MATERIAL_RECIPES}, would also drop every generated material recipe for
+     * latex/resin. The addon's exact-id removal hook is therefore the surgical mechanism; GTM
+     * itself and the forward rubber recipes stay untouched.</p>
+     */
+    private static final List<ResourceLocation> SUPPRESSED_NATIVE_RUBBER_RECYCLING_RECIPES = List.of(
+            ResourceLocation.fromNamespaceAndPath("gtceu", "extractor/extract_latex_dust"),
+            ResourceLocation.fromNamespaceAndPath("gtceu", "extractor/extract_resin_dust"));
+
     @Override
     public GTRegistrate getRegistrate() {
         return GTSteamModern.REGISTRATE;
@@ -57,6 +76,7 @@ public final class GTSteamAddon implements IGTAddon {
         LigniteChainRecipes.addRecipes(provider);
         WoodChainRecipes.addRecipes(provider);
         UlvRecipeTypes.addRecipes(provider);
+        IndustrialCombustorFuels.addRecipes(provider);
         UlvAgeRecipes.addRecipes(provider);
         // The additive native HU circuit recipes are available now. Assembler components stay
         // off until a separate authorization allows their default replacement, since those inputs
@@ -68,6 +88,7 @@ public final class GTSteamAddon implements IGTAddon {
         VulcanizingRecipes.addLatexRecipes(provider, SteamRubberMaterials.LATEX);
         ThermalCrafting.addRecipes(provider);
         PrimitiveCombustorCrafting.addRecipes(provider);
+        IndustrialCombustorCrafting.addRecipes(provider);
         NativeHeatRecipes.addRecipes(provider);
         // The electronic processor adds eight native entries plus the coated-board heat-chemical
         // entry and two additive coated-board crafts. Default coated-board routes stay untouched.
@@ -86,6 +107,7 @@ public final class GTSteamAddon implements IGTAddon {
     @Override
     public void removeRecipes(Consumer<ResourceLocation> consumer) {
         REPLACED_NATIVE_RUBBER_RECIPES.forEach(consumer);
+        SUPPRESSED_NATIVE_RUBBER_RECYCLING_RECIPES.forEach(consumer);
     }
 
     @Override

@@ -1,6 +1,6 @@
-"""Run Forge restart, thermal heat-furnace restart, native HU chemistry restart, wood-chain
-bioprocess restart, thermal ore/coke restart, evaporation/lava thermal restart, boiler/drill
-utility restart and multiplayer tracking checks in isolated worlds."""
+"""Run Forge restart, steam delivery restart, thermal heat-furnace restart, native HU chemistry
+restart, wood-chain bioprocess restart, thermal ore/coke restart, evaporation/lava thermal restart,
+boiler/drill utility restart and multiplayer tracking checks in isolated worlds."""
 
 import argparse
 from contextlib import contextmanager, ExitStack
@@ -118,9 +118,9 @@ def run_suite(suite, server_dir):
     results.mkdir(parents=True, exist_ok=True)
     session = Path(tempfile.mkdtemp(prefix="check-", dir=results))
     (session / "exchange").mkdir()
-    for world in ("restart", "thermal", "chemistry", "tracking", "coal-tower", "coal-cracking",
-                  "brewing", "fermenter", "coke-oven", "thermal-centrifuge", "evaporation-pond",
-                  "lava-furnace", "steam-boiler", "fluid-drill"):
+    for world in ("restart", "steam-delivery", "thermal", "chemistry", "tracking", "coal-tower",
+                  "coal-cracking", "brewing", "fermenter", "coke-oven", "thermal-centrifuge",
+                  "evaporation-pond", "lava-furnace", "steam-boiler", "fluid-drill"):
         server_config = session / "worlds" / world / "serverconfig"
         server_config.mkdir(parents=True)
         (server_config / "forge-server.toml").write_text(
@@ -141,6 +141,20 @@ def run_suite(suite, server_dir):
                 wait_for(scenario, lambda: finished(server, session, scenario))
                 if not (session / "worlds/restart/level.dat").is_file():
                     raise RuntimeError("Dedicated server did not save the restart fixture in this run's world")
+    if suite in ("steam-delivery-restart", "all"):
+        # Two real JVMs on one isolated flat world. The save JVM runs the shipped steam centrifuge
+        # with the real 1,280 mB butane -> 1,480 mB LPG / 378 mB steam batch, blocks the only fluid
+        # output with water at progress 1/7, waits beyond the paid batch, and halts with the outlet
+        # still blocked. The resume JVM checks the restored water/steam/butane and pending state
+        # before its first machine tick, waits for the real port reattachment, keeps the outlet
+        # blocked for twenty further formed ticks, drains the water once, and requires the exact
+        # 1,480 mB LPG to arrive with no new input or steam and no duplicate during a forty-tick hold.
+        for scenario in ("steam-delivery-restart-save", "steam-delivery-restart-resume"):
+            with ExitStack() as stack:
+                server = launch(stack, java, session, server_dir, port, scenario)
+                wait_for(scenario, lambda: finished(server, session, scenario))
+                if not (session / "worlds/steam-delivery/level.dat").is_file():
+                    raise RuntimeError("Dedicated server did not save the steam-delivery fixture in this run's world")
     if suite in ("thermal-restart", "all"):
         # Two real JVMs on the same isolated world: the first halts mid-recipe and saves, the second
         # verifies the restored heat/fuel/recipe state before its first machine tick, then finishes.
@@ -261,7 +275,8 @@ def run_suite(suite, server_dir):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("suite", choices=["restart", "thermal-restart", "thermal-chemistry-restart",
+    parser.add_argument("suite", choices=["restart", "steam-delivery-restart",
+                                          "thermal-restart", "thermal-chemistry-restart",
                                           "coal-chemistry-restart", "wood-bioprocess-restart",
                                           "thermal-ore-coke-restart",
                                           "thermal-evaporation-lava-restart",

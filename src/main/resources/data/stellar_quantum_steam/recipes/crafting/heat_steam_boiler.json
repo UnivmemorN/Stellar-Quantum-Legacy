@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "TFT",
+    "FSF",
+    "TFT"
+  ],
+  "key": {
+    "T": {
+      "item": "stellar_quantum_steam:tank_wall"
+    },
+    "F": {
+      "item": "gtceu:steel_plate"
+    },
+    "S": {
+      "item": "gtceu:steel_firebox_casing"
+    }
+  },
+  "result": {
+    "item": "stellar_quantum_steam:heat_steam_boiler",
+    "count": 1
+  }
+}
