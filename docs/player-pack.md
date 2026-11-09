@@ -32,7 +32,7 @@ SteamTech 1.9.0 替换的是 LV／MV 成品的手工入口；同一代 GregTech 
 
 | 图中的连接 | 按现有代码游玩时会发生什么 |
 | --- | --- |
-| 凝固缸 → 树脂处理 → 橡胶 | 凝固缸、乳胶和树脂处理、专用硫化工艺已移植。1.9 自己另有黏性树脂离心配方，每份产 3 份生橡胶粉和 100 mB 胶水。现代包可接青铜蒸汽合金炉加硫制橡胶，首根绝缘线已走过这条路。 |
+| 凝固缸 → 树脂处理 → 橡胶 | 凝固缸、乳胶和树脂处理、专用硫化工艺已移植。1.9 自己另有黏性树脂离心配方，每份产 3 份生橡胶粉和 100 mB 胶水。现代包可接青铜蒸汽合金炉加硫制橡胶。专用压机已接乳胶粉，但旧 GregTech 压机另有生橡胶粉、生丁苯橡胶粉和聚二甲基硅氧烷粉三组输入，当前附属的压机未注册这三组。 |
 | 农业发酵 → 种子油 → 蜡封木板 → 覆膜基板 | 种子油浸木板、加黏性树脂制覆膜基板，以及热化学釜制覆膜印刷电路基板均已实现。旧 GregTech 和 GTM 都可以直接萃取种子油，例如每份小麦种子产 10 mB。已核对的发酵配方产发酵生物质，未找到发酵产生种子油的直接配方。普通装配机另可用普通木板、4 张铜箔和 100 mB 胶水直接做覆膜印刷电路基板。 |
 | 杂酚油 → 热力锅炉 → 热电子加工台 | 杂酚油可以供流体热源产 HU。热力蒸汽锅炉消耗 HU 和水产蒸汽；热力电子处理器从热输入仓取 HU。旧版和移植版的处理器控制器都由 4 个 ULV 机械臂、2 个 ULV 传送带、2 件 ULV 电路和 1 个坚固钢机壳合成。它能独立接入达到温度与供热要求的热源。 |
 | 压力系统 → 真空管／ULV 电路 | 可核实的旧 GTQT-Core 有蒸汽喷射真空泵和真空腔，现代附属缺这套系统。SteamTech 1.9.0 在没有加载核心时注册热制真空管。现代包提供这条路线，也保留手工入口。GTM 的 ULV 电路标签收录真空管和 NAND 芯片，真空管可直接填入 ULV 电路槽。 |
@@ -40,7 +40,7 @@ SteamTech 1.9.0 替换的是 LV／MV 成品的手工入口；同一代 GregTech 
 | 木化／煤化 → 合成气、酒糟、乙酸、沥青 | 木煤气、煤气及焦油均有通往合成气的路线。1000 mB 合成气蒸馏出 600 mB 氢、300 mB 一氧化碳、100 mB 甲烷。酒糟与乙酸来自发酵生物质分馏；木醋酸另可产乙酸。木焦油和煤焦油都可脱沥青。 |
 | 沥青 → 电极 | 若图中指石墨电极，旧 GTQT-Core 有从浸渍石墨棒、流体沥青、碳粉到高炉制电极的后段。现代附属已可产沥青。旧核心配方引用核心自己的流体沥青，后续还需统一材料身份，并移植浸渍石墨棒和电极配方。 |
 
-[1.9 树脂离心配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/chain/RubberChain.java#L189-L193) · [1.9 种子油浸木与覆膜](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/chain/ULVCircuitChain.java#L23-L68)
+[旧 GregTech 硫化输入表](https://github.com/GTQT/GregTech/blob/1d6dcad959021ec1530238620211f55aef471daf/src/main/java/gregtech/loaders/recipe/chemistry/RubberRecipes.java#L16-L33) · [1.9 树脂离心配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/chain/RubberChain.java#L189-L193) · [1.9 种子油浸木与覆膜](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/chain/ULVCircuitChain.java#L23-L68)
 
 压力和电极的归属依据公开 GTQT-Core 提交 `7ab5b236`，该提交自报 1.8.9。SteamTech 独立路线和控制器配方依据自报 1.9.0 的 `ccbb394c`。设计图是否还打算用整合包脚本强制其他阶段顺序，不能单从这两份代码确定。[核心真空腔配方](https://github.com/GTQT/GTQT-Core/blob/7ab5b236c4839b84de5a65d4b56b5655732740d1/src/main/java/keqing/gtqtcore/loaders/recipes/circuits/PrimitiveCircuits.java#L75-L112) · [SteamTech 对核心的条件分支](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/chain/ULVCircuitChain.java#L107-L130) · [热力控制器合成](../src/main/java/dev/stellarquantum/steam/ThermalCrafting.java) · [现代煤、木化工的物料表](thermal-system.md#热力蒸馏裂化与煤化工) · [旧核心石墨电极](https://github.com/GTQT/GTQT-Core/blob/7ab5b236c4839b84de5a65d4b56b5655732740d1/src/main/java/keqing/gtqtcore/loaders/recipes/handlers/Electrolyzer.java#L34-L60)
 

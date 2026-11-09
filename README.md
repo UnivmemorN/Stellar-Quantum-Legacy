@@ -202,7 +202,7 @@ ULV 发射器、传感器、力场发生器和燃料配方均沿用 1.9 参数�
 
 ## 回归测试
 
-[下载玩家包 R2](https://raw.githubusercontent.com/UnivmemorN/Stellar-Quantum-Legacy/main/pack/GTSteam-Modern-1.20.1-a916fe7-r2.mrpack)，导入 HMCL 或 Prism Launcher。它使用 Forge 47.4.18、GTM 7.5.3 和附属构建 `a916fe7`，增加连锁采集、渲染、光影、动态光源及内存优化。两种电路模式、蒸汽时代设计图对照和后续耐雨验收清单见[玩家包说明](docs/player-pack.md)。
+[下载玩家包 R2](pack/GTSteam-Modern-1.20.1-a916fe7-r2.mrpack)，导入 HMCL 或 Prism Launcher。它使用 Forge 47.4.18、GTM 7.5.3 和附属构建 `a916fe7`，增加连锁采集、渲染、光影、动态光源及内存优化。两种电路模式、蒸汽时代设计图对照和后续耐雨验收清单见[玩家包说明](docs/player-pack.md)。
 
 ### 隔离的电路替换试验
 
