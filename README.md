@@ -4,7 +4,7 @@ Stellar Quantum Legacy 的蒸汽科技附属模组。模组 ID 为 `stellar_quan
 
 ## 蒸汽加工设备
 
-本模组提供十二种消耗蒸汽的加工多方块。控制器使用 GTSteam 1.9 的工作台配方，加工时读取 GTM 的对应配方类型。以下蓝图 ID 也可用于 `/place template stellar_quantum_steam:<蓝图 ID> ~2 ~ ~2`。请预留足够的空地，使用 EMI 的多方块结构页查看搭建方式。
+本模组提供十三种消耗蒸汽的加工多方块。控制器使用 GTSteam 1.9 的工作台配方，加工时读取 GTM 对应的配方类型；蒸汽熔岩炉使用保留旧版实际参数的独立配方表。以下蓝图 ID 也可用于 `/place template stellar_quantum_steam:<蓝图 ID> ~2 ~ ~2`。请预留足够的空地，使用 EMI 的多方块结构页查看搭建方式。
 
 电路 1 普通水洗每份粉碎铁矿必出 1 份净化粉碎铁矿和 1 份石粉，另有 1/3 概率产出 1 份镍粉。电路 2 快速水洗只产出净化矿。蒸汽机器额定 LV（32 EU/t），不超频。GTM 的概率档等于配方档加实际超频档数，蒸汽仓容量、补汽量和并行数均不给单份概率加成。默认 OR 逻辑保留全部原配方产物，按批次发放概率乘以并行数的整数部分，余数由 GTM 的概率缓存处理。例如 8 并行加工 25% 产物时必出 2 份。[GTM 7.5.3 概率档](https://github.com/GregTechCEu/GregTech-Modern/blob/91a79b8a7a2b62ec6277423e6c0ded4af89a831e/src/main/java/com/gregtechceu/gtceu/api/recipe/RecipeRunner.java#L77-L117) · [默认 OR 算法](https://github.com/GregTechCEu/GregTech-Modern/blob/91a79b8a7a2b62ec6277423e6c0ded4af89a831e/src/main/java/com/gregtechceu/gtceu/api/recipe/chance/logic/ChanceLogic.java#L39-L68)
 
@@ -22,6 +22,7 @@ Stellar Quantum Legacy 的蒸汽科技附属模组。模组 ID 为 `stellar_quan
 | 大型蒸汽提取机 | `steam_extractor` | 4 | 用焦炉砖物品回收配方试机。橡胶链现改为萃取乳胶；这台机器没有工艺流体出口，会拒绝乳胶配方，即使开启流体销毁也不吞料。 |
 | 青铜蒸汽合金炉 | `steam_alloy_furnace` | 8 | 可批量烧制陶瓷瓦；蒸汽仓仅可放在火箱层，物品仓替换青铜砖机壳。 |
 | 蒸汽酿造室 | `steam_brewing` | 4 | 使用 GTM 酿造配方，例如马铃薯和水制生物质；蒸汽与工艺流体分别供给。 |
+| 蒸汽熔岩炉 | `steam_lava_furnace` | 1 | 石粉、圆石或石头制熔岩，需工艺流体出口；也是热力熔岩炉的合成前置。 |
 
 前十种控制器的工作台配方都在四角放蒸汽机械方块，上下放 ULV 电路。中心部件可在 EMI 的工作台页查看。车床和卷板机的中心都是 ULV 电动活塞，车床两侧放青铜框架，卷板机两侧放钢框架。两台机身都用青铜框架。锻造锤和提取机的中心分别是 GTM 青铜蒸汽锻造锤和青铜蒸汽提取机，两侧放青铜框架。线材轧机中心放 ULV 电动马达，两侧放钢框架，机身用青铜框架。离心机、压缩机、洗矿厂、搅拌机和筛选机两侧用青铜框架，中心依次放 ULV 电动马达、GTM 青铜蒸汽压缩机、ULV 电动泵、ULV 传送带和 ULV 机械臂。[1.9 控制器配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/MachineRecipes.java#L50-L140)
 
@@ -103,7 +104,9 @@ ULV 发射器、传感器、力场发生器和燃料配方均沿用 1.9 参数�
 
 热力焦炉与热力高温离心机分别沿用 1.9 的 4 / 8 标称并行，复用 GTM 的焦炉和高温离心配方表。焦炉增加必要的流体出口，保留杂酚油、二氧化碳及物品；零 EU 配方依然消耗 HU。高温离心实际并行与耗时保留温度耦合，矿物概率副产物完整保留。结构、生存合成和概率兼容规则见 [热力焦炉与高温离心机](docs/thermal-system.md#热力焦炉与高温离心机)。
 
-第二阶段实现热力基础、铅至钛六种材质的普通/致密煤、熔岩、太阳能热源（共 36 种）、ULV–UV 热输入/输出仓、热力熔炉和热力合金炉，并接入旧版高温热力超频。第三批增加四种低/高压固体/流体燃烧室及配套方块、热力化学反应釜和七条橡胶/树脂原生 HU 配方；原生热配方使用声明的 HU/t 和温度，不使用 EU 占位值。启动时先预热热源，再安装或接入耐温匹配的热输入仓；详细规则、操作步骤、配方来源与验收记录见 [热力系统](docs/thermal-system.md)。核对 1.9 核心与 1.8.7 整合包后仍未找到热仓合成来源，18 种热仓暂未提供生存配方。其余热力机器、关联材料/配方及默认电路替换尚未实施。保持 Forge 1.20.1 和官方 GTM 7.5.3，通过附属模组实现，不修改或替换 GTM。三个无生存合成入口的高级压力测试多方块不列入必做移植范围。现有太阳能锅炉保留自身热量计数。
+热力蒸发池提供 5–13 格的五档正方形结构，对应 1/2/4/8/16 并行，使用泥土蒸发床将盐水制成盐粉，保留四项概率产物。热力熔岩炉最多 4 并行，将石粉、圆石或石头制成熔岩；三条热配方及一条制盐配方保持声明的 HU/t 和温度，原生热配方累计 33 条。生存合成、蒸汽前置与搭建方式见 [热力蒸发池与熔岩炉](docs/thermal-system.md#热力蒸发池与熔岩炉)。
+
+第二阶段实现热力基础、铅至钛六种材质的普通/致密煤、熔岩、太阳能热源（共 36 种）、ULV–UV 热输入/输出仓、热力熔炉和热力合金炉，并接入旧版高温热力超频。第三批增加四种低/高压固体/流体燃烧室及配套方块、热力化学反应釜和七条橡胶/树脂原生 HU 配方；原生热配方使用声明的 HU/t 和温度，不使用 EU 占位值。启动时先预热热源，再安装或接入耐温匹配的热输入仓；详细规则、操作步骤、配方来源与验收记录见 [热力系统](docs/thermal-system.md)。核对 1.9 核心与 1.8.7 整合包后仍未找到热仓合成来源，18 种热仓暂未提供生存配方。待移植的热力设备为蒸汽锅炉、散热器、流体钻机与电子处理器，默认电路替换仍未启用；[下一批依赖顺序](docs/thermal-system.md#再下一批的依赖顺序) 记录了建议顺序和合成来源缺口。保持 Forge 1.20.1 和官方 GTM 7.5.3，通过附属模组实现，不修改或替换 GTM。三个无生存合成入口的高级压力测试多方块不列入必做移植范围。现有太阳能锅炉保留自身热量计数。
 
 ## 蒸汽离心机
 
@@ -189,6 +192,8 @@ GTM 7.5.3 用多方块控制器的注册 ID 创建 EMI 结构页。无客户端�
 
 2026-11-09 第二阶段第六批验收：304/304 个 GameTest、90,077 条离线断言、6 组启动诊断及隐藏 EMI 通过。热力焦炉与高温离心机的生存合成、实际并行/热耗、植物焦化与方解石回收、出口保料、概率产物及四 JVM 保存恢复通过；双进程区块重追踪同步复验通过。详细规则与验收记录见 [热力系统](docs/thermal-system.md#热力焦炉与高温离心机)。
 
+2026-11-09 第二阶段第七批验收：325/325 个 GameTest、90,077 条离线断言、6 组启动诊断及隐藏 EMI 通过。五档热力蒸发池、热力/蒸汽熔岩炉、生存合成、实际并行与满批/尾批、四项制盐概率产物、出口保料和自然供热加工均通过；四 JVM 保存恢复与双进程配方/区块重追踪同步通过。33 条原生 HU 配方保留声明数值，不修改 GTM，默认电路替换仍关闭。详细参数和 [下一批依赖顺序](docs/thermal-system.md#再下一批的依赖顺序) 已更新。
+
 ### 专服重启与区块同步
 
 使用 Python 3，在设置了 JDK 17 的开发环境中运行以下命令。脚本以 Gradle 离线模式运行，首次使用前请先通过普通构建和客户端启动准备依赖及游戏资源。
@@ -200,6 +205,7 @@ python scripts/check_dedicated.py thermal-chemistry-restart
 python scripts/check_dedicated.py coal-chemistry-restart
 python scripts/check_dedicated.py wood-bioprocess-restart
 python scripts/check_dedicated.py thermal-ore-coke-restart
+python scripts/check_dedicated.py thermal-evaporation-lava-restart
 python scripts/check_dedicated.py tracking
 python scripts/check_dedicated.py all
 ```
@@ -212,6 +218,7 @@ python scripts/check_dedicated.py all
 - `coal-chemistry-restart` 用四个先后运行的 JVM 验证蒸馏塔与裂化装置：真实煤自然预热至 873 K，安装生产蓝图，在加工 20 tick 后保存；各自重启后逐项复核状态、自然完工、核对完整产物与燃料/HU 总账，再观察 40 tick。两组世界相互隔离。
 - `wood-bioprocess-restart` 用四个先后运行的 JVM 验证热力酿造室和发酵槽，采用侧面供热并遵守先预热后接仓规则；在加工中保存，各自重启后首次机器 tick 前精确复核状态，再自然完工并核对 HU、燃料和全部产物。两组世界相互隔离。
 - `thermal-ore-coke-restart` 用四个 JVM、两套独立世界验证热力焦炉和高温离心机：真实煤预热、加工中保存、首次机器 tick 前恢复比对、独立 HU/燃料账、全部产物及概率缓存检查，完工后观察 40 tick 防止重复产出。
+- `thermal-evaporation-lava-restart` 用四个 JVM 分别保存、恢复蒸发池和热力熔岩炉，使用真实煤预热及持续供热，逐 tick 核对热量、燃料与实际产物；蒸发池采用高压源和 LV 输出热仓自然限制到 673 K，验证 16 并行与概率缓存的恢复。
 - `tracking` 用独立专服和带图形上下文的测试客户端。脚本等待客户端初始化后连接回环 TCP；客户端实际卸载目标区块后，专服拆下齿轮箱并修改两种热仓的 HU/温度。玩家返回时，从新方块实体读取热仓数据，并通过 Jade 的真实服务端响应验证结构状态。客户端不需要点击或截图。Linux 安装 `xvfb-run` 后会自动使用独立虚拟显示。
 
 每轮的世界、客户端选项、双方断言和进程日志保存在新建的 `run/dedicatedChecks/check-*`。启动器要求各进程正常退出并写出本轮的 `PASS`，超时会终止该轮进程。常规 `build` 继续运行无客户端 GameTest，包括并行计时、输出仓堵塞后恢复和缺汽后补汽。每次启动重建 `run/gameTestServer` 下的专用测试世界，避免旧库存、测试摆放和注册表残留影响结果；玩家存档不参与测试。

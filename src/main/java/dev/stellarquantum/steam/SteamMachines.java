@@ -60,6 +60,16 @@ public final class SteamMachines {
     public static final MultiblockMachineDefinition STEAM_EXTRACTOR = SteamExtractor.DEFINITION;
     public static final MultiblockMachineDefinition STEAM_ALLOY_FURNACE = SteamAlloyFurnace.DEFINITION;
     public static final MultiblockMachineDefinition STEAM_BREWING = SteamBrewing.DEFINITION;
+    public static final MultiblockMachineDefinition STEAM_LAVA_FURNACE = GTSteamModern.REGISTRATE
+            .multiblock("steam_lava_furnace", SteamLavaFurnaceMachine::new)
+            .rotationState(RotationState.ALL)
+            .appearanceBlock(GTBlocks.CASING_BRONZE_BRICKS)
+            .recipeType(EvaporationLavaRecipes.STEAM_LAVA_RECIPES)
+            .recipeModifier(SteamProcessing.recipeModifier(SteamLavaFurnaceMachine.PARALLEL_LIMIT), true)
+            .pattern(SteamLavaFurnaceMachine::pattern)
+            .workableCasingModel(GTCEu.id("block/casings/solid/machine_casing_bronze_plated_bricks"),
+                    GTCEu.id("block/machines/electric_furnace"))
+            .register();
     public static final MultiblockMachineDefinition STEAM_SOLAR_BOILER = SteamUtilities.STEAM_SOLAR_BOILER;
     public static final MultiblockMachineDefinition STEAM_WATER_PUMP = SteamUtilities.STEAM_WATER_PUMP;
     public static final MultiblockMachineDefinition LARGE_FLUID_TANK = SteamUtilities.LARGE_FLUID_TANK;
@@ -77,7 +87,7 @@ public final class SteamMachines {
         Collections.addAll(controllers,
                 STEAM_CENTRIFUGE, STEAM_WIRE_MILL, STEAM_COMPRESSOR, STEAM_ORE_WASHER, STEAM_MIXER, STEAM_SIFTER,
                 STEAM_LATHE, STEAM_BENDER, STEAM_HAMMER, STEAM_EXTRACTOR, STEAM_ALLOY_FURNACE, STEAM_BREWING,
-                STEAM_SOLAR_BOILER, STEAM_WATER_PUMP, LARGE_FLUID_TANK, SCALABLE_STORAGE,
+                STEAM_LAVA_FURNACE, STEAM_SOLAR_BOILER, STEAM_WATER_PUMP, LARGE_FLUID_TANK, SCALABLE_STORAGE,
                 PrimitiveKilns.ALLOY_KILN, PrimitiveKilns.BRICK_KILN, PrimitiveKilns.PRIMITIVE_FURNACE,
                 IndustrialPrimitiveMachines.COKE_OVEN, IndustrialPrimitiveMachines.BLAST_FURNACE,
                 RubberMultiblocks.COAGULATION_TANK, RubberMultiblocks.SEPTIC_TANK,
@@ -90,6 +100,8 @@ public final class SteamMachines {
         controllers.add(ThermalMachines.HEAT_FERMENTER);
         controllers.add(ThermalMachines.HEAT_COKE_OVEN);
         controllers.add(ThermalMachines.HEAT_THERMAL_CENTRIFUGE);
+        controllers.add(ThermalMachines.HEAT_LAVA_FURNACE);
+        controllers.add(ThermalMachines.HEAT_EVAPORATION_POND);
         CONTROLLERS = List.copyOf(controllers);
     }
 

@@ -169,6 +169,37 @@ final class ThermalCrafting {
                 'G', CustomTags.LV_CIRCUITS,
                 'F', material(TagPrefix.screw, GTMaterials.Steel),
                 'M', ulvMachine("ulv_thermal_centrifuge"));
+
+        // Source heat lava furnace: CGC / FMF / CGC with steel solid casing, the LV circuit tag in
+        // the top and bottom middle, copper springs and our steam lava furnace as the donor.
+        VanillaRecipeHelper.addShapedRecipe(provider, id("heat_lava_furnace"),
+                ThermalMachines.HEAT_LAVA_FURNACE.asStack(),
+                "CGC", "FMF", "CGC",
+                'C', new ItemStack(GTBlocks.CASING_STEEL_SOLID.get()),
+                'G', CustomTags.LV_CIRCUITS,
+                'F', material(TagPrefix.spring, GTMaterials.Copper),
+                'M', SteamMachines.STEAM_LAVA_FURNACE.asStack());
+
+        // Source steam lava furnace: GPG / CFC / GPG with four ULV electric pistons, two ULV
+        // electric motors, the native steel steam furnace and two bronze plated brick casings.
+        VanillaRecipeHelper.addShapedRecipe(provider, id("steam_lava_furnace"),
+                SteamMachines.STEAM_LAVA_FURNACE.asStack(),
+                "GPG", "CFC", "GPG",
+                'G', SteamItems.ULV_ELECTRIC_PISTON.asStack(),
+                'P', SteamItems.ULV_ELECTRIC_MOTOR.asStack(),
+                'F', GTMachines.STEAM_FURNACE.right().asStack(),
+                'C', new ItemStack(GTBlocks.CASING_BRONZE_BRICKS.get()));
+
+        // Source heat evaporation pond: CGC / FMF / CGC with steel solid casing, the LV circuit
+        // tag in the top and bottom middle, two steel frames and a quadruple copper wire as the
+        // controller donor.
+        VanillaRecipeHelper.addShapedRecipe(provider, id("heat_evaporation_pond"),
+                ThermalMachines.HEAT_EVAPORATION_POND.asStack(),
+                "CGC", "FMF", "CGC",
+                'C', new ItemStack(GTBlocks.CASING_STEEL_SOLID.get()),
+                'G', CustomTags.LV_CIRCUITS,
+                'F', material(TagPrefix.frameGt, GTMaterials.Steel),
+                'M', material(TagPrefix.wireGtQuadruple, GTMaterials.Copper));
     }
 
     private static void addSourceRecipes(Consumer<FinishedRecipe> provider, String baseId,

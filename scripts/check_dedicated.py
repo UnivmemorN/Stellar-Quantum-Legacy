@@ -1,5 +1,6 @@
 """Run Forge restart, thermal heat-furnace restart, native HU chemistry restart, wood-chain
-bioprocess restart, thermal ore/coke restart and multiplayer tracking checks in isolated worlds."""
+bioprocess restart, thermal ore/coke restart, evaporation/lava thermal restart and multiplayer
+tracking checks in isolated worlds."""
 
 import argparse
 from contextlib import contextmanager, ExitStack
@@ -118,7 +119,8 @@ def run_suite(suite, server_dir):
     session = Path(tempfile.mkdtemp(prefix="check-", dir=results))
     (session / "exchange").mkdir()
     for world in ("restart", "thermal", "chemistry", "tracking", "coal-tower", "coal-cracking",
-                  "brewing", "fermenter", "coke-oven", "thermal-centrifuge"):
+                  "brewing", "fermenter", "coke-oven", "thermal-centrifuge", "evaporation-pond",
+                  "lava-furnace"):
         server_config = session / "worlds" / world / "serverconfig"
         server_config.mkdir(parents=True)
         (server_config / "forge-server.toml").write_text(
@@ -205,6 +207,23 @@ def run_suite(suite, server_dir):
                     wait_for(scenario, lambda: finished(server, session, scenario))
                     if not (session / "worlds" / world / "level.dat").is_file():
                         raise RuntimeError(f"Dedicated server did not save the {world} fixture in this run's world")
+    if suite in ("thermal-evaporation-lava-restart", "all"):
+        # Four real JVMs on two isolated worlds: the pond pair runs the native 200-tick / 30 HU/t /
+        # 573 K salt-water recipe at sixteen parallels under a real high pressure combustor whose
+        # LV output hatch clips it to 673 K (four chance entries -> exactly 32 salt); the lava pair runs
+        # the native 1000-tick / 10 HU/t / 473 K stone-dust recipe at four parallels under a real
+        # high pressure combustor at 873 K (810 ticks / 40 HU/t, exactly 4000 mB lava). Both halt
+        # around twenty working ticks and finish the same batch after the restart.
+        for world, scenarios in (("evaporation-pond", ("heat-evaporation-pond-restart-save",
+                                                       "heat-evaporation-pond-restart-resume")),
+                                 ("lava-furnace", ("heat-lava-furnace-restart-save",
+                                                   "heat-lava-furnace-restart-resume"))):
+            for scenario in scenarios:
+                with ExitStack() as stack:
+                    server = launch(stack, java, session, server_dir, port, scenario)
+                    wait_for(scenario, lambda: finished(server, session, scenario))
+                    if not (session / "worlds" / world / "level.dat").is_file():
+                        raise RuntimeError(f"Dedicated server did not save the {world} fixture in this run's world")
     if suite in ("tracking", "all"):
         with ExitStack() as stack:
             server = launch(stack, java, session, server_dir, port, "tracking-server")
@@ -226,7 +245,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("suite", choices=["restart", "thermal-restart", "thermal-chemistry-restart",
                                           "coal-chemistry-restart", "wood-bioprocess-restart",
-                                          "thermal-ore-coke-restart", "tracking",
+                                          "thermal-ore-coke-restart",
+                                          "thermal-evaporation-lava-restart", "tracking",
                                           "all"], default="all", nargs="?")
     parser.add_argument("--server-dir", type=Path, default=ROOT / "run/dedicatedTestServer",
                         help="dedicated test instance with its own EULA, whitelist and configuration")

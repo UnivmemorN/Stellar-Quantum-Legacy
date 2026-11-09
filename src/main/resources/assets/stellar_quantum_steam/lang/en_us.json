@@ -336,5 +336,20 @@
   "block.stellar_quantum_steam.heat_thermal_centrifuge": "Heat Thermal Centrifuge",
   "stellar_quantum_steam.machine.heat_thermal_centrifuge.tooltip": "Up to 8 parallels, limited by materials and temperature budget. Preserves all products and thermal recipe chance calculations.",
   "stellar_quantum_steam.machine.heat_thermal_centrifuge.heat": "Heat: %s / %s HU",
-  "stellar_quantum_steam.machine.heat_thermal_centrifuge.temperature": "Temperature: %s K"
+  "stellar_quantum_steam.machine.heat_thermal_centrifuge.temperature": "Temperature: %s K",
+  "block.stellar_quantum_steam.heat_evaporation_pond": "Heat Evaporation Pond",
+  "stellar_quantum_steam.machine.heat_evaporation_pond.tooltip": "Square tiers 1–5 allow 1/2/4/8/16 parallels, limited by materials and output space. Preserves all four chanced salt outputs.",
+  "stellar_quantum_steam.machine.heat_evaporation_pond.heat": "Heat: %s / %s HU",
+  "stellar_quantum_steam.machine.heat_evaporation_pond.temperature": "Temperature: %s K",
+  "block.stellar_quantum_steam.heat_lava_furnace": "Heat Lava Furnace",
+  "stellar_quantum_steam.machine.heat_lava_furnace.tooltip": "Up to 4 parallels using the declared HU and temperature. Requires fluid outputs to recover all lava.",
+  "stellar_quantum_steam.machine.heat_lava_furnace.heat": "Heat: %s / %s HU",
+  "stellar_quantum_steam.machine.heat_lava_furnace.temperature": "Temperature: %s K",
+  "block.stellar_quantum_steam.steam_lava_furnace": "Steam Lava Furnace",
+  "stellar_quantum_steam.machine.steam_lava_furnace.tooltip": "One parallel. Requires a fluid output hatch to recover lava; blocked outputs prevent input consumption.",
+  "block.stellar_quantum_steam.evaporation_bed_dirt": "Dirt Evaporation Bed",
+  "stellar_quantum_steam.machine.heat_evaporation_pond.tier": "Structure tier: %s; parallel limit: %s",
+  "stellar_quantum_steam.heat_evaporation": "Heat Evaporation",
+  "stellar_quantum_steam.heat_lava_furnace": "Heat Lava Processing",
+  "stellar_quantum_steam.steam_lava_furnace": "Steam Lava Processing"
 }

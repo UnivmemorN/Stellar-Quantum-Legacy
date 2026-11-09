@@ -79,6 +79,7 @@ public final class TrackingClient {
     private static boolean nativeRecipeChecked;
     private static boolean coalChainRecipesChecked;
     private static boolean woodChainRecipesChecked;
+    private static boolean evaporationLavaRecipesChecked;
     private static BlockEntity initialProducerEntity;
     /** Last materialized heat-hatch state, reported by the bounded timeout. */
     private static String heatHatchDiagnostic = "heat hatch state not sampled yet";
@@ -519,6 +520,12 @@ public final class TrackingClient {
             }
             woodChainRecipesChecked = true;
         }
+        if (!evaporationLavaRecipesChecked) {
+            if (!evaporationLavaRecipesReady(minecraft)) {
+                return false;
+            }
+            evaporationLavaRecipesChecked = true;
+        }
         TrackingProtocol.log("ASSERT " + (reloaded ? "reloaded" : "initial") + " producer "
                 + producerDiagnostic);
         return true;
@@ -698,6 +705,52 @@ public final class TrackingClient {
         TrackingProtocol.log("ASSERT synced " + WoodRecipeSync.SPECS.size()
                 + " new wood-chain native HU recipes: duration/HU/t/temperature/EU0 and complete "
                 + "fluid+item outputs exact, server fingerprints identical");
+        return true;
+    }
+
+    /**
+     * Verifies the four new evaporation/lava native HU recipes in the recipe manager copy that the
+     * real network round trip delivered to this client. Each synced raw copy must match the
+     * server's canonical fingerprint AND the shared exact declaration: duration, HU/t,
+     * temperature, no EU, the complete raw item/fluid inputs and outputs, every content quantity,
+     * chance, chance maximum and tier chance boost. The four salt entries remain four independent
+     * 1-dust 5000/10000+500 contents; no converted runtime parallel/HU value is expected.
+     */
+    private static boolean evaporationLavaRecipesReady(Minecraft minecraft) throws Exception {
+        if (!TrackingProtocol.has("evaporation-lava-recipes")) {
+            producerDiagnostic = "server evaporation/lava recipe fingerprints are not published yet";
+            return false;
+        }
+        Map<String, String> serverFingerprints =
+                TrackingProtocol.readProperties("evaporation-lava-recipes");
+        for (EvaporationLavaRecipeSync.Spec spec : EvaporationLavaRecipeSync.specs()) {
+            ResourceLocation id = EvaporationLavaRecipeSync.id(spec);
+            var raw = minecraft.level.getRecipeManager().byKey(id);
+            if (raw.isEmpty()) {
+                producerDiagnostic = "client recipe manager has not received " + id + " yet";
+                return false;
+            }
+            if (!(raw.get() instanceof GTRecipe recipe)) {
+                throw new AssertionError("Client stores evaporation/lava recipe " + id + " as "
+                        + raw.get().getClass().getName() + " instead of a GTRecipe");
+            }
+            String expected = serverFingerprints.get("recipe." + spec.path());
+            if (expected == null) {
+                throw new AssertionError("Server evaporation/lava observation is missing 'recipe."
+                        + spec.path() + "'");
+            }
+            String actual = EvaporationLavaRecipeSync.fingerprint(recipe);
+            if (!actual.equals(expected)) {
+                throw new AssertionError("Synced evaporation/lava recipe " + id
+                        + " differs from the server copy: client='" + actual
+                        + "' server='" + expected + "'");
+            }
+            EvaporationLavaRecipeSync.requireMatches(recipe, spec, "synced");
+        }
+        TrackingProtocol.log("ASSERT synced " + EvaporationLavaRecipeSync.specs().size()
+                + " new evaporation/lava native HU recipes: raw input/output quantities, four "
+                + "independent salt entries at 5000/10000+500, duration/HU/t/temperature/EU0 "
+                + "exact, server fingerprints identical");
         return true;
     }
 

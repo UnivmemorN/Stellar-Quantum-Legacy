@@ -20,6 +20,8 @@ if (project.hasProperty('dedicatedScenario')) {
             'heat-fermenter-restart-save', 'heat-fermenter-restart-resume',
             'heat-coke-oven-restart-save', 'heat-coke-oven-restart-resume',
             'heat-thermal-centrifuge-restart-save', 'heat-thermal-centrifuge-restart-resume',
+            'heat-evaporation-pond-restart-save', 'heat-evaporation-pond-restart-resume',
+            'heat-lava-furnace-restart-save', 'heat-lava-furnace-restart-resume',
             'tracking-server', 'tracking-client'])) {
         throw new GradleException("Unknown dedicated test scenario: ${scenario}")
     }
@@ -35,6 +37,8 @@ if (project.hasProperty('dedicatedScenario')) {
     def isFermenterRestart = scenario.startsWith('heat-fermenter-restart')
     def isCokeOvenRestart = scenario.startsWith('heat-coke-oven-restart')
     def isCentrifugeRestart = scenario.startsWith('heat-thermal-centrifuge-restart')
+    def isPondRestart = scenario.startsWith('heat-evaporation-pond-restart')
+    def isLavaFurnaceRestart = scenario.startsWith('heat-lava-furnace-restart')
     // Restart probes share one state file between their save and resume processes; each batch
     // keeps its measurements apart so no suite can observe another suite's state.
     def stateFile = new File(sessionDir, isCoalTowerRestart ? 'coal-tower-restart.properties'
@@ -43,6 +47,8 @@ if (project.hasProperty('dedicatedScenario')) {
             : isFermenterRestart ? 'heat-fermenter-restart.properties'
             : isCokeOvenRestart ? 'heat-coke-oven-restart.properties'
             : isCentrifugeRestart ? 'heat-thermal-centrifuge-restart.properties'
+            : isPondRestart ? 'heat-evaporation-pond-restart.properties'
+            : isLavaFurnaceRestart ? 'heat-lava-furnace-restart.properties'
             : isChemistryRestart ? 'chemistry-restart.properties'
             : isThermalRestart ? 'thermal-restart.properties' : 'restart.properties')
     def worldName = isCoalTowerRestart ? 'coal-tower'
@@ -51,6 +57,8 @@ if (project.hasProperty('dedicatedScenario')) {
             : isFermenterRestart ? 'fermenter'
             : isCokeOvenRestart ? 'coke-oven'
             : isCentrifugeRestart ? 'thermal-centrifuge'
+            : isPondRestart ? 'evaporation-pond'
+            : isLavaFurnaceRestart ? 'lava-furnace'
             : isChemistryRestart ? 'chemistry'
             : isThermalRestart ? 'thermal' : (scenario.startsWith('restart') ? 'restart' : 'tracking')
     minecraft.runs.named(isClient ? 'client' : 'server').configure {

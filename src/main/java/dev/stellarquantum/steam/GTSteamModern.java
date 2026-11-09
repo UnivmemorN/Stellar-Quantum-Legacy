@@ -34,6 +34,7 @@ public final class GTSteamModern {
         // The four primitive-combustor casings must be registered before Forge's block event,
         // exactly like every other block of the addon.
         PrimitiveCombustorBlocks.init();
+        EvaporationBlocks.init();
         UtilityBlocks.init();
         StorageUpgrades.init();
         bus.addGenericListener(GTRecipeType.class, this::registerRecipeTypes);
@@ -64,6 +65,7 @@ public final class GTSteamModern {
         // The native HU maps must be registered while the recipe type registry is open, before
         // any machine definition references them.
         NativeHeatRecipes.init();
+        EvaporationLavaRecipes.init();
         CoalHeatRecipes.init();
     }
 
@@ -138,6 +140,8 @@ public final class GTSteamModern {
             event.accept(PrimitiveCombustorBlocks.HIGH_PRESSURE_TANK.asStack());
             event.accept(PrimitiveCombustorBlocks.ITEM_FIREBOX.asStack());
             event.accept(PrimitiveCombustorBlocks.FLUID_FIREBOX.asStack());
+            // The heat evaporation pond's dirt bed is a decoration block, not a machine.
+            event.accept(EvaporationBlocks.DIRT_EVAPORATION_BED.asStack());
         }
     }
 }

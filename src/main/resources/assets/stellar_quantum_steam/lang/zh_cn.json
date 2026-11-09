@@ -336,5 +336,20 @@
   "block.stellar_quantum_steam.heat_thermal_centrifuge": "热力高温离心机",
   "stellar_quantum_steam.machine.heat_thermal_centrifuge.tooltip": "标称最多 8 并行，实际受原料与温度预算限制；保留全部产物与热力配方的概率计算。",
   "stellar_quantum_steam.machine.heat_thermal_centrifuge.heat": "热量：%s / %s HU",
-  "stellar_quantum_steam.machine.heat_thermal_centrifuge.temperature": "温度：%s K"
+  "stellar_quantum_steam.machine.heat_thermal_centrifuge.temperature": "温度：%s K",
+  "block.stellar_quantum_steam.heat_evaporation_pond": "热力蒸发池",
+  "stellar_quantum_steam.machine.heat_evaporation_pond.tooltip": "支持 1–5 级正方形结构，标称并行为 1/2/4/8/16；实际受物料和出口空间限制。保留四项盐概率产物。",
+  "stellar_quantum_steam.machine.heat_evaporation_pond.heat": "热量：%s / %s HU",
+  "stellar_quantum_steam.machine.heat_evaporation_pond.temperature": "温度：%s K",
+  "block.stellar_quantum_steam.heat_lava_furnace": "热力熔岩炉",
+  "stellar_quantum_steam.machine.heat_lava_furnace.tooltip": "最多 4 并行，以配方声明的 HU 和温度加工；需流体出口回收全部熔岩。",
+  "stellar_quantum_steam.machine.heat_lava_furnace.heat": "热量：%s / %s HU",
+  "stellar_quantum_steam.machine.heat_lava_furnace.temperature": "温度：%s K",
+  "block.stellar_quantum_steam.steam_lava_furnace": "蒸汽熔岩炉",
+  "stellar_quantum_steam.machine.steam_lava_furnace.tooltip": "1 并行；需流体输出仓回收熔岩，出口堵塞时停止接料。",
+  "block.stellar_quantum_steam.evaporation_bed_dirt": "泥土蒸发床",
+  "stellar_quantum_steam.machine.heat_evaporation_pond.tier": "结构等级：%s；并行上限：%s",
+  "stellar_quantum_steam.heat_evaporation": "热力蒸发",
+  "stellar_quantum_steam.heat_lava_furnace": "热力熔岩处理",
+  "stellar_quantum_steam.steam_lava_furnace": "蒸汽熔岩处理"
 }

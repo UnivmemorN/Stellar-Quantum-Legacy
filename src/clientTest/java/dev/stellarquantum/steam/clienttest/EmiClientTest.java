@@ -62,7 +62,8 @@ public final class EmiClientTest {
             "heat_distillation_tower", "heat_cracking_unit", "heat_brewing_vat", "heat_fermenter",
             "heat_coke_oven", "heat_thermal_centrifuge",
             "low_pressure_solid_combustor", "low_pressure_fluid_combustor",
-            "high_pressure_solid_combustor", "high_pressure_fluid_combustor");
+            "high_pressure_solid_combustor", "high_pressure_fluid_combustor",
+            "heat_evaporation_pond", "heat_lava_furnace", "steam_lava_furnace");
     /**
      * The four primitive combustors are controllers without a GT recipe map; the work order only
      * requires their inventory models and shaped crafts, not a multiblock-info page.
@@ -85,9 +86,9 @@ public final class EmiClientTest {
     /**
      * Fixed audited law of every native HU page: HU/t and declared temperature. The client test
      * asserts these literal values instead of copying the production recipe formulas. The
-     * twenty-nine pages are the seven rubber/resin entries, the twelve coal-chain entries and the
-     * ten wood-chain entries, keyed by the type-prefixed recipe id (the same ids the recipe manager
-     * and the data pack use).
+     * thirty-three pages are the seven rubber/resin entries, the twelve coal-chain entries, the
+     * ten wood-chain entries and the four evaporation/lava entries, keyed by the type-prefixed
+     * recipe id (the same ids the recipe manager and the data pack use).
      */
     private static final Map<String, long[]> NATIVE_PAGE_LAWS = Map.ofEntries(
             Map.entry("heat_chemical/sticky_resin_to_pulp", new long[] { 14, 573 }),
@@ -118,7 +119,11 @@ public final class EmiClientTest {
             Map.entry("heat_cracking/wood_tar_steam_cracking", new long[] { 30, 598 }),
             Map.entry("heat_cracking/wood_tar_hydrogen_cracking", new long[] { 30, 598 }),
             Map.entry("heat_chemical/raw_wood_vinegar_purification", new long[] { 10, 573 }),
-            Map.entry("heat_chemical/raw_wood_gas_purification", new long[] { 10, 573 }));
+            Map.entry("heat_chemical/raw_wood_gas_purification", new long[] { 10, 573 }),
+            Map.entry("heat_evaporation/salt_water_to_salt", new long[] { 30, 573 }),
+            Map.entry("heat_lava_furnace/stone_dust_to_lava", new long[] { 10, 473 }),
+            Map.entry("heat_lava_furnace/cobblestone_to_lava", new long[] { 10, 473 }),
+            Map.entry("heat_lava_furnace/stone_to_lava", new long[] { 10, 473 }));
     private static final long START = System.nanoTime();
     private static boolean finished;
     private static boolean windowHidden;
@@ -239,13 +244,14 @@ public final class EmiClientTest {
                 openPage(minecraft, casingCraft);
                 diagnostics.append(casingId.getPath()).append(" casing page opened\n");
             }
-            // The twenty-nine native HU recipe pages are checked on the actual GTRecipeWidget that
+            // The thirty-three native HU recipe pages are checked on the actual GTRecipeWidget that
             // both GTEmiRecipe and the real EMI page construct from the loaded GTRecipe. This
             // reads the real WidgetGroup/LabelWidget children instead of walking arbitrary screen
             // objects. The twelve coal-chain entries extend the old seven across three types, and
             // the ten wood-chain entries extend the same three maps.
             var nativeCategories = Set.of(
-                    id("heat_chemical"), id("heat_distillation"), id("heat_cracking"));
+                    id("heat_chemical"), id("heat_distillation"), id("heat_cracking"),
+                    id("heat_evaporation"), id("heat_lava_furnace"));
             var nativePages = manager.getRecipes().stream()
                     .filter(recipe -> nativeCategories.contains(recipe.getCategory().getId()))
                     .toList();
@@ -297,6 +303,21 @@ public final class EmiClientTest {
                 openPage(minecraft, crafting);
                 diagnostics.append(machine).append(" model, structure and crafting pages opened\n");
             }
+            // The pond controller exposes all five tier shapes when the multiblock info API
+            // publishes them as separate pages; the default page is already checked above.
+            int pondShapes = 1;
+            for (int tier = 2; tier <= 5; tier++) {
+                var shape = manager.getRecipe(id("heat_evaporation_pond_tier_" + tier));
+                if (shape == null) continue;
+                if (!shape.getCategory().getId().toString().equals("gtceu:multiblock_info")) {
+                    throw new AssertionError("Pond tier " + tier + " shape must be a multiblock page");
+                }
+                openPage(minecraft, shape);
+                pondShapes++;
+                diagnostics.append("heat_evaporation_pond_tier_").append(tier).append(" shape opened\n");
+            }
+            diagnostics.append(pondShapes).append(" evaporation pond shape page(s) verified\n");
+            assertItemModel(minecraft, item("evaporation_bed_dirt"));
             for (var group : List.of(UlvMachines.DEFINITIONS, UlvGenerators.DEFINITIONS,
                     LatexCollectorMachines.ALL, VulcanizingPresses.DEFINITIONS)) {
                 for (var definition : group) {

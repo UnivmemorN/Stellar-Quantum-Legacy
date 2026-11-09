@@ -167,10 +167,13 @@ public final class TrackingServer {
             nativeRecipeId = findNativeRecipeId(level);
             TrackingProtocol.writeProperties("producer-initial", initialProducerSnapshot);
             TrackingProtocol.write("native-recipe-id", nativeRecipeId);
-            // Verify every new coal-chain native HU recipe against the exact source declaration
-            // and publish canonical fingerprints for the network-synced client copy.
+            // Verify every new coal/wood/evaporation-lava native HU recipe against the exact raw
+            // source declaration and publish canonical fingerprints for the network-synced
+            // client copy.
             TrackingProtocol.writeProperties("coal-recipes", verifyCoalChainRecipes(level));
             TrackingProtocol.writeProperties("wood-recipes", verifyWoodChainRecipes(level));
+            TrackingProtocol.writeProperties("evaporation-lava-recipes",
+                    verifyEvaporationLavaRecipes(level));
             TrackingProtocol.log("ASSERT producer frozen unformed=true throttle="
                     + initialProducerSnapshot.get("throttle") + " burnProgress="
                     + initialProducerSnapshot.get("burnProgress") + " temperature="
@@ -179,7 +182,9 @@ public final class TrackingServer {
                     + initialProducerSnapshot.get("heatCapacity")
                     + "; native HU recipe=" + nativeRecipeId
                     + "; coal-chain native HU recipes=" + CoalRecipeSync.SPECS.size()
-                    + "; wood-chain native HU recipes=" + WoodRecipeSync.SPECS.size());
+                    + "; wood-chain native HU recipes=" + WoodRecipeSync.SPECS.size()
+                    + "; evaporation/lava native HU recipes="
+                    + EvaporationLavaRecipeSync.specs().size());
             TrackingProtocol.log("ASSERT dedicated=true; formed=true before player joins controller=" + controller);
             TrackingProtocol.write("server-ready", "ready");
             phase = Phase.WAIT_FOR_PLAYER;
@@ -509,6 +514,33 @@ public final class TrackingServer {
             }
             WoodRecipeSync.requireMatches(recipe, spec, "server");
             fingerprints.put("recipe." + spec.path(), WoodRecipeSync.fingerprint(recipe));
+        }
+        return fingerprints;
+    }
+
+    /**
+     * Verifies the four new evaporation/lava native HU recipes against the exact raw manager
+     * declaration and returns canonical server-side fingerprints keyed by recipe path. The client
+     * compares its network-synced copies against these fingerprints. The four salt chance contents
+     * are kept separate, and no converted runtime parallel or HU value is expected.
+     */
+    private static Map<String, String> verifyEvaporationLavaRecipes(Level level) {
+        if (!(level instanceof net.minecraft.server.level.ServerLevel serverLevel)) {
+            throw new AssertionError("Evaporation/lava recipe inspection requires a server level");
+        }
+        Map<String, GTRecipe> recipes = new LinkedHashMap<>();
+        for (Recipe<?> raw : serverLevel.getRecipeManager().getRecipes()) {
+            if (raw instanceof GTRecipe recipe) recipes.put(recipe.id.toString(), recipe);
+        }
+        Map<String, String> fingerprints = new LinkedHashMap<>();
+        for (EvaporationLavaRecipeSync.Spec spec : EvaporationLavaRecipeSync.specs()) {
+            GTRecipe recipe = recipes.get(EvaporationLavaRecipeSync.id(spec).toString());
+            if (recipe == null) {
+                throw new AssertionError("The recipe manager is missing evaporation/lava recipe "
+                        + EvaporationLavaRecipeSync.id(spec));
+            }
+            EvaporationLavaRecipeSync.requireMatches(recipe, spec, "server");
+            fingerprints.put("recipe." + spec.path(), EvaporationLavaRecipeSync.fingerprint(recipe));
         }
         return fingerprints;
     }

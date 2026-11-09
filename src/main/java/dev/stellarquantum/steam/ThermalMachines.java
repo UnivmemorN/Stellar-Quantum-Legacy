@@ -77,6 +77,8 @@ public final class ThermalMachines {
     public static final MultiblockMachineDefinition HEAT_FERMENTER;
     public static final MultiblockMachineDefinition HEAT_COKE_OVEN;
     public static final MultiblockMachineDefinition HEAT_THERMAL_CENTRIFUGE;
+    public static final MultiblockMachineDefinition HEAT_LAVA_FURNACE;
+    public static final MultiblockMachineDefinition HEAT_EVAPORATION_POND;
 
     /** Single-block machines of the batch: 36 sources plus 18 heat hatches, in tab order. */
     public static final List<MachineDefinition> SINGLE_MACHINES;
@@ -268,6 +270,43 @@ public final class ThermalMachines {
                         GTCEu.id("block/machines/thermal_centrifuge"))
                 .register();
 
+        // Native HU heat lava furnace: the 1.9 3x3x3 steel shell and the three stone/lava entries
+        // of EvaporationLavaRecipes. The HU/t and temperature are declared by the recipes, so the
+        // generic native modifier owns the whole thermal policy. Its only product is lava, hence
+        // there is no item output ability and no energy hatch.
+        HEAT_LAVA_FURNACE = GTSteamModern.REGISTRATE
+                .multiblock("heat_lava_furnace", HeatLavaFurnaceMachine::new)
+                .rotationState(RotationState.NON_Y_AXIS)
+                .allowExtendedFacing(false)
+                .appearanceBlock(GTBlocks.CASING_STEEL_SOLID)
+                .recipeType(EvaporationLavaRecipes.HEAT_LAVA_RECIPES)
+                .tooltips(Component.translatable("stellar_quantum_steam.machine.heat.startup_hint"))
+                .recipeModifier(NativeHeatProcessing.recipeModifier(HeatLavaFurnaceMachine.PARALLEL_LIMIT),
+                        true)
+                .pattern(HeatLavaFurnaceMachine::pattern)
+                .workableCasingModel(GTCEu.id("block/casings/solid/machine_casing_solid_steel"),
+                        GTCEu.id("block/machines/electric_furnace"))
+                .register();
+
+        // Native HU heat evaporation pond: the 1.9 square pond of tier 1..5. The controller
+        // detects the square tier from the typed geometry and overrides getPattern; the
+        // definition pattern is the tier-1 default and the five real tier previews come from the
+        // machine's shapeInfos. EvaporationProcessing owns the tier parallel limit and the source
+        // chance boost; the map itself declares no EU.
+        HEAT_EVAPORATION_POND = GTSteamModern.REGISTRATE
+                .multiblock("heat_evaporation_pond", HeatEvaporationPondMachine::new)
+                .rotationState(RotationState.NON_Y_AXIS)
+                .allowExtendedFacing(false)
+                .appearanceBlock(GTBlocks.CASING_STEEL_SOLID)
+                .recipeType(EvaporationLavaRecipes.HEAT_EVAPORATION_RECIPES)
+                .tooltips(Component.translatable("stellar_quantum_steam.machine.heat.startup_hint"))
+                .recipeModifier(EvaporationProcessing.recipeModifier(), true)
+                .pattern(HeatEvaporationPondMachine::pattern)
+                .shapeInfos(HeatEvaporationPondMachine::shapeInfos)
+                .workableCasingModel(GTCEu.id("block/casings/solid/machine_casing_solid_steel"),
+                        GTCEu.id("block/machines/electric_furnace"))
+                .register();
+
         List<MachineDefinition> singles = new ArrayList<>(SOURCE_TIERS * 6 + HATCH_TIERS * 2);
         Collections.addAll(singles, COAL_COMBUSTOR);
         Collections.addAll(singles, DENSE_COAL_COMBUSTOR);
@@ -281,7 +320,7 @@ public final class ThermalMachines {
 
         CONTROLLERS = List.of(HEAT_FURNACE, HEAT_ALLOY_FURNACE, HEAT_CHEMICAL_REACTOR,
                 HEAT_DISTILLATION_TOWER, HEAT_CRACKING_UNIT, HEAT_BREWING_VAT, HEAT_FERMENTER,
-                HEAT_COKE_OVEN, HEAT_THERMAL_CENTRIFUGE);
+                HEAT_COKE_OVEN, HEAT_THERMAL_CENTRIFUGE, HEAT_LAVA_FURNACE, HEAT_EVAPORATION_POND);
     }
 
     private ThermalMachines() {}

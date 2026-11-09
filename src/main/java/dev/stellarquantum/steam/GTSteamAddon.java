@@ -68,6 +68,9 @@ public final class GTSteamAddon implements IGTAddon {
         ThermalCrafting.addRecipes(provider);
         PrimitiveCombustorCrafting.addRecipes(provider);
         NativeHeatRecipes.addRecipes(provider);
+        // The lava and evaporation chain shares the native HU model and adds a separate electrical
+        // steam lava map; it extends the existing maps without touching them.
+        EvaporationLavaRecipes.addRecipes(provider);
         // The coal chain adds twelve native HU entries, including two chemical entries that
         // extend the same map as the seven rubber entries above.
         CoalHeatRecipes.addRecipes(provider);
