@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "stellar_quantum_steam:block/machine/lv_electric_heater",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "stellar_quantum_steam:block/machine/lv_electric_heater"
+    },
+    "facing=south": {
+      "model": "stellar_quantum_steam:block/machine/lv_electric_heater",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stellar_quantum_steam:block/machine/lv_electric_heater",
+      "y": 270
+    }
+  }
+}

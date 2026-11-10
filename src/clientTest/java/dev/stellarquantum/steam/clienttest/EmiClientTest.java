@@ -296,6 +296,15 @@ public final class EmiClientTest {
                 }
             }
             diagnostics.append("36 source crafts/models and 18 heat port survival crafts/models verified\n");
+            for (int tier = 0; tier < ThermalMachines.ELECTRIC_HEATER.length; tier++) {
+                var heater = ThermalMachines.ELECTRIC_HEATER[tier];
+                if (tier >= 1 && tier <= 5) {
+                    openSurvivalCraft(minecraft, diagnostics, heater.asStack(), heater.getId().getPath());
+                } else {
+                    assertItemModel(minecraft, heater.asStack());
+                }
+            }
+            diagnostics.append("Nine electric heater models and five legacy survival recipes verified\n");
             // The two changed heat input hatch data recipes keep their exact ids and now ship
             // unconditionally: the replacement epoch only moves their accepted circuit tier.
             checkPages(minecraft, diagnostics, "minecraft:crafting",

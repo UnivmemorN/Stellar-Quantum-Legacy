@@ -227,6 +227,7 @@ public final class HeatRestartProcessingTest {
             int progress = logic.getProgress();
             int duration = logic.getDuration();
             if (logic.isWorking() && progress >= saveTarget && progress < duration) {
+                ElectricHeaterRestartTest.seedBeforeSave(level);
                 captureSave(level, furnace, logic);
                 saved = true;
                 complete(server, true, "Normal halt while WORKING at " + progress + "/" + duration
@@ -534,6 +535,7 @@ public final class HeatRestartProcessingTest {
         level.setChunkForced(0, 0, true);
         level.getChunk(0, 0);
         HeatConductorRestartHarness.resumeStart(level);
+        ElectricHeaterRestartTest.verifyLoaded(level);
 
         HeatFurnaceMachine furnace = furnace(level);
         require(furnace != null, "Heat furnace multiblock was not restored before the first machine tick");
@@ -738,6 +740,8 @@ public final class HeatRestartProcessingTest {
             // One result marker for both independent fixtures: the original thermal batch and the
             // low-rate conductor companion must both be successful before PASS is written.
             if (!HeatConductorRestartHarness.isResolved()) return;
+            ElectricHeaterRestartTest.verifyResumed(level);
+            LOG.append("HV heater restored 585 EU, 333 HU and 503 K before the first machine tick, then converted exactly 512 EU after restart.\n");
             complete(server, true, "Completed and held exactly one real stone for " + HOLD_TICKS
                     + " ticks with no repeat consumption or duplicated product: " + snapshot(level, furnace));
         }

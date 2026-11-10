@@ -1,9 +1,9 @@
 {
   "formatVersion": 1,
   "game": "minecraft",
-  "versionId": "0.1.0-dev-copper-r4",
+  "versionId": "0.1.0-dev-electric-r5",
   "name": "GTSteam Modern",
-  "summary": "Steam and thermal processing with GTM 7.5.3, copper heat conductors and the shared steam-age circuit recipes.",
+  "summary": "Steam and thermal processing with copper heat conductors and nine tiers of electric heaters.",
   "files": [
     {
       "path": "mods/gtceu-1.20.1-7.5.3.jar",

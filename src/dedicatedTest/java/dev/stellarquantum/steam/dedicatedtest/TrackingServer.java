@@ -115,11 +115,13 @@ public final class TrackingServer {
         if (phase == Phase.PLACE_STRUCTURE) {
             placeStructure(server);
             PressureTracking.place(level, controller);
+            ElectricHeaterTracking.place(level, controller);
             phase = Phase.WAIT_FOR_FORMATION;
         }
         var machine = (SteamParallelMultiblockMachine) MetaMachine.getMachine(level, controller);
         if (phase == Phase.WAIT_FOR_FORMATION && machine.isFormed()) {
             if (!PressureTracking.serverReady(level, controller)) return;
+            if (!ElectricHeaterTracking.matches(level, controller, false)) return;
             if (!server.getPlayerList().getPlayers().isEmpty()) {
                 throw new AssertionError("Player joined before formation");
             }
@@ -296,6 +298,7 @@ public final class TrackingServer {
                     TrackingProtocol.log("ASSERT server formed=false while player away");
                     mutateHeatHatches(level, player);
                     mutateProducer(level);
+                    ElectricHeaterTracking.disconnect(level, controller);
                     TrackingProtocol.write("server-broken", "invalid");
                     returnDelayTicks = 0;
                     phase = Phase.WAIT_BEFORE_RETURN;

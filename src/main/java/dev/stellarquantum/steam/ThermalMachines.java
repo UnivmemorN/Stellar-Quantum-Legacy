@@ -60,6 +60,7 @@ public final class ThermalMachines {
 
     public static final MachineDefinition[] HEAT_INPUT_HATCH = new MachineDefinition[HATCH_TIERS];
     public static final MachineDefinition[] HEAT_OUTPUT_HATCH = new MachineDefinition[HATCH_TIERS];
+    public static final MachineDefinition[] ELECTRIC_HEATER = new MachineDefinition[HATCH_TIERS];
 
     /** Existing lead coal combustor id, preserved: {@code COAL_COMBUSTOR[0]}. */
     public static final MachineDefinition LEAD_COAL_COMBUSTOR;
@@ -84,7 +85,7 @@ public final class ThermalMachines {
     public static final MultiblockMachineDefinition HEAT_FLUID_DRILL;
     public static final MultiblockMachineDefinition HEAT_ELECTRONIC_PROCESSOR;
 
-    /** Single-block machines of the batch: 36 sources plus 18 heat hatches, in tab order. */
+    /** The combustion and solar sources, heat hatches and electric heaters, in tab order. */
     public static final List<MachineDefinition> SINGLE_MACHINES;
     /** Controller machines of the batch. */
     public static final List<MultiblockMachineDefinition> CONTROLLERS;
@@ -123,6 +124,7 @@ public final class ThermalMachines {
         for (int tier = 0; tier < HATCH_TIERS; tier++) {
             HEAT_INPUT_HATCH[tier] = registerHeatHatch(tier, false);
             HEAT_OUTPUT_HATCH[tier] = registerHeatHatch(tier, true);
+            ELECTRIC_HEATER[tier] = registerElectricHeater(tier);
         }
         LV_HEAT_INPUT_HATCH = HEAT_INPUT_HATCH[GTValues.LV];
         LV_HEAT_OUTPUT_HATCH = HEAT_OUTPUT_HATCH[GTValues.LV];
@@ -377,7 +379,7 @@ public final class ThermalMachines {
                         GTCEu.id("block/machines/chemical_reactor"))
                 .register();
 
-        List<MachineDefinition> singles = new ArrayList<>(SOURCE_TIERS * 6 + HATCH_TIERS * 2);
+        List<MachineDefinition> singles = new ArrayList<>(SOURCE_TIERS * 6 + HATCH_TIERS * 3);
         Collections.addAll(singles, COAL_COMBUSTOR);
         Collections.addAll(singles, DENSE_COAL_COMBUSTOR);
         Collections.addAll(singles, LAVA_COMBUSTOR);
@@ -386,6 +388,7 @@ public final class ThermalMachines {
         Collections.addAll(singles, DENSE_SOLAR_COMBUSTOR);
         Collections.addAll(singles, HEAT_INPUT_HATCH);
         Collections.addAll(singles, HEAT_OUTPUT_HATCH);
+        Collections.addAll(singles, ELECTRIC_HEATER);
         SINGLE_MACHINES = List.copyOf(singles);
 
         CONTROLLERS = List.of(HEAT_FURNACE, HEAT_ALLOY_FURNACE, HEAT_CHEMICAL_REACTOR,
@@ -409,6 +412,25 @@ public final class ThermalMachines {
                 .tooltips(sourceTooltips(profile))
                 .modelProperty(GTMachineModelProperties.IS_FORMED, false)
                 .simpleModel(ResourceLocation.fromNamespaceAndPath(GTSteamModern.MOD_ID, "block/" + id))
+                .register();
+    }
+
+    private static MachineDefinition registerElectricHeater(int tier) {
+        String id = GTValues.VN[tier].toLowerCase(Locale.ROOT) + "_electric_heater";
+        return GTSteamModern.REGISTRATE
+                .machine(id, holder -> new ElectricHeaterMachine(holder, tier))
+                .tier(tier)
+                .rotationState(RotationState.NON_Y_AXIS)
+                .workableTieredHullModel(ResourceLocation.fromNamespaceAndPath(GTSteamModern.MOD_ID,
+                        "block/machines/electric_heater"))
+                .tooltips(Component.translatable("stellar_quantum_steam.machine.electric_heater.conversion", GTValues.V[tier]),
+                        Component.translatable("stellar_quantum_steam.machine.heat_hatch.stats",
+                                HeatHatchMachine.capacityForTier(tier), HeatHatchMachine.maxTemperatureForTier(tier),
+                                HeatHatchMachine.flowLimitForTier(tier)),
+                        Component.translatable("stellar_quantum_steam.machine.heat_output_hatch.tooltip"),
+                        tier == GTValues.ULV
+                                ? Component.translatable("stellar_quantum_steam.machine.electric_heater.ulv_temperature")
+                                : Component.translatable("stellar_quantum_steam.machine.electric_heater.heating", 10 * tier))
                 .register();
     }
 

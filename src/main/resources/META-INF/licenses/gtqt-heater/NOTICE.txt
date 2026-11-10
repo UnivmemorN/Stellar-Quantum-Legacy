@@ -1,0 +1,7 @@
+Electric heater front panel textures and animation metadata
+
+Source: GTQT/GregTech, commit 0ebe16af83a59d95c013c70dc3299b6f69b891b8
+https://github.com/GTQT/GregTech/tree/0ebe16af83a59d95c013c70dc3299b6f69b891b8/src/main/resources/assets/gregtech/textures/blocks/overlay/machine/heater
+
+Redistributed under the upstream GNU Lesser General Public License, version 3.
+The accompanying LGPL-3.0.txt and GPL-3.0.txt contain the license texts.

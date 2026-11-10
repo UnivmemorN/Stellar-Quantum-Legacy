@@ -80,8 +80,8 @@ public final class HeatSourceSeriesTest {
                 "LV_HEAT_INPUT_HATCH must stay the expanded alias");
         helper.assertTrue(ThermalMachines.LV_HEAT_OUTPUT_HATCH == ThermalMachines.HEAT_OUTPUT_HATCH[1],
                 "LV_HEAT_OUTPUT_HATCH must stay the expanded alias");
-        helper.assertTrue(ThermalMachines.SINGLE_MACHINES.size() == 36 + 18,
-                "The single-machine list must contain 36 sources and 18 hatches, found " +
+        helper.assertTrue(ThermalMachines.SINGLE_MACHINES.size() == 36 + 18 + 9,
+                "The single-machine list must contain 36 fuel/solar sources, 18 hatches and 9 electric heaters, found " +
                         ThermalMachines.SINGLE_MACHINES.size());
 
         for (HeatSourceProfile.Kind kind : KINDS) {

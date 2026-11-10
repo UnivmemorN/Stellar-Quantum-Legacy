@@ -1,6 +1,7 @@
 package dev.stellarquantum.steam;
 
 import com.gregtechceu.gtceu.GTCEu;
+import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
 import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
@@ -10,6 +11,7 @@ import com.gregtechceu.gtceu.common.data.GTMachines;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.data.machines.GTMultiMachines;
 import com.gregtechceu.gtceu.data.recipe.CustomTags;
+import com.gregtechceu.gtceu.data.recipe.GTCraftingComponents;
 import com.gregtechceu.gtceu.data.recipe.VanillaRecipeHelper;
 import it.unimi.dsi.fastutil.Pair;
 import net.minecraft.core.registries.Registries;
@@ -23,7 +25,8 @@ import net.minecraft.world.item.crafting.Ingredient;
 import java.util.function.Consumer;
 
 /**
- * Workbench recipes of the thermal series, taken verbatim from GTSteam 1.9 {@code ULVAge}.
+ * Workbench recipes for the thermal series. The combustion sources use GTSteam 1.9
+ * {@code ULVAge}; the electric heater pattern comes from GTQT-Core 1.8.7.
  *
  * <p>All 36 heat sources use the same 3x3 pattern:</p>
  * <pre>
@@ -60,6 +63,16 @@ final class ThermalCrafting {
     private ThermalCrafting() {}
 
     static void addRecipes(Consumer<FinishedRecipe> provider) {
+        // GTQT-Core 1.8.7 registers this heater pattern for LV through IV.
+        for (int tier = GTValues.LV; tier <= GTValues.IV; tier++) {
+            MachineDefinition heater = ThermalMachines.ELECTRIC_HEATER[tier];
+            VanillaRecipeHelper.addShapedRecipe(provider, true, heater.getId(), heater.asStack(),
+                    "TPT", "PHP", "TPT",
+                    'T', GTCraftingComponents.CABLE_HEX.get(tier),
+                    'P', GTCraftingComponents.VOLTAGE_COIL.get(tier),
+                    'H', GTMachines.HULL[tier].asStack());
+        }
+
         for (int i = 0; i < MATERIALS.length; i++) {
             Material material = MATERIALS[i];
             String suffix = MATERIAL_SUFFIXES[i];

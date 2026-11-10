@@ -2,9 +2,11 @@
 
 Stellar Quantum Legacy 的蒸汽科技附属模组。模组 ID 为 `stellar_quantum_steam`。
 
-用 Java 17，在 HMCL 或 Prism Launcher 导入玩家包，即可游玩默认电路与青铜压力线。[下载玩家包 R4](pack/GTSteam-Modern-1.20.1-copper-r4.mrpack) · [安装与校验](docs/player-pack.md)
+用 Java 17，在 HMCL 或 Prism Launcher 导入玩家包，即可游玩默认电路与青铜压力线。[下载玩家包 R5](pack/GTSteam-Modern-1.20.1-electric-r5.mrpack) · [安装与校验](docs/player-pack.md)
 
-R4 的真空管组件使用全局配方。手工用锡箔、玻璃管和铅线每批做 1 个，热电子加工台每批做 4 个，装配机用铜线或退火铜线分别做 2 或 4 个。专服加载同一套配方并同步给所有客户端。铜导热管随同一份模组 JAR 安装。[热电子配方](src/main/java/dev/stellarquantum/steam/ElectronicHeatRecipes.java) · [铜导热管的接法和流量](docs/thermal-system.md#铜导热管网)
+R5 新增九档单方块电加热器（ULV–UV）。通电后从正面向热仓或铜管传热，铭牌和实际预热温度可在设备表中对照。[电加热器规格和配方](docs/thermal-system.md#电加热器)
+
+真空管组件使用全局配方。手工用锡箔、玻璃管和铅线每批做 1 个，热电子加工台每批做 4 个，装配机用铜线或退火铜线分别做 2 或 4 个。专服加载同一套配方并同步给所有客户端。铜导热管随同一份模组 JAR 安装。[热电子配方](src/main/java/dev/stellarquantum/steam/ElectronicHeatRecipes.java) · [铜导热管的接法和流量](docs/thermal-system.md#铜导热管网)
 
 ## 机器行为验收
 
@@ -210,7 +212,7 @@ ULV 发射器、传感器、力场发生器和燃料配方均沿用 1.9 参数�
 
 ## 回归测试
 
-R4 使用 Java 17、Minecraft 1.20.1、Forge 47.4.18 和 GTM 7.5.3，普通单人和专服默认启用电路替换和青铜压力线。[下载玩家包 R4](pack/GTSteam-Modern-1.20.1-copper-r4.mrpack) · [安装说明和校验码](docs/player-pack.md)
+R5 使用 Java 17、Minecraft 1.20.1、Forge 47.4.18 和 GTM 7.5.3，普通单人和专服默认启用电路替换和青铜压力线。[下载玩家包 R5](pack/GTSteam-Modern-1.20.1-electric-r5.mrpack) · [安装说明和校验码](docs/player-pack.md)
 
 R2 保留了早期附属构建 a916fe7。[历史玩家包 R2](pack/GTSteam-Modern-1.20.1-a916fe7-r2.mrpack)
 

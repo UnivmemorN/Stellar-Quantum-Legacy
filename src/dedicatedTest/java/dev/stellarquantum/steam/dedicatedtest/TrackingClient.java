@@ -239,6 +239,27 @@ public final class TrackingClient {
         phase = Phase.OBSERVE_RELOADED_STATE;
     }
 
+    private static void assertElectricHeaterTexture(Minecraft minecraft, BlockPos pos, boolean disconnected) {
+        var state = minecraft.level.getBlockState(pos);
+        var model = minecraft.getBlockRenderer().getBlockModel(state);
+        var data = model.getModelData(minecraft.level, pos, state, net.minecraftforge.client.model.data.ModelData.EMPTY);
+        var sprites = new java.util.HashSet<String>();
+        var random = net.minecraft.util.RandomSource.create(1234L);
+        var heater = MetaMachine.getMachine(minecraft.level, pos);
+        for (Direction face : new Direction[] { null, heater.getFrontFacing() }) {
+            for (var quad : model.getQuads(state, face, random, data, null)) {
+                sprites.add(quad.getSprite().contents().name().toString());
+            }
+        }
+        String front = "stellar_quantum_steam:block/machines/electric_heater/overlay_front";
+        String expected = disconnected ? front : front + "_active";
+        String other = disconnected ? front + "_active" : front;
+        if (!sprites.contains(expected) || !sprites.contains(expected + "_emissive")
+                || sprites.contains(other) || sprites.contains(other + "_emissive")) {
+            throw new AssertionError("Remote electric heater did not render " + expected + " at " + pos + ": " + sprites);
+        }
+    }
+
     private static void observeMachineAndJade(Minecraft minecraft, BlockPos position) throws Exception {
         if (!hasTargetChunk(minecraft, position)) {
             return;
@@ -305,6 +326,11 @@ public final class TrackingClient {
         if (!producerReady(minecraft, position, expectedError)) {
             return;
         }
+        if (!ElectricHeaterTracking.matches(minecraft.level, position, expectedError)) return;
+        assertElectricHeaterTexture(minecraft, ElectricHeaterTracking.position(position), expectedError);
+        TrackingProtocol.log("ASSERT remote electric heater EU=" + (expectedError ? 0 : 32)
+                + " HU=32 T=673 active=true powered=" + !expectedError
+                + " front=" + (expectedError ? "normal" : "active"));
         TrackingProtocol.log("ASSERT remote ClientLevel formed=" + machine.isFormed()
                 + " Jade hasError=" + expectedError + " target=" + position
                 + " actualProviderTooltip=" + tooltip.getMessage()
