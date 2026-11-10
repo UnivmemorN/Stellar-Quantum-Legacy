@@ -1,12 +1,25 @@
-# GTSteam Modern 玩家包 R2（历史发行）
+# GTSteam Modern 玩家包 R3
 
-> **历史发行说明。** R2 是较早的 `.mrpack` 发行，附属构建为 `a916fe7`；它早于电路替换与青铜压力线的常驻默认。当前源码构建无需任何 JVM 参数即可使用这两条内容，只有酚醛树脂生产仍由 `-PphenolicTrial=true` 选择启用。R2 的旧参数说明只适用于该历史包，不随新构建重新发布。
+使用 Java 17、Minecraft 1.20.1 和 Forge 47.4.18。下载后，在 HMCL 或 Prism Launcher 中导入文件。多人游戏请使用同一版包。[下载玩家包 R3](../pack/GTSteam-Modern-1.20.1-e891981-r3.mrpack)
 
-把 `GTSteam-Modern-1.20.1-a916fe7-r2.mrpack` 拖到 HMCL 主页，或在 Prism Launcher 选择「添加实例 → 导入」。多人游戏请使用同一版包。运行版本为 Java 17、Minecraft 1.20.1、Forge 47.4.18、GTM 7.5.3。R2 复用附属构建 `a916fe7`，本次仅核对发行文件和依赖清单，未运行游戏、GameTest 或专服测试。[固定下载清单](../pack/modrinth.index.json)
+R3 固定使用 GTM 7.5.3，默认启用电路替换和青铜压力线。酚醛试验默认关闭。仓库是私有的，可以直接把下载的玩家包文件发给朋友。[历史玩家包 R2](../pack/GTSteam-Modern-1.20.1-a916fe7-r2.mrpack)
+
+### R3 校验
+
+- 源码提交 `e891981ecf57e4c63b6b9cfb288d3eb68586cc75`
+- 外层 .mrpack SHA-256 `254e2a1042924b68fc8e0feb39055ce971755e806273317efc15c2a8a3ed532a`
+- 内嵌附属 SHA-256 `7cde26079c5d192d71adec441af3f296f8954912c9d7aef5da7b0e89ac51c4a6`
+- 清单 SHA-256 `593cd25477584cffc69533145c880e9ff48f3eaec2c9ac5742d237277ac5d647`
+
+锁定清单见 [pack/modrinth.index.json](../pack/modrinth.index.json)，其中列出 11 个下载文件的 SHA-1 与 SHA-512。
+
+## 服务端
+
+使用能识别 .mrpack 的服务端安装器导入，或手动把 modrinth.index.json 中 env.server 为 required 的条目和内嵌附属安装到 Forge 47.4.18 专用服务器。原版 Forge 启动脚本不会解析 .mrpack 清单。无头专服不会安装着色器或 EMI。普通专服无需额外的模组开关。只有确实需要酚醛试验时，才在服务端设置 -Dstellar_quantum_steam.phenolicTrial=true。
 
 ## 辅助模组
 
-| 用途 | R2 安装内容 | 安装位置 |
+| 用途 | R3 安装内容 | 安装位置 |
 | --- | --- | --- |
 | 连锁采集 | Ore Excavation 1.13.170。默认按住 R 采掘，可在控制设置中搜索 Excavate 改键。 | 客户端和服务端 |
 | 渲染和光影 | Embeddium 0.3.31、Oculus 1.8.0。要使用着色器，可把自选光影包放入实例的 `shaderpacks`。 | 仅客户端 |
@@ -14,13 +27,11 @@
 | 内存和加载优化 | FerriteCore 6.0.1、ModernFix 5.27.15 | 客户端和服务端 |
 | 配方、方块信息、中文搜索 | EMI 1.1.22、Jade 11.13.2、通用拼音搜索 4.6.3 | 客户端装三项，服务端装 Jade |
 
-本机 GTSW 1.0.2 使用上述渲染及内存优化组合，连锁采集用 FTB Ultimine 2001.1.8。FTB 对包含其模组的整合包限定了 CurseForge 分发渠道，所以可直接转发的 R2 选用 Ore Excavation。整合包通过作者的 Modrinth 下载源取得第三方文件。[GTSW 官方发行](https://www.curseforge.com/minecraft/modpacks/stellarisworkshop/files/all) · [FTB 许可](https://feed-the-beast.com/raw/docs/mod-license) · [Ore Excavation 发行版本](https://modrinth.com/mod/ore-excavation/version/Rh4rH5QS)
+本机 GTSW 1.0.2 使用上述渲染及内存优化组合，连锁采集用 FTB Ultimine 2001.1.8。FTB 对包含其模组的整合包限定了 CurseForge 分发渠道，所以 R3 沿用 Ore Excavation。整合包通过作者的 Modrinth 下载源取得第三方文件。[GTSW 官方发行](https://www.curseforge.com/minecraft/modpacks/stellarisworkshop/files/all) · [FTB 许可](https://feed-the-beast.com/raw/docs/mod-license) · [Ore Excavation 发行版本](https://modrinth.com/mod/ore-excavation/version/Rh4rH5QS)
 
 ## 电路替换与青铜压力线的当前默认
 
-当前源码构建把电路替换和青铜压力线作为常驻内容加载：普通单人、普通专服和默认 `build` 都使用替换后的配方，无需 JVM 参数。旧参数 `-Dstellar_quantum_steam.circuitReplacement` 与 `-Dstellar_quantum_steam.bronzePressureTrial` 已不再读取，设为 `false` 也不会关闭。联机时由服主安装同一版附属，玩家登录时正常同步配方；替换通过精确的配方 ID 生效，登记一张热配方不会自动删除同产物的其他配方。酚醛树脂生产仍由 `-PphenolicTrial=true` 单独选择启用。[当前替换清单](../src/main/java/dev/stellarquantum/steam/CircuitReplacementTrial.java)
-
-R2 历史包仍使用 `a916fe7`，需要按旧说明在实例 JVM 参数或 `user_jvm_args.txt` 添加 `-Dstellar_quantum_steam.circuitReplacement=true`（青铜压力另加 `-Dstellar_quantum_steam.bronzePressureTrial=true`）并重启；这是历史包的兼容说明，不适用于当前构建。
+普通单人和专服都会加载下面的默认配方，无需添加电路或压力系统的启动参数。
 
 | EMI 中查看的产物 | 常驻替换后仍然可见的入口 |
 | --- | --- |
@@ -51,7 +62,7 @@ SteamTech 1.9.0 替换的是 LV／MV 成品的手工入口；同一代 GregTech 
 
 ## 待补的淋雨测试
 
-R2 沿用 GTM 的 `config/gtceu.yaml` 默认值 `machines.shouldWeatherOrTerrainExplosion: false`，本机 GTSW 1.0.2 设为 `true`。开启后，普通分级电机和电力能源仓在服务端加载时订阅天气检查，内部有 EU 即可触发，空闲状态也在检查范围。天气判定检查机器本格和东南西北四个邻格。旁边有一格淋雨时，只遮机器正上方仍有风险。普通雨和雷雨均有随机分支，结果可能是起火或爆炸。[GTM 天气及流体判定](https://github.com/GregTechCEu/GregTech-Modern/blob/91a79b8a7a2b62ec6277423e6c0ded4af89a831e/src/main/java/com/gregtechceu/gtceu/api/machine/feature/IExplosionMachine.java#L23-L60)
+R3 沿用 GTM 的 `config/gtceu.yaml` 默认值 `machines.shouldWeatherOrTerrainExplosion: false`，本机 GTSW 1.0.2 设为 `true`。开启后，普通分级电机和电力能源仓在服务端加载时订阅天气检查，内部有 EU 即可触发，空闲状态也在检查范围。天气判定检查机器本格和东南西北四个邻格。旁边有一格淋雨时，只遮机器正上方仍有风险。普通雨和雷雨均有随机分支，结果可能是起火或爆炸。[GTM 天气及流体判定](https://github.com/GregTechCEu/GregTech-Modern/blob/91a79b8a7a2b62ec6277423e6c0ded4af89a831e/src/main/java/com/gregtechceu/gtceu/api/machine/feature/IExplosionMachine.java#L23-L60)
 
 | 后续用例 | 验收重点 |
 | --- | --- |
