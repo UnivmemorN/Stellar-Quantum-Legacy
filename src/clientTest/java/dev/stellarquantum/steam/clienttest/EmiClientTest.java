@@ -504,7 +504,18 @@ public final class EmiClientTest {
                     "shaped/vacuum_tube_core", "shaped/bronze_steam_ejector",
                     "shaped/bronze_vacuum_chamber", "shaped/bronze_pressure_pipe");
             for (var definition : BronzePressureMachines.DEFINITIONS) {
-                assertItemModel(minecraft, definition.asStack());
+                var stack = definition.asStack();
+                assertItemModel(minecraft, stack);
+                String key = "stellar_quantum_steam.machine." + definition.getId().getPath() + ".tooltip";
+                String description = Component.translatable(key).getString();
+                for (var flag : List.of(TooltipFlag.NORMAL, TooltipFlag.ADVANCED)) {
+                    var lines = stack.getTooltipLines(minecraft.player, flag).stream()
+                            .map(Component::getString).toList();
+                    if (description.equals(key) || lines.stream().filter(description::equals).count() != 1) {
+                        throw new AssertionError("Expected one translated description for " + key
+                                + " in " + flag + ", got " + lines);
+                    }
+                }
             }
             // The indexed pages above are only real if the loaded recipe manager agrees, so every
             // route is resolved again as a GTRecipe behind its EMI id.

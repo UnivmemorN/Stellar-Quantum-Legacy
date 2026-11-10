@@ -2,7 +2,9 @@
 
 Stellar Quantum Legacy 的蒸汽科技附属模组。模组 ID 为 `stellar_quantum_steam`。
 
-用 Java 17，在 HMCL 或 Prism Launcher 导入玩家包，即可游玩默认电路与青铜压力线。[下载玩家包 R7](pack/GTSteam-Modern-1.20.1-thermal-diagnostics-r7.mrpack) · [安装与校验](docs/player-pack.md)
+用 Java 17，在 HMCL 或 Prism Launcher 导入玩家包，即可游玩默认电路与青铜压力线。[下载玩家包 R8](pack/GTSteam-Modern-1.20.1-pressure-tips-r8.mrpack) · [安装与校验](docs/player-pack.md)
+
+第一台真空腔可以直接贴住蒸汽喷射真空泵的抽气口。两台泵分别供足蒸汽时可缩短抽气时间，每节管道则会增加待抽容积。R8 的三个方块在物品提示中说明了接法。[青铜真空泵的接法与实测](docs/player-pack.md#青铜真空泵怎么接)
 
 R7 中，把准星对准热源或热仓，Jade 就会显示温度、HU 库存，以及上个完整 20 刻实际增加和减少的 HU。看铜管可查每格损耗，看满热输入仓可查预热接仓提示。[用 Jade 检查热路](docs/thermal-system.md#用-jade-检查热路) · [九档电加热器规格和配方](docs/thermal-system.md#电加热器)
 

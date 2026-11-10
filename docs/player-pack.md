@@ -1,14 +1,21 @@
-# GTSteam Modern 玩家包 R7
+# GTSteam Modern 玩家包 R8
 
-使用 Java 17、Minecraft 1.20.1 和 Forge 47.4.18。下载后，在 HMCL 或 Prism Launcher 中导入文件。多人游戏请使用同一版包。[下载玩家包 R7](../pack/GTSteam-Modern-1.20.1-thermal-diagnostics-r7.mrpack)
+使用 Java 17、Minecraft 1.20.1 和 Forge 47.4.18。下载后，在 HMCL 或 Prism Launcher 中导入文件。多人游戏请使用同一版包。[下载玩家包 R8](../pack/GTSteam-Modern-1.20.1-pressure-tips-r8.mrpack)
 
-R7 固定使用 GTM 7.5.3，默认启用电路替换和青铜压力线。酚醛试验默认关闭。仓库是私有的，可以直接把下载的玩家包文件发给朋友。[历史玩家包 R6](../pack/GTSteam-Modern-1.20.1-electric-r6.mrpack) · [R5](../pack/GTSteam-Modern-1.20.1-electric-r5.mrpack) · [R4](../pack/GTSteam-Modern-1.20.1-copper-r4.mrpack) · [R3](../pack/GTSteam-Modern-1.20.1-e891981-r3.mrpack) · [R2](../pack/GTSteam-Modern-1.20.1-a916fe7-r2.mrpack)
+R8 固定使用 GTM 7.5.3，默认启用电路替换和青铜压力线。酚醛试验默认关闭。已有 R7 实例可将客户端和服务端 `mods` 中的旧 GTSteam Modern JAR 替换为 R8。仓库是私有的，可以直接把下载的玩家包文件发给朋友。[历史玩家包 R7](../pack/GTSteam-Modern-1.20.1-thermal-diagnostics-r7.mrpack) · [R6](../pack/GTSteam-Modern-1.20.1-electric-r6.mrpack) · [R5](../pack/GTSteam-Modern-1.20.1-electric-r5.mrpack) · [R4](../pack/GTSteam-Modern-1.20.1-copper-r4.mrpack) · [R3](../pack/GTSteam-Modern-1.20.1-e891981-r3.mrpack) · [R2](../pack/GTSteam-Modern-1.20.1-a916fe7-r2.mrpack)
 
 对准热源或热仓，用 Jade 查看温度、存热、额定吞吐和上一组 20 个游戏刻的实际收支。多人游戏要读到服务器的热量，客户端和服务端都要安装 R7 附属和 Jade。已有 R6 玩家实例可以只替换 `mods` 中的附属 JAR。[用 Jade 检查热路](thermal-system.md#用-jade-检查热路)
 
 R6 的 ULV–UV 九档电加热器均可在工作台制作。LV、MV、HV、EV、IV 沿用有旧版出处的五条配方。ULV、LuV、ZPM、UV 使用相同布局和对应档位的材料，四台的物品提示均注明“移植补方”。[各档用料与接法](thermal-system.md#电加热器)
 
 R4 新增五种管径的普通铜导热管和对应的隔热管。青铜研磨机现在每研磨 1 个生橡胶沉淀锭就产出 3 份生橡胶粉。真空管组件每批产量为手工 1 个、热电子加工台 4 个、铜线装配 2 个、退火铜线装配 4 个。单人与多人使用同一套配方。[管网额定流量与损耗](thermal-system.md#铜导热管网)
+
+### R8 校验
+
+- 清单版本 `0.1.0-dev-pressure-tips-r8`
+- 外层 .mrpack SHA-256 `116c2bae65c85a001d2fc46b04742f6e547d88fff1096264e16d33359b0383f3`
+- 内嵌附属 SHA-256 `26e509453f737ab0eaa257f05425f3a9037b035843d2ef7bcf0ead7ef35015fc`
+- 清单 SHA-256 `4cdc42769a6b2a9e11f4321dc1b99ddb160939f3835173a9f53068cfe97b5e51`
 
 ### R7 校验
 
@@ -25,7 +32,7 @@ R4 新增五种管径的普通铜导热管和对应的隔热管。青铜研磨�
 
 ## 辅助模组
 
-| 用途 | R7 安装内容 | 安装位置 |
+| 用途 | R8 安装内容 | 安装位置 |
 | --- | --- | --- |
 | 连锁采集 | Ore Excavation 1.13.170。默认按住 R 采掘，可在控制设置中搜索 Excavate 改键。 | 客户端和服务端 |
 | 渲染和光影 | Embeddium 0.3.31、Oculus 1.8.0。要使用着色器，可把自选光影包放入实例的 `shaderpacks`。 | 仅客户端 |
@@ -34,6 +41,22 @@ R4 新增五种管径的普通铜导热管和对应的隔热管。青铜研磨�
 | 配方、方块信息、中文搜索 | EMI 1.1.22、Jade 11.13.2、通用拼音搜索 4.6.3 | 客户端装三项，服务端装 Jade |
 
 本机 GTSW 1.0.2 使用上述渲染及内存优化组合，连锁采集用 FTB Ultimine 2001.1.8。FTB 对包含其模组的整合包限定了 CurseForge 分发渠道，所以 R4 沿用 Ore Excavation。整合包通过作者的 Modrinth 下载源取得第三方文件。[GTSW 官方发行](https://www.curseforge.com/minecraft/modpacks/stellarisworkshop/files/all) · [FTB 许可](https://feed-the-beast.com/raw/docs/mod-license) · [Ore Excavation 发行版本](https://modrinth.com/mod/ore-excavation/version/Rh4rH5QS)
+
+## 青铜真空泵怎么接
+
+让泵的抽气口（默认在背面，扳手可换面）贴住真空腔的一面，避开腔体的正面和排汽口（默认在背面）。让泵的正面朝空气，向泵供汽。真空腔做配方还需单独供汽。
+
+下表计时从常压 101,325 Pa 开始，到空腔首次低于真空管的开工阈值 21,000 Pa。工作泵各自持续获得蒸汽，记录两台泵的合计耗汽。各泵每 20 tick 抽一次，摆放位置会使到达时间略有波动。
+
+| 布局 | 抽气时间 | 耗汽量 |
+| --- | ---: | ---: |
+| 一台泵直连 | 约 3,220 tick | 约 25,800 mB |
+| 两台泵分别直连，均有汽 | 约 2,410 tick | 约 38,600 mB |
+| 一台泵经一节管 | 约 4,850 tick | 约 38,700 mB |
+| 两台有汽的泵共用一节管 | 约 3,230 tick | 约 51,500 mB |
+| 两台泵直连，只有一台有汽 | 约 4,810 tick | 约 38,600 mB |
+
+泵、真空腔和每节管道各有一单位容积。单泵直连最省汽。要用双泵提速，每台泵每 20 tick 都要能取到 160 mB 蒸汽。可以观察每台泵正面是否排汽，并在腔体界面比较实际压力。
 
 ## 电路替换与青铜压力线的当前默认
 

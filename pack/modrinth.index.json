@@ -1,9 +1,9 @@
 {
   "formatVersion": 1,
   "game": "minecraft",
-  "versionId": "0.1.0-dev-thermal-diagnostics-r7",
+  "versionId": "0.1.0-dev-pressure-tips-r8",
   "name": "GTSteam Modern",
-  "summary": "Steam and thermal processing. Jade shows actual heat gains and spending, temperatures and rated transfer limits.",
+  "summary": "Bronze vacuum pump, chamber and pipe tooltips explain direct connections and pipe volume.",
   "files": [
     {
       "path": "mods/gtceu-1.20.1-7.5.3.jar",

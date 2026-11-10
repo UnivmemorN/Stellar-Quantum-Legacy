@@ -7,7 +7,6 @@ import com.gregtechceu.gtceu.api.machine.MachineDefinition;
 import com.gregtechceu.gtceu.api.machine.property.GTMachineModelProperties;
 import com.gregtechceu.gtceu.api.machine.steam.SimpleSteamMachine;
 import com.gregtechceu.gtceu.api.pattern.util.RelativeDirection;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.shapes.Shapes;
 
@@ -28,7 +27,6 @@ public final class BronzePressureMachines {
             .machine("bronze_steam_ejector", BronzeSteamEjectorMachine::new)
             .tier(GTValues.ULV)
             .langValue("Bronze Steam Ejector")
-            .tooltips(Component.translatable("stellar_quantum_steam.machine.bronze_steam_ejector.tooltip"))
             .rotationState(RotationState.ALL)
             .modelProperty(GTMachineModelProperties.VENT_DIRECTION, RelativeDirection.FRONT)
             .modelProperty(BronzeSteamEjectorMachine.SUCTION_SIDE, RelativeDirection.BACK)
@@ -39,7 +37,6 @@ public final class BronzePressureMachines {
             .machine("bronze_vacuum_chamber", BronzeVacuumChamberMachine::new)
             .tier(GTValues.ULV)
             .langValue("Bronze Vacuum Chamber")
-            .tooltips(Component.translatable("stellar_quantum_steam.machine.bronze_vacuum_chamber.tooltip"))
             .rotationState(RotationState.ALL)
             .recipeType(BronzePressureRecipes.VACUUM_CHAMBER_RECIPES)
             .recipeModifier(SimpleSteamMachine::recipeModifier)
@@ -51,7 +48,6 @@ public final class BronzePressureMachines {
             .machine("bronze_pressure_pipe", BronzePressurePipeMachine::new)
             .tier(GTValues.ULV)
             .langValue("Bronze Pressure Pipe")
-            .tooltips(Component.translatable("stellar_quantum_steam.machine.bronze_pressure_pipe.tooltip"))
             .rotationState(RotationState.NONE)
             .shape(Shapes.box(5.0D / 16.0D, 5.0D / 16.0D, 5.0D / 16.0D,
                     11.0D / 16.0D, 11.0D / 16.0D, 11.0D / 16.0D))
