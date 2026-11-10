@@ -24,11 +24,20 @@
 
 每 20 个机器 tick，内部尚有 HU 时按档位序号乘以 10 K 升温，空仓且高于室温时降 5 K。ULV 序号为零，能够供 HU，无法从室温自行升温。断电后只要仍有存热，升温规则继续生效。从 293 K 不间断预热时，EV、IV、ZPM、UV 的最后一个整步会越过材料上限，沿用 1.9 的处理，停在表中的实际温度。[1.9 热容器](https://github.com/GTQT/GregTech/blob/0ebe16af83a59d95c013c70dc3299b6f69b891b8/src/main/java/gregtech/api/capability/impl/HeatContainerHandler.java)
 
-LV 到 IV 五档的工作台配方可追溯至 GTQT-Core 1.8.7。四角各放一根同档十六倍电缆，四条边的中间各放一个同档电压线圈，正中放同档机器外壳，每次制作一台。1.9 的 GregTech 核心将机器注册扩展到了 ULV–UV。[五档原配方](https://github.com/GTQT/GTQT-Core/blob/e3a0f867a6cb359a0cf9d5654476307f79a1dcfb/src/main/java/keqing/gtqtcore/loaders/recipes/MetaTileEntityLoader.java#L1405-L1409) · [九档机器注册](https://github.com/GTQT/GregTech/blob/0ebe16af83a59d95c013c70dc3299b6f69b891b8/src/main/java/gregtech/common/metatileentities/registration/MultiblockPartRegistration.java#L516-L524)
+九档电加热器均可在工作台制作。四角各放一根同档十六倍电缆，四条边的中间各放一个同档电压线圈，正中放同档机器外壳，每次产出一台。LV、MV、HV、EV、IV 五档沿用 GTQT-Core 1.8.7 的原配方。ULV、LuV、ZPM、UV 四档是按同一布局和对应档位用料扩展的**移植补方**，游戏内物品提示也注明了来源。[五档原配方](https://github.com/GTQT/GTQT-Core/blob/e3a0f867a6cb359a0cf9d5654476307f79a1dcfb/src/main/java/keqing/gtqtcore/loaders/recipes/MetaTileEntityLoader.java#L1405-L1409) · [1.9 九档机器注册](https://github.com/GTQT/GregTech/blob/0ebe16af83a59d95c013c70dc3299b6f69b891b8/src/main/java/gregtech/common/metatileentities/registration/MultiblockPartRegistration.java#L516-L524)
+
+| 移植补方 | 四角使用的十六倍电缆 |
+| --- | --- |
+| ULV | 红色合金 |
+| LuV | 铌钛合金 |
+| ZPM | 钒镓合金 |
+| UV | 钇钡铜氧化物 |
 
 前面板沿用 GTQT GregTech 的常态和工作态纹理、发光层与动画。机器可朝四个水平方向放置。真实客户端连接专服时，LV 机器在 32 EU、32 HU、673 K 显示工作面板；离开区块后将存电移走，再回来时仍读到 32 HU、673 K，面板恢复常态。HV 的跨进程重启测试在第一个机器 tick 前读回 585 EU、333 HU、503 K，随后只转换一次 512 EU，得 73 EU、845 HU。[原始纹理](https://github.com/GTQT/GregTech/tree/0ebe16af83a59d95c013c70dc3299b6f69b891b8/src/main/resources/assets/gregtech/textures/blocks/overlay/machine/heater) · [上游许可](https://github.com/GTQT/GregTech/blob/0ebe16af83a59d95c013c70dc3299b6f69b891b8/LICENSE)
 
-R5 的默认构建通过 455 项 Forge GameTest。新增六项逐档检查合成原料与线圈来源、受电与出热方向、满仓结算、升降温、九档预热上限，以及同一份热量在直连和铜管路线的实收差异。EMI 扫描了 54,169 条配方，核实九个库存模型和五条旧版生存配方。ULV、LuV、ZPM、UV 四档机器已注册，工作台合成缺少直接的旧版出处。[加热器 GameTest](../src/gameTest/java/dev/stellarquantum/steam/gametest/ElectricHeaterGameTests.java)
+R5 的默认构建通过 455 项 Forge GameTest。新增六项逐档检查合成原料与线圈来源、受电与出热方向、满仓结算、升降温、九档预热上限，以及同一份热量在直连和铜管路线的实收差异。EMI 扫描了 54,169 条配方，核实九个库存模型和五条旧版生存配方。[加热器 GameTest](../src/gameTest/java/dev/stellarquantum/steam/gametest/ElectricHeaterGameTests.java)
+
+R6 全量 GameTest 通过 455/455 项。九档分别用同档的十六倍电缆、电压线圈和机器外壳实际合成一台，缺少中央外壳或使用错档外壳时合成失败。EMI 扫描 54,181 条配方，九台各有一个工作台页面。普通与高级提示中，四个补方档位的来源说明各出现一次。独立客户端和专服分别读取已加载的配方表，九档的 81 个材料格、成品 ID 和数量全部吻合。
 
 ## 范围与来源
 

@@ -63,8 +63,8 @@ final class ThermalCrafting {
     private ThermalCrafting() {}
 
     static void addRecipes(Consumer<FinishedRecipe> provider) {
-        // GTQT-Core 1.8.7 registers this heater pattern for LV through IV.
-        for (int tier = GTValues.LV; tier <= GTValues.IV; tier++) {
+        // GTQT-Core 1.8.7 supplies LV through IV. This port extends the pattern to ULV, LuV, ZPM and UV.
+        for (int tier = GTValues.ULV; tier <= GTValues.UV; tier++) {
             MachineDefinition heater = ThermalMachines.ELECTRIC_HEATER[tier];
             VanillaRecipeHelper.addShapedRecipe(provider, true, heater.getId(), heater.asStack(),
                     "TPT", "PHP", "TPT",

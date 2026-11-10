@@ -242,7 +242,7 @@ public final class TrackingServer {
                     + " heat_chemical, filtered pressure fallbacks="
                     + ElectronicRecipeSync.removedCount() + ")"
                     + "; survival crafting targets=" + SurvivalRecipeSync.EXPECTED_PATHS.size()
-                    + " (18 heat ports + 8 controls/items + 4 large combustors + 2 steam hatches); "
+                    + " (18 heat ports + 8 controls/items + 4 large combustors + 2 steam hatches + 9 electric heaters); "
                     + "G dust recycling absent; forward latex extractor control present"
                     + "; STEAM_EXHAUST gas 353 K registered");
             TrackingProtocol.log("ASSERT dedicated=true; formed=true before player joins controller=" + controller);

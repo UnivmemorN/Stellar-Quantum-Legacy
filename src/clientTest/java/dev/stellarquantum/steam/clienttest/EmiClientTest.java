@@ -2,6 +2,7 @@ package dev.stellarquantum.steam.clienttest;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
@@ -27,6 +28,7 @@ import dev.stellarquantum.steam.UlvGenerators;
 import dev.stellarquantum.steam.UlvMachines;
 import dev.stellarquantum.steam.VulcanizingPresses;
 import dev.emi.emi.api.EmiApi;
+import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.recipe.VanillaEmiRecipeCategories;
 import dev.emi.emi.registry.EmiRecipes;
@@ -49,6 +51,7 @@ import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -296,15 +299,7 @@ public final class EmiClientTest {
                 }
             }
             diagnostics.append("36 source crafts/models and 18 heat port survival crafts/models verified\n");
-            for (int tier = 0; tier < ThermalMachines.ELECTRIC_HEATER.length; tier++) {
-                var heater = ThermalMachines.ELECTRIC_HEATER[tier];
-                if (tier >= 1 && tier <= 5) {
-                    openSurvivalCraft(minecraft, diagnostics, heater.asStack(), heater.getId().getPath());
-                } else {
-                    assertItemModel(minecraft, heater.asStack());
-                }
-            }
-            diagnostics.append("Nine electric heater models and five legacy survival recipes verified\n");
+            checkElectricHeaters(minecraft, diagnostics);
             // The two changed heat input hatch data recipes keep their exact ids and now ship
             // unconditionally: the replacement epoch only moves their accepted circuit tier.
             checkPages(minecraft, diagnostics, "minecraft:crafting",
@@ -635,6 +630,43 @@ public final class EmiClientTest {
             complete(minecraft, diagnostics + "PASS\n");
         } catch (Throwable failure) {
             complete(minecraft, "FAIL\n" + failure + "\n");
+        }
+    }
+
+    private static void checkElectricHeaters(Minecraft minecraft, StringBuilder diagnostics) {
+        String prefix = NAMESPACE + ".machine.electric_heater.";
+        String originKey = prefix + "port_recipe";
+        String marker = Component.translatable(originKey).getString();
+        if (marker.equals(originKey)) throw new AssertionError("Missing translation for " + originKey);
+        for (int tier = 0; tier < ThermalMachines.ELECTRIC_HEATER.length; tier++) {
+            var heater = ThermalMachines.ELECTRIC_HEATER[tier];
+            var stack = heater.asStack();
+            assertItemModel(minecraft, stack);
+            var pages = EmiApi.getRecipeManager().getRecipesByOutput(EmiStack.of(stack)).stream()
+                    .filter(recipe -> recipe.getCategory() == VanillaEmiRecipeCategories.CRAFTING).toList();
+            var expected = id("shaped/" + heater.getId().getPath());
+            if (pages.size() != 1 || !expected.equals(pages.get(0).getId())) {
+                throw new AssertionError("Expected exactly " + expected + " in EMI, found "
+                        + pages.stream().map(EmiRecipe::getId).toList());
+            }
+            openPage(minecraft, pages.get(0));
+            long v = GTValues.V[tier];
+            var retained = List.of(Component.translatable(prefix + "conversion", v),
+                    Component.translatable(NAMESPACE + ".machine.heat_hatch.stats", 64 * v, 473 + 200 * tier, 20 * v),
+                    Component.translatable(NAMESPACE + ".machine.heat_output_hatch.tooltip"),
+                    tier == 0 ? Component.translatable(prefix + "ulv_temperature")
+                            : Component.translatable(prefix + "heating", 10 * tier));
+            int markerCount = tier == 0 || tier >= 6 ? 1 : 0;
+            for (var flag : List.of(TooltipFlag.NORMAL, TooltipFlag.ADVANCED)) {
+                var lines = stack.getTooltipLines(minecraft.player, flag).stream().map(Component::getString).toList();
+                if (Collections.frequency(lines, marker) != markerCount
+                        || retained.stream().anyMatch(line -> Collections.frequency(lines, line.getString()) != 1)) {
+                    throw new AssertionError(heater.getId() + " " + flag + " expected " + markerCount
+                            + " port-origin lines and one of each original heater tooltip, found " + lines);
+                }
+            }
+            diagnostics.append(expected).append(" unique crafting page, model, and normal/advanced origin lines=")
+                    .append(markerCount).append('\n');
         }
     }
 

@@ -431,6 +431,8 @@ public final class ThermalMachines {
                         tier == GTValues.ULV
                                 ? Component.translatable("stellar_quantum_steam.machine.electric_heater.ulv_temperature")
                                 : Component.translatable("stellar_quantum_steam.machine.electric_heater.heating", 10 * tier))
+                .conditionalTooltip(Component.translatable("stellar_quantum_steam.machine.electric_heater.port_recipe"),
+                        tier == GTValues.ULV || tier > GTValues.IV)
                 .register();
     }
 

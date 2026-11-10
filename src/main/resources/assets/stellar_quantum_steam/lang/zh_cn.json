@@ -12,6 +12,7 @@
   "stellar_quantum_steam.machine.electric_heater.heating": "有储热时，每 20 刻升温 %s K。",
   "stellar_quantum_steam.machine.electric_heater.ulv_temperature": "ULV 在室温 293 K 下产热。",
   "stellar_quantum_steam.machine.electric_heater.energy": "储电：%s / %s EU",
+  "stellar_quantum_steam.machine.electric_heater.port_recipe": "移植补方，沿用 LV–IV 电加热器的合成布局。",
   "block.stellar_quantum_steam.steam_centrifuge": "蒸汽离心机",
   "stellar_quantum_steam.machine.steam_centrifuge.tooltip": "支持 LV 及以下配方，最多 4 并行，需要 1 个蒸汽仓。",
   "item.stellar_quantum_steam.ulv_electric_motor": "ULV 电动马达",

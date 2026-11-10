@@ -1,9 +1,9 @@
 {
   "formatVersion": 1,
   "game": "minecraft",
-  "versionId": "0.1.0-dev-electric-r5",
+  "versionId": "0.1.0-dev-electric-r6",
   "name": "GTSteam Modern",
-  "summary": "Steam and thermal processing with copper heat conductors and nine tiers of electric heaters.",
+  "summary": "Steam and thermal processing. All nine electric heater tiers are craftable in survival.",
   "files": [
     {
       "path": "mods/gtceu-1.20.1-7.5.3.jar",

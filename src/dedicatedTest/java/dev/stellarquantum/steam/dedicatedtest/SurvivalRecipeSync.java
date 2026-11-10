@@ -31,10 +31,10 @@ import java.util.TreeSet;
  * recipe ids, output counts and shapes. The client waits with {@link #isReady} until its synced
  * copy of the server recipe list has arrived; once ready, any difference is a failure.</p>
  *
- * <p>The thirty-two targets are the twenty-six formerly missing survival recipes (eighteen ULV-UV
+ * <p>The targets include the twenty-six formerly missing survival recipes (eighteen ULV-UV
  * input/output heat ports plus the heat steam boiler, radiator, fluid drill, normal serpentine,
  * steam water pump, scalable storage and the two combustion combustors), the four sourced large
- * combustors and the two steam hatches, so the batch is 18 + 8 + 4 + 2. Every target must resolve
+ * combustors, the two steam hatches and nine ULV-UV electric heaters. Every target must resolve
  * through the loaded manager to exactly one shaped workbench recipe, so a data-driven
  * {@code crafting/} page and a Java {@code shaped/} page are both accepted: only the real output
  * item identifies the recipe.</p>
@@ -60,6 +60,10 @@ final class SurvivalRecipeSync {
     private static final String[] TIERS = {
             "ulv", "lv", "mv", "hv", "ev", "iv", "luv", "zpm", "uv"
     };
+
+    private static final Map<String, String> HEATER_CABLES = Map.of(
+            "ulv", "red_alloy", "lv", "tin", "mv", "copper", "hv", "gold", "ev", "aluminium",
+            "iv", "platinum", "luv", "niobium_titanium", "zpm", "vanadium_gallium", "uv", "yttrium_barium_cuprate");
 
     /** GTM's generated rubber recycling and conflicting precipitate grinding pages. */
     private static final List<ResourceLocation> REMOVED_RUBBER_RECIPES = List.of(
@@ -91,10 +95,11 @@ final class SurvivalRecipeSync {
     private SurvivalRecipeSync() {}
 
     private static List<String> expectedPaths() {
-        List<String> paths = new ArrayList<>(32);
+        List<String> paths = new ArrayList<>();
         for (String tier : TIERS) {
             paths.add(tier + "_heat_input_hatch");
             paths.add(tier + "_heat_output_hatch");
+            paths.add(tier + "_electric_heater");
         }
         paths.addAll(List.of(
                 "heat_steam_boiler", "heat_radiator", "heat_fluid_drill", "basic_serpentine",
@@ -133,12 +138,15 @@ final class SurvivalRecipeSync {
             List<CraftingRecipe> matches = craftingMatches(manager, registries, item);
             if (matches.isEmpty()) {
                 throw new AssertionError("No effective crafting recipe outputs the survival target "
-                        + MOD_ID + ":" + path + "; the 18 + 8 + 4 + 2 = 32 survival crafts are "
-                        + "incomplete");
+                        + MOD_ID + ":" + path);
             }
             ShapedRecipe recipe = requireSingle(path, matches);
             requireSteamHatch(path, recipe, registries);
-            values.put("recipe." + path, fingerprint(recipe, registries));
+            String observation = fingerprint(recipe, registries);
+            if (path.endsWith("_electric_heater")) {
+                observation += heaterGrid(path, recipe, registries);
+            }
+            values.put("recipe." + path, observation);
         }
 
         for (ResourceLocation removed : REMOVED_RUBBER_RECIPES) {
@@ -252,6 +260,24 @@ final class SurvivalRecipeSync {
         requireIngredient(path, recipe, 1, "bottom", importHatch ? casing : drum);
     }
 
+    private static String heaterGrid(String path, ShapedRecipe recipe, RegistryAccess registries) {
+        String tier = path.substring(0, path.length() - "_electric_heater".length());
+        ResourceLocation cable = ResourceLocation.fromNamespaceAndPath("gtceu", HEATER_CABLES.get(tier) + "_hex_cable");
+        ResourceLocation coil = ResourceLocation.fromNamespaceAndPath("gtceu", tier + "_voltage_coil");
+        ResourceLocation hull = ResourceLocation.fromNamespaceAndPath("gtceu", tier + "_machine_hull");
+        ItemStack output = recipe.getResultItem(registries);
+        if (!recipe.getId().equals(ResourceLocation.fromNamespaceAndPath(MOD_ID, "shaped/" + path))
+                || !output.is(requireItem(path)) || output.getCount() != 1
+                || recipe.getWidth() != 3 || recipe.getHeight() != 3) {
+            throw new AssertionError("Incorrect electric heater craft for " + path + ": " + fingerprint(recipe, registries));
+        }
+        List<ResourceLocation> expectedGrid = List.of(cable, coil, cable, coil, hull, coil, cable, coil, cable);
+        for (int slot = 0; slot < expectedGrid.size(); slot++) {
+            requireIngredient(path, recipe, slot, "3x3 heater grid", expectedGrid.get(slot));
+        }
+        return "|output=" + ForgeRegistries.ITEMS.getKey(output.getItem()) + "|grid=" + expectedGrid;
+    }
+
     private static ResourceLocation requireGtceuItem(ResourceLocation id) {
         if (ForgeRegistries.ITEMS.getValue(id) == null) {
             throw new AssertionError("The steam hatch GTCEu item is not registered: " + id);
@@ -266,7 +292,7 @@ final class SurvivalRecipeSync {
         List<ResourceLocation> actual = Arrays.stream(stacks)
                 .map(stack -> ForgeRegistries.ITEMS.getKey(stack.getItem())).toList();
         if (stacks.length != 1 || !List.of(expected).equals(actual)) {
-            throw new AssertionError("Steam hatch " + MOD_ID + ":" + path + " " + where
+            throw new AssertionError("Craft " + MOD_ID + ":" + path + " " + where
                     + " ingredient (slot " + slot + ") must be exactly " + expected
                     + ", found " + actual);
         }

@@ -67,13 +67,13 @@ public final class ElectricHeaterGameTests {
             var products = ItemRecipeCapability.CAP.of(outputs.get(0).content).getItems();
             h.assertTrue(products.length == 1 && products[0].is(coil.getItem())
                     && products[0].getCount() == 1, name + ": assembler must produce the correct coil");
-            if (tier < 1 || tier > 5) continue;
             var grid = SteamCraftingTest.grid();
             for (int slot : new int[]{0, 2, 6, 8}) grid.setItem(slot, cable.copy());
             for (int slot : new int[]{1, 3, 5, 7}) grid.setItem(slot, coil.copy());
             grid.setItem(4, hull);
-            var recipe = manager.getRecipeFor(RecipeType.CRAFTING, grid, h.getLevel()).orElseThrow(
-                    () -> new AssertionError(name + ": 4 cables, 4 voltage coils and 1 hull must craft the heater"));
+            var matches = manager.getRecipesFor(RecipeType.CRAFTING, grid, h.getLevel());
+            expect(h, name + " recipes for 4 cables, 4 coils and 1 hull", matches.size(), 1);
+            var recipe = matches.get(0);
             var expected = ThermalMachines.ELECTRIC_HEATER[tier].asStack();
             var result = recipe.assemble(grid, h.getLevel().registryAccess());
             h.assertTrue(recipe.getId().toString().equals("stellar_quantum_steam:shaped/" + name + "_electric_heater")
@@ -81,6 +81,8 @@ public final class ElectricHeaterGameTests {
             h.assertTrue(recipe.getRemainingItems(grid).stream().allMatch(ItemStack::isEmpty), name + ": unspent ingredient");
             grid.setItem(4, ItemStack.EMPTY);
             h.assertFalse(recipe.matches(grid, h.getLevel()), name + ": heater must consume a machine hull");
+            grid.setItem(4, GTMachines.HULL[tier == 0 ? 1 : tier - 1].asStack());
+            h.assertFalse(recipe.matches(grid, h.getLevel()), name + ": wrong-tier hull must not match");
         }
         h.succeed();
     }

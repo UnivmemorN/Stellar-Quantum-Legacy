@@ -924,7 +924,8 @@ public final class TrackingClient {
         SurvivalRecipeSync.requireMatches(server, client);
         TrackingProtocol.log("ASSERT client and server effective crafting RecipeManagers agree on "
                 + SurvivalRecipeSync.EXPECTED_PATHS.size() + " survival crafts (18 heat ports + 8 "
-                + "controls/items + 4 large combustors + 2 steam hatches): one shaped recipe each, "
+                + "controls/items + 4 large combustors + 2 steam hatches + 9 electric heaters): one shaped recipe each, "
+                + "each heater has its own tier's four hex cables, four voltage coils and hull; "
                 + "identical ids/counts/shapes; the two steam hatches carry exact ids, a one-wide "
                 + "two-tall shape, single output and drum/casing vertical order; G "
                 + "extractor/extract_latex_dust and extract_resin_dust absent on both sides; "

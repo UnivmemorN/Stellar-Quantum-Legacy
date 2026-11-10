@@ -12,6 +12,7 @@
   "stellar_quantum_steam.machine.electric_heater.heating": "While heat is stored, warms by %s K every 20 ticks.",
   "stellar_quantum_steam.machine.electric_heater.ulv_temperature": "ULV generates HU at room temperature (293 K).",
   "stellar_quantum_steam.machine.electric_heater.energy": "Stored energy: %s / %s EU",
+  "stellar_quantum_steam.machine.electric_heater.port_recipe": "Recipe added by this port using the LV–IV electric heater pattern.",
   "block.stellar_quantum_steam.steam_centrifuge": "Steam Centrifuge",
   "stellar_quantum_steam.machine.steam_centrifuge.tooltip": "Accepts recipes up to LV. Up to 4 in parallel. Requires one steam hatch.",
   "item.stellar_quantum_steam.ulv_electric_motor": "ULV Electric Motor",

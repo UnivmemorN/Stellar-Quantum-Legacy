@@ -1,19 +1,19 @@
-# GTSteam Modern 玩家包 R5
+# GTSteam Modern 玩家包 R6
 
-使用 Java 17、Minecraft 1.20.1 和 Forge 47.4.18。下载后，在 HMCL 或 Prism Launcher 中导入文件。多人游戏请使用同一版包。[下载玩家包 R5](../pack/GTSteam-Modern-1.20.1-electric-r5.mrpack)
+使用 Java 17、Minecraft 1.20.1 和 Forge 47.4.18。下载后，在 HMCL 或 Prism Launcher 中导入文件。多人游戏请使用同一版包。[下载玩家包 R6](../pack/GTSteam-Modern-1.20.1-electric-r6.mrpack)
 
-R5 固定使用 GTM 7.5.3，默认启用电路替换和青铜压力线。酚醛试验默认关闭。仓库是私有的，可以直接把下载的玩家包文件发给朋友。[历史玩家包 R4](../pack/GTSteam-Modern-1.20.1-copper-r4.mrpack) · [历史玩家包 R3](../pack/GTSteam-Modern-1.20.1-e891981-r3.mrpack) · [历史玩家包 R2](../pack/GTSteam-Modern-1.20.1-a916fe7-r2.mrpack)
+R6 固定使用 GTM 7.5.3，默认启用电路替换和青铜压力线。酚醛试验默认关闭。仓库是私有的，可以直接把下载的玩家包文件发给朋友。[历史玩家包 R5](../pack/GTSteam-Modern-1.20.1-electric-r5.mrpack) · [历史玩家包 R4](../pack/GTSteam-Modern-1.20.1-copper-r4.mrpack) · [历史玩家包 R3](../pack/GTSteam-Modern-1.20.1-e891981-r3.mrpack) · [历史玩家包 R2](../pack/GTSteam-Modern-1.20.1-a916fe7-r2.mrpack)
 
-R5 提供 ULV–UV 九档电加热器。LV、MV、HV、EV、IV 使用有旧版出处的五条工作台配方。ULV、LuV、ZPM、UV 四台可在创造栏找到。详情见[电加热器档位与接法](thermal-system.md#电加热器)。
+R6 的 ULV–UV 九档电加热器均可在工作台制作。LV、MV、HV、EV、IV 沿用有旧版出处的五条配方。ULV、LuV、ZPM、UV 使用相同布局和对应档位的材料，四台的物品提示均注明“移植补方”。[各档用料与接法](thermal-system.md#电加热器)
 
 R4 新增五种管径的普通铜导热管和对应的隔热管。青铜研磨机现在每研磨 1 个生橡胶沉淀锭就产出 3 份生橡胶粉。真空管组件每批产量为手工 1 个、热电子加工台 4 个、铜线装配 2 个、退火铜线装配 4 个。单人与多人使用同一套配方。[管网额定流量与损耗](thermal-system.md#铜导热管网)
 
-### R5 校验
+### R6 校验
 
-- 清单版本 `0.1.0-dev-electric-r5`
-- 外层 .mrpack SHA-256 `c7bed6fc960a726e5029d223e57af3a1ddc917aea56eb6d05c7b695f7dc94353`
-- 内嵌附属 SHA-256 `fe3d55ce199d7b88e126e68bbd6c750c7fc221beab99e5849d1b8a6492a981f8`
-- 清单 SHA-256 `a59af1f5618f794deaf31ca25054da0517033de43613baa43a01659f804a1423`
+- 清单版本 `0.1.0-dev-electric-r6`
+- 外层 .mrpack SHA-256 `d56a3abcb217bac6ab19cdf0f970e39fa0e734630c05f7581c1d1248ffd1a82d`
+- 内嵌附属 SHA-256 `de4d0eea9e80c72cae6d4f31e3d67bf21aa14f325f30b63d3e5882c518344e96`
+- 清单 SHA-256 `de009b6eb8da14cf32c7c77967de7858be93a0cd9ad6e9e45ec972acdb71ab93`
 
 锁定清单见 [pack/modrinth.index.json](../pack/modrinth.index.json)，其中列出 11 个下载文件的 SHA-1 与 SHA-512。
 
@@ -23,7 +23,7 @@ R4 新增五种管径的普通铜导热管和对应的隔热管。青铜研磨�
 
 ## 辅助模组
 
-| 用途 | R5 安装内容 | 安装位置 |
+| 用途 | R6 安装内容 | 安装位置 |
 | --- | --- | --- |
 | 连锁采集 | Ore Excavation 1.13.170。默认按住 R 采掘，可在控制设置中搜索 Excavate 改键。 | 客户端和服务端 |
 | 渲染和光影 | Embeddium 0.3.31、Oculus 1.8.0。要使用着色器，可把自选光影包放入实例的 `shaderpacks`。 | 仅客户端 |
