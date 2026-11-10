@@ -116,7 +116,11 @@ public final class TrackingServer {
             placeStructure(server);
             PressureTracking.place(level, controller);
             ElectricHeaterTracking.place(level, controller);
+            HeatDiagnosticsFixture.place(level, controller);
             phase = Phase.WAIT_FOR_FORMATION;
+        }
+        if (phase == Phase.WAIT_FOR_PLAYER || phase == Phase.WAIT_FOR_INITIAL_OBSERVATION) {
+            HeatDiagnosticsFixture.tick(level, controller);
         }
         var machine = (SteamParallelMultiblockMachine) MetaMachine.getMachine(level, controller);
         if (phase == Phase.WAIT_FOR_FORMATION && machine.isFormed()) {
@@ -299,6 +303,7 @@ public final class TrackingServer {
                     mutateHeatHatches(level, player);
                     mutateProducer(level);
                     ElectricHeaterTracking.disconnect(level, controller);
+                    HeatDiagnosticsFixture.change(level, controller);
                     TrackingProtocol.write("server-broken", "invalid");
                     returnDelayTicks = 0;
                     phase = Phase.WAIT_BEFORE_RETURN;

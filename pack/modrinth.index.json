@@ -1,9 +1,9 @@
 {
   "formatVersion": 1,
   "game": "minecraft",
-  "versionId": "0.1.0-dev-electric-r6",
+  "versionId": "0.1.0-dev-thermal-diagnostics-r7",
   "name": "GTSteam Modern",
-  "summary": "Steam and thermal processing. All nine electric heater tiers are craftable in survival.",
+  "summary": "Steam and thermal processing. Jade shows actual heat gains and spending, temperatures and rated transfer limits.",
   "files": [
     {
       "path": "mods/gtceu-1.20.1-7.5.3.jar",

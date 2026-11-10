@@ -4,6 +4,22 @@
 
 > **状态说明。** 本文保留各批次当时的验收记录，其中“默认电路替换仍关闭／不启用默认电路替换”描述的是历史构建。当前源码构建已把电路替换与青铜压力线设为常驻，仅酚醛树脂生产仍由 `-PphenolicTrial=true` 选择启用；LV/MV 热输入仓分别改用 ULV/LV 电路。
 
+## 用 Jade 检查热路
+
+把准星依次对准热源、铜管、机器的热输入仓。热源和热仓显示各自的存热量（HU）和温度（K）。实际增加和实际减少分别统计上一组完整的 20 个游戏 tick，单位为 HU/s。燃烧、EU 转热和外部输入都能增加库存，加工耗热和对外输热都能减少库存。即使一进一出后存热量没变，两项仍会分别显示。刚加载时历史从零开始。服务器低于 20 TPS 时，一组读数会持续超过一秒钟的现实时间。[1.9 热容器计量](https://github.com/GTQT/GregTech/blob/0ebe16af83a59d95c013c70dc3299b6f69b891b8/src/main/java/gregtech/api/capability/impl/HeatContainerHandler.java#L125-L151) · [1.9 探针](https://github.com/GTQT/GregTech/blob/0ebe16af83a59d95c013c70dc3299b6f69b891b8/src/main/java/gregtech/integration/theoneprobe/provider/HeatContainerInfoProvider.java)
+
+| 玩家看到的现象 | 怎么读 |
+| --- | --- |
+| LV 电加热器留着 32 EU，实际增加为零 | 单次转换需要缓存严格高于 32 EU。持续供足电且热仓有空间时，每 tick 最多产生 32 HU，一个完整窗口最多增加 640 HU。正面的 640 **HU/t** 是对外传输上限。 |
+| 热源在产热，机器仍不开工 | 查看机器**热输入仓**的当前 K，与配方所需温度比较。仓内的 HU 够用时，温度仍可能不足。满仓会挡住新热量和随之而来的升温。冷启动时先让热源单独预热，再接入有空间的热仓。 |
+| 管道的标称吞吐很高，远端仍缺热 | 铜管显示该段的额定 HU/t、每格损耗和耐温。要看这台机器实际收到多少热，读接收端热仓的“增储”。有多条支线或多个用热设备时，各仓读数只代表自己的库存。 |
+
+已用独立专服与客户端分别核对中英文显示。满 LV 输入仓保持 2048 HU、500 K 时，每 tick 从中取出 7 HU 再存回 7 HU，Jade 显示增储和减储各 140 HU/s。客户端卸载该区块、服务端改为 2000 HU 和 450 K 并停供后，回场显示两项 0 HU/s，满仓提示消失。隔热双管实测显示额定 200 HU/t、每格损耗 0.05%、耐温 1000 K。
+
+R7 全量 GameTest 通过 458/458 项。新增的三项分别核对了库存上限与配方耗热、管损与退款、存档恢复后计量归零。另一次移除 Jade 的隔离启动通过了 4/4 项青铜压力测试。使用正式发布 JAR 的 Forge 客户端进入单人世界后也已确认 Jade 自动启用了本插件。
+
+旧 GregTech 还注册了红石温度传感器。已在对应核心和 SteamTech 源码中核实其按控制器温度分档输出、可用螺丝刀反向。在已核查的来源中尚未定位接受此部件的热力结构或生存合成，因此 R7 提供 Jade 读数，红石传感器留待找到这两个入口后移植。[1.9 传感器注册](https://github.com/GTQT/GregTech/blob/0ebe16af83a59d95c013c70dc3299b6f69b891b8/src/main/java/gregtech/common/metatileentities/registration/MultiblockPartRegistration.java#L526) · [1.9 传感器行为](https://github.com/GTQT/GregTech/blob/0ebe16af83a59d95c013c70dc3299b6f69b891b8/src/main/java/gregtech/common/metatileentities/multi/multiblockpart/MetaTileEntityHeatSensor.java#L45-L94)
+
 ## 电加热器
 
 电加热器是把 EU 转为 HU 的单方块热源，覆盖 ULV 到 UV。将电缆接上机器，让带有加热面板的正面对准热输入仓或铜导热管。要启动有温度门槛的机器，先让加热器单独通电预热，再接热仓。第一批铜管的耐温为 1,000 K，更高温度可用额定耐温足够的热仓直接相接。[1.9 电加热器](https://github.com/GTQT/GregTech/blob/0ebe16af83a59d95c013c70dc3299b6f69b891b8/src/main/java/gregtech/common/metatileentities/electric/MetaTileEntityElectricHeater.java) · [铜导热管规则](#铜导热管网)

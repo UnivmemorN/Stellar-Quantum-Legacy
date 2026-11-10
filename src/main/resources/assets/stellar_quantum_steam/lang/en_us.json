@@ -447,5 +447,14 @@
   "block.stellar_quantum_steam.insulated_copper_heat_conductor_quadruple": "Insulated Copper Heat Conductor (Quadruple)",
   "block.stellar_quantum_steam.insulated_copper_heat_conductor_octal": "Insulated Copper Heat Conductor (Octal)",
   "block.stellar_quantum_steam.insulated_copper_heat_conductor_hex": "Insulated Copper Heat Conductor (Hex)",
-  "stellar_quantum_steam.heat_pipe.tooltip": "Maximum flow %1$s HU/t, loss %2$s%% per block, maximum temperature %3$s K."
+  "stellar_quantum_steam.heat_pipe.tooltip": "Maximum flow %1$s HU/t, loss %2$s%% per block, maximum temperature %3$s K.",
+  "stellar_quantum_steam.jade.heat.temperature": "Temperature %1$s / %2$s K",
+  "stellar_quantum_steam.jade.heat.stored": "Stored heat %1$s / %2$s HU",
+  "stellar_quantum_steam.jade.heat.rate_in": "Heat gained (previous 20-tick interval) %1$s HU/s",
+  "stellar_quantum_steam.jade.heat.rate_out": "Heat removed (previous 20-tick interval) %1$s HU/s",
+  "stellar_quantum_steam.jade.heat.rated": "External rated I/O %1$s HU/t in, %2$s HU/t out",
+  "stellar_quantum_steam.jade.heat.full_input_hatch": "Full hatch stops heat and temperature transfer. Preheat the source and make room before reconnecting.",
+  "stellar_quantum_steam.jade.heat.heater_eu": "Conversion needs more than %1$s EU in the buffer.",
+  "stellar_quantum_steam.jade.heat.pipe_rating": "Copper pipe loss %2$s%% per block. Nominal flow %1$s HU/t. Max temperature %3$s K.",
+  "config.jade.plugin_stellar_quantum_steam.heat_diagnostics": "Heat Diagnostics"
 }

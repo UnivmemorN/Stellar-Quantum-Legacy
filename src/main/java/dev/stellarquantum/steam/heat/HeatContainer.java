@@ -81,6 +81,14 @@ public class HeatContainer extends NotifiableRecipeHandlerTrait<Long> implements
     private long inputUsedThisTick;
     private long outputUsedThisTick;
 
+    // Runtime-only HU meter. lastMeterWindow is the fixed window of the last real change;
+    // previous/current totals cover its predecessor and that window, respectively.
+    private long lastMeterWindow = NO_WORLD;
+    private long previousWindowIn;
+    private long previousWindowOut;
+    private long currentWindowIn;
+    private long currentWindowOut;
+
     // Runtime-only 1.9 overload countdown. The source never persisted its warning state either.
     private final DelayedExplosionWarning overheatWarning;
 
@@ -119,6 +127,11 @@ public class HeatContainer extends NotifiableRecipeHandlerTrait<Long> implements
         this.quotaEpoch = NO_WORLD;
         this.inputUsedThisTick = 0L;
         this.outputUsedThisTick = 0L;
+        this.lastMeterWindow = NO_WORLD;
+        this.previousWindowIn = 0L;
+        this.previousWindowOut = 0L;
+        this.currentWindowIn = 0L;
+        this.currentWindowOut = 0L;
         // The 1.9 overload countdown was runtime-only; a reload starts like a fresh load.
         this.overheatWarning.cancel();
     }
@@ -183,6 +196,7 @@ public class HeatContainer extends NotifiableRecipeHandlerTrait<Long> implements
         long newStored = stored + accepted; // no overflow: accepted <= capacity - stored
         this.heatStored = newStored;
         this.inputUsedThisTick = HeatMath.saturatedAdd(inputUsedThisTick, accepted);
+        recordHeatChange(accepted);
 
         // Legacy 1.12 mixing semantics, including the double-counted accepted HU.
         int mixed = HeatMath.mixTemperature(newStored, getTemperature(), accepted, sourceTemperature);
@@ -206,6 +220,7 @@ public class HeatContainer extends NotifiableRecipeHandlerTrait<Long> implements
 
         this.heatStored = stored - extracted;
         this.outputUsedThisTick = HeatMath.saturatedAdd(outputUsedThisTick, extracted);
+        recordHeatChange(-extracted);
         markChanged();
         return extracted;
     }
@@ -221,13 +236,78 @@ public class HeatContainer extends NotifiableRecipeHandlerTrait<Long> implements
      * @return the signed amount actually changed, 0 when the store is already at the bound
      */
     public long changeHeat(long delta) {
+        return changeHeat(delta, false);
+    }
+
+    private long changeHeat(long delta, boolean refund) {
         long oldStored = getHeatStored();
         long newStored = HeatMath.boundedNewValue(oldStored, delta, capacity);
         long changed = newStored - oldStored;
         if (changed == 0L) return 0L;
         this.heatStored = newStored;
+        if (refund) {
+            long window = currentMeterWindow();
+            if (window != NO_WORLD && lastMeterWindow == window) {
+                this.currentWindowOut = Math.max(0L, this.currentWindowOut - changed);
+            }
+        } else {
+            recordHeatChange(changed);
+        }
         markChanged();
         return changed;
+    }
+
+    //////////////////////////////////////////////////////////////////////
+    // HU rate meter
+    //////////////////////////////////////////////////////////////////////
+
+    private long currentMeterWindow() {
+        MetaMachine owner = getMachine();
+        Level level = owner == null ? null : owner.getLevel();
+        if (level == null || level.isClientSide) return NO_WORLD;
+        return Math.floorDiv(owner.getOffsetTimer(), 20L);
+    }
+
+    private void recordHeatChange(long changed) {
+        long window = currentMeterWindow();
+        if (window == NO_WORLD) return;
+        if (window != lastMeterWindow) {
+            boolean consecutive = window == lastMeterWindow + 1;
+            previousWindowIn = consecutive ? currentWindowIn : 0L;
+            previousWindowOut = consecutive ? currentWindowOut : 0L;
+            currentWindowIn = 0L;
+            currentWindowOut = 0L;
+            lastMeterWindow = window;
+        }
+        if (changed > 0L) {
+            currentWindowIn = HeatMath.saturatedAdd(currentWindowIn, changed);
+        } else {
+            currentWindowOut = HeatMath.saturatedAdd(currentWindowOut, -changed);
+        }
+    }
+
+    private long meterValue(boolean input) {
+        long window = currentMeterWindow();
+        if (window == NO_WORLD) return 0L;
+        if (window == lastMeterWindow) return input ? previousWindowIn : previousWindowOut;
+        if (window == lastMeterWindow + 1) return input ? currentWindowIn : currentWindowOut;
+        return 0L;
+    }
+
+    /**
+     * HU received or generated in the last completed 20-tick window.
+     * Zero during the first observed window and after a full idle window.
+     */
+    public long getHeatInputPerSec() {
+        return meterValue(true);
+    }
+
+    /**
+     * HU transferred or consumed in the last completed 20-tick window, after refunds.
+     * Zero during the first observed window and after a full idle window.
+     */
+    public long getHeatOutputPerSec() {
+        return meterValue(false);
     }
 
     //////////////////////////////////////////////////////////////////////
@@ -260,12 +340,18 @@ public class HeatContainer extends NotifiableRecipeHandlerTrait<Long> implements
      * @return the amount actually restored to the store
      */
     public long restoreExtractedHeat(long amount) {
+        return restoreExtractedHeat(amount, true);
+    }
+
+    long restoreExtractedHeat(long amount, boolean restoreQuota) {
         if (amount <= 0L) return 0L;
-        long restored = changeHeat(amount);
+        long restored = changeHeat(amount, true);
         if (restored <= 0L) return 0L;
-        long epoch = currentEpoch();
-        if (epoch == NO_WORLD || quotaEpoch == epoch) {
-            this.outputUsedThisTick = Math.max(0L, this.outputUsedThisTick - restored);
+        if (restoreQuota) {
+            long epoch = currentEpoch();
+            if (epoch == NO_WORLD || quotaEpoch == epoch) {
+                this.outputUsedThisTick = Math.max(0L, this.outputUsedThisTick - restored);
+            }
         }
         return restored;
     }

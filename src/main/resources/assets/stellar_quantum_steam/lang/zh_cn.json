@@ -447,5 +447,14 @@
   "block.stellar_quantum_steam.insulated_copper_heat_conductor_quadruple": "隔热铜导热管（四股）",
   "block.stellar_quantum_steam.insulated_copper_heat_conductor_octal": "隔热铜导热管（八股）",
   "block.stellar_quantum_steam.insulated_copper_heat_conductor_hex": "隔热铜导热管（十六股）",
-  "stellar_quantum_steam.heat_pipe.tooltip": "流量上限 %1$s HU/t，每格热损耗 %2$s%%，耐温 %3$s K"
+  "stellar_quantum_steam.heat_pipe.tooltip": "流量上限 %1$s HU/t，每格热损耗 %2$s%%，耐温 %3$s K",
+  "stellar_quantum_steam.jade.heat.temperature": "温度 %1$s / %2$s K",
+  "stellar_quantum_steam.jade.heat.stored": "储存热量 %1$s / %2$s HU",
+  "stellar_quantum_steam.jade.heat.rate_in": "上个完整 20 刻内增储 %1$s HU/s",
+  "stellar_quantum_steam.jade.heat.rate_out": "上个完整 20 刻内减储 %1$s HU/s",
+  "stellar_quantum_steam.jade.heat.rated": "外部额定 I/O 输入 %1$s HU/t，输出 %2$s HU/t",
+  "stellar_quantum_steam.jade.heat.full_input_hatch": "热仓已满，无法收热或升温。先预热热源，腾出仓容再接仓。",
+  "stellar_quantum_steam.jade.heat.heater_eu": "转换需要缓冲区中超过 %1$s EU。",
+  "stellar_quantum_steam.jade.heat.pipe_rating": "铜管每格损耗 %2$s%%。额定流量 %1$s HU/t。最高温度 %3$s K。",
+  "config.jade.plugin_stellar_quantum_steam.heat_diagnostics": "热量诊断"
 }

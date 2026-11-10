@@ -230,6 +230,7 @@ dependencies {
     implementation fg.deobf('dev.toma.configuration:configuration-forge-1.20.1:2.2.0') { transitive = false }
     runtimeOnly 'io.github.llamalad7:mixinextras-forge:0.5.3'
     runtimeOnly fg.deobf("dev.emi:emi-forge:${emi_version}")
+    compileOnly fg.deobf("maven.modrinth:jade:${jade_file_id}")
     runtimeOnly fg.deobf("maven.modrinth:jade:${jade_file_id}")
     clientPinyin fg.deobf("maven.modrinth:justenoughcharacters:${jecharacters_file_id}") { transitive = false }
 }

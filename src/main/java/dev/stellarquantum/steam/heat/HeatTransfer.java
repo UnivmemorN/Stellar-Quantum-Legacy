@@ -97,7 +97,7 @@ public final class HeatTransfer {
             if (given < taken) {
                 // Receiver state changed between simulation and execution: return the HU that
                 // was extracted but not accepted, so no heat is ever created or voided.
-                container.changeHeat(taken - given);
+                container.restoreExtractedHeat(taken - given, false);
             }
         }
 

@@ -160,7 +160,9 @@ public final class TrackingClient {
             if (phase == Phase.OBSERVE_RELOADED_STATE && !TrackingProtocol.has("server-return")) {
                 return;
             }
-            observeMachineAndJade(minecraft, position);
+            if (HeatDiagnosticsTracking.ready(minecraft, position, phase == Phase.OBSERVE_RELOADED_STATE)) {
+                observeMachineAndJade(minecraft, position);
+            }
         } catch (Throwable failure) {
             phase = Phase.FINISHED;
             TrackingProtocol.reportFailure("client", failure);
@@ -304,6 +306,9 @@ public final class TrackingClient {
         if (!response.contains("id") || !response.getString("id").equals(expectedEntityType)) {
             throw new AssertionError("Jade block entity type mismatch: expected " + expectedEntityType
                     + ", received " + response.getString("id"));
+        }
+        if (response.contains("stellar_quantum_steam:heat_diagnostics")) {
+            throw new AssertionError("Non-thermal centrifuge returned heat diagnostics at " + position);
         }
         // Receiver data is copied once for the actual provider, since Jade can replace
         // its active accessor between ticks. No response fields are synthesized.
@@ -1131,7 +1136,7 @@ public final class TrackingClient {
                 position.getX() >> 4, position.getZ() >> 4, ChunkStatus.FULL, false) != null;
     }
 
-    private static void aimAtController(Minecraft minecraft, BlockPos position) {
+    static void aimAtController(Minecraft minecraft, BlockPos position) {
         Vec3 delta = Vec3.atCenterOf(position).subtract(minecraft.player.getEyePosition());
         minecraft.player.setYRot((float) (Math.toDegrees(Math.atan2(delta.z, delta.x)) - 90));
         minecraft.player.setXRot((float) -Math.toDegrees(
