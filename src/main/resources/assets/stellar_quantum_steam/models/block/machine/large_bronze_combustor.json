@@ -3,7 +3,7 @@
   "loader": "gtceu:machine",
   "machine": "stellar_quantum_steam:large_bronze_combustor",
   "texture_overrides": {
-    "all": "gtceu:block/casings/solid/machine_casing_bronze_plated_bricks"
+    "all": "gtceu:block/casings/solid/machine_casing_solid_steel"
   },
   "variants": {
     "is_formed=false,recipe_logic_status=idle": {

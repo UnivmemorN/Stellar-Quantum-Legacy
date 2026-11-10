@@ -29,7 +29,7 @@ import static com.gregtechceu.gtceu.api.pattern.Predicates.blocks;
  * what EMI shows. The steam water pump and scalable storage use fixed patterns.</p>
  */
 public final class SteamUtilities {
-    public static final MultiblockMachineDefinition STEAM_SOLAR_BOILER = GTSteamModern.REGISTRATE
+    public static final MultiblockMachineDefinition STEAM_SOLAR_BOILER = PartCasing.STEAM.register(GTSteamModern.REGISTRATE
             .multiblock("steam_solar_boiler", SteamSolarBoilerMachine::new)
             .rotationState(RotationState.NON_Y_AXIS)
             .allowExtendedFacing(false)
@@ -38,8 +38,7 @@ public final class SteamUtilities {
             .pattern(definition -> SteamSolarBoilerMachine.createPattern(definition, 3, 3))
             .shapeInfo(SteamUtilities::solarBoilerShape)
             .workableCasingModel(GTCEu.id("block/casings/voltage/ulv/side"),
-                    GTCEu.id("block/multiblock/generator/large_steel_boiler"))
-            .register();
+                    GTCEu.id("block/multiblock/generator/large_steel_boiler")));
 
     public static final MultiblockMachineDefinition STEAM_WATER_PUMP = GTSteamModern.REGISTRATE
             .multiblock("steam_water_pump", SteamWaterPumpMachine::new)

@@ -212,7 +212,7 @@ public final class ThermalMachines {
         // Native HU heat brewing vat: the source 5x6x5 ULV-casing vat of the brewery map. Its
         // electrical brewing recipes are converted by the shared heat converter; the steam
         // machine's equal-tail-duration rule is deliberately not applied to this thermal machine.
-        HEAT_BREWING_VAT = GTSteamModern.REGISTRATE
+        HEAT_BREWING_VAT = PartCasing.THERMAL.register(GTSteamModern.REGISTRATE
                 .multiblock("heat_brewing_vat", HeatBrewingVatMachine::new)
                 .rotationState(RotationState.NON_Y_AXIS)
                 .allowExtendedFacing(false)
@@ -223,8 +223,7 @@ public final class ThermalMachines {
                         true)
                 .pattern(HeatBrewingVatMachine::pattern)
                 .workableCasingModel(GTCEu.id("block/casings/voltage/ulv/side"),
-                        GTCEu.id("block/multiblock/pyrolyse_oven"))
-                .register();
+                        GTCEu.id("block/multiblock/pyrolyse_oven")));
 
         // Native HU heat fermenter: the source 5x4x5 steel-solid shell of the fermenting map.
         // Same shared converter and HU bank handling as the vat.
@@ -318,7 +317,7 @@ public final class ThermalMachines {
         // while this definition carries the shared HeatSteamBoilerStructure geometry, the
         // DUMMY_RECIPES placeholder needed to register a multiblock, and the existing
         // tank-wall/tank-overlay appearance.
-        HEAT_STEAM_BOILER = GTSteamModern.REGISTRATE
+        HEAT_STEAM_BOILER = PartCasing.THERMAL.register(GTSteamModern.REGISTRATE
                 .multiblock("heat_steam_boiler", HeatSteamBoilerMachine::new)
                 .rotationState(RotationState.NON_Y_AXIS)
                 .allowExtendedFacing(false)
@@ -328,8 +327,7 @@ public final class ThermalMachines {
                 .pattern(HeatSteamBoilerStructure::pattern)
                 .shapeInfos(HeatSteamBoilerStructure::shapeInfos)
                 .workableCasingModel(ResourceLocation.fromNamespaceAndPath(GTSteamModern.MOD_ID,
-                        "block/tank_wall"), GTCEu.id("block/multiblock/multiblock_tank"))
-                .register();
+                        "block/tank_wall"), GTCEu.id("block/multiblock/multiblock_tank")));
 
         // 1.9 heat radiator: a dynamic steel/serpentine plane with no recipe map. The source has
         // no dedicated modern overlay, so the shipped thermal-centrifuge front is retained.
@@ -444,9 +442,7 @@ public final class ThermalMachines {
                 .tier(tier)
                 .rotationState(RotationState.ALL)
                 .abilities(isExport ? OUTPUT_HEAT : INPUT_HEAT)
-                .modelProperty(GTMachineModelProperties.IS_FORMED, false)
-                // Every hatch tier reuses the existing heat hatch model.
-                .simpleModel(ResourceLocation.fromNamespaceAndPath(GTSteamModern.MOD_ID, "block/heat_hatch"));
+                .overlayTieredHullModel(isExport ? "heat_output_hatch" : "heat_input_hatch");
         // One shared stats key with the real tier values, so every tier's tooltip is accurate.
         builder.tooltips(Component.translatable("stellar_quantum_steam.machine.heat_hatch.stats",
                 HeatHatchMachine.capacityForTier(tier), HeatHatchMachine.maxTemperatureForTier(tier),

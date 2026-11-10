@@ -2,24 +2,29 @@
   "parent": "minecraft:block/block",
   "loader": "gtceu:machine",
   "machine": "stellar_quantum_steam:lv_heat_output_hatch",
+  "replaceable_textures": [
+    "bottom",
+    "top",
+    "side"
+  ],
   "variants": {
     "is_formed=false": {
       "model": {
-        "parent": "gtceu:block/machine/template/cube_all/sided",
+        "parent": "stellar_quantum_steam:block/machine/part/heat_output_hatch",
         "textures": {
-          "all": "gtceu:block/casings/solid/machine_casing_solid_steel",
-          "overlay_front": "gtceu:block/machines/electric_furnace/overlay_front",
-          "overlay_front_emissive": "gtceu:block/machines/electric_furnace/overlay_front_emissive"
+          "bottom": "gtceu:block/casings/voltage/lv/bottom",
+          "side": "gtceu:block/casings/voltage/lv/side",
+          "top": "gtceu:block/casings/voltage/lv/top"
         }
       }
     },
     "is_formed=true": {
       "model": {
-        "parent": "gtceu:block/machine/template/cube_all/sided",
+        "parent": "stellar_quantum_steam:block/machine/part/heat_output_hatch",
         "textures": {
-          "all": "gtceu:block/casings/solid/machine_casing_solid_steel",
-          "overlay_front": "gtceu:block/machines/electric_furnace/overlay_front",
-          "overlay_front_emissive": "gtceu:block/machines/electric_furnace/overlay_front_emissive"
+          "bottom": "gtceu:block/casings/voltage/lv/bottom",
+          "side": "gtceu:block/casings/voltage/lv/side",
+          "top": "gtceu:block/casings/voltage/lv/top"
         }
       }
     }

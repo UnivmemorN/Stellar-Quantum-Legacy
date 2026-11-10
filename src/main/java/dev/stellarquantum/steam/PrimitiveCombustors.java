@@ -59,7 +59,7 @@ public final class PrimitiveCombustors {
                 ? "block/multiblock/generator/large_steel_boiler"
                 : "block/multiblock/generator/large_bronze_boiler");
 
-        return GTSteamModern.REGISTRATE
+        return PartCasing.THERMAL.register(GTSteamModern.REGISTRATE
                 .multiblock(id, holder -> new PrimitiveCombustorMachine(holder, profile))
                 .rotationState(RotationState.NON_Y_AXIS)
                 .allowExtendedFacing(false)
@@ -76,8 +76,7 @@ public final class PrimitiveCombustors {
                 .tooltips(Component.translatable(
                         "stellar_quantum_steam.machine.primitive_combustor.preheat_hint"))
                 .tooltips(Component.translatable("stellar_quantum_steam.machine.heat.startup_hint"))
-                .workableCasingModel(casingTexture, fireboxOverlay)
-                .register();
+                .workableCasingModel(casingTexture, fireboxOverlay));
     }
 
     /** Registered types exposed to EMI; the stable dummy type always stays first. */

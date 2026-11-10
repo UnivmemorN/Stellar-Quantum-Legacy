@@ -69,7 +69,7 @@ public final class IndustrialCombustors {
                 "stellar_quantum_steam.machine.industrial_combustor.preheat_hint"));
         tooltips.add(Component.translatable("stellar_quantum_steam.machine.heat.startup_hint"));
 
-        return GTSteamModern.REGISTRATE
+        return PartCasing.THERMAL.register(GTSteamModern.REGISTRATE
                 .multiblock(profile.id(), holder -> new IndustrialCombustorMachine(holder, profile))
                 .rotationState(RotationState.NON_Y_AXIS)
                 .allowExtendedFacing(false)
@@ -80,8 +80,7 @@ public final class IndustrialCombustors {
                 .recipeTypes(recipeTypes(profile))
                 .pattern(definition -> IndustrialCombustorMachine.pattern(definition, profile))
                 .tooltips(tooltips)
-                .workableCasingModel(casingTexture(profile), frontOverlay(profile))
-                .register();
+                .workableCasingModel(casingTexture(profile), frontOverlay(profile)));
     }
 
     /** Registered types exposed to EMI; the stable dummy type always stays first. */

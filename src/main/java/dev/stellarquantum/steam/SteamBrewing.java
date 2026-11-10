@@ -23,7 +23,7 @@ import static com.gregtechceu.gtceu.api.pattern.Predicates.blocks;
 final class SteamBrewing {
     static final int MAX_PARALLELS = 4;
 
-    static final MultiblockMachineDefinition DEFINITION = GTSteamModern.REGISTRATE
+    static final MultiblockMachineDefinition DEFINITION = PartCasing.STEAM.register(GTSteamModern.REGISTRATE
             .multiblock("steam_brewing", holder -> new SteamBatchMultiblockMachine(holder, MAX_PARALLELS))
             .rotationState(RotationState.ALL)
             .appearanceBlock(SteamWoodBlocks.SEALED_WOOD_WALL)
@@ -53,8 +53,7 @@ final class SteamBrewing {
                     .build())
             .workableCasingModel(ResourceLocation.fromNamespaceAndPath(GTSteamModern.MOD_ID,
                             "block/sealed_wood_wall"),
-                    ResourceLocation.fromNamespaceAndPath(GTSteamModern.MOD_ID, "block/machines/large_brewery"))
-            .register();
+                    ResourceLocation.fromNamespaceAndPath(GTSteamModern.MOD_ID, "block/machines/large_brewery")));
 
     private SteamBrewing() {}
 }
