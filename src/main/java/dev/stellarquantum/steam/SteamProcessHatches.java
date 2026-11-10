@@ -17,6 +17,12 @@ import net.minecraft.network.chat.Component;
  * 16000 mB per hatch, registered under addon-scoped process-fluid abilities instead of the general
  * GTM fluid abilities. The legacy 1.9 source declares its own {@code getAbility}, while inherited
  * {@code getAbilities} may also expose ordinary abilities, so the old runtime is not asserted here.
+ *
+ * <p>Appearance: the GTSW reference places these parts with the ordinary {@code FLUID_IMPORT_HATCH}
+ * and {@code FLUID_EXPORT_HATCH} of tier LV, so the model is the native GTM
+ * {@code GTMachineUtils.registerFluidHatches} output at tier LV (LV voltage hull plus the fluid
+ * hatch intake/discharge face). Only the machine id is addon-scoped; the checked-in model JSON is
+ * that native generator output with the id replaced.</p>
  */
 public final class SteamProcessHatches {
 
@@ -41,11 +47,14 @@ public final class SteamProcessHatches {
                 .tier(GTValues.LV)
                 .rotationState(RotationState.ALL)
                 .abilities(isExport ? EXPORT_FLUIDS : IMPORT_FLUIDS)
-                // Native steam_bus properties: the formed overlay layer and the paintable hull.
+                // Native fluid-hatch properties: the formed overlay layer and the paintable hull.
                 .modelProperty(GTMachineModelProperties.IS_FORMED, false)
-                .colorOverlaySteamHullModel(
+                // GTMachineUtils.registerFluidHatches calls colorOverlayTieredHullModel with a null
+                // pipe overlay for the one-slot hatch; keep those exact builder arguments so the
+                // LV tiered hull and the intake/discharge face match the native generated model.
+                .colorOverlayTieredHullModel(
                         GTCEu.id("block/overlay/machine/" + hatchOverlay),
-                        GTCEu.id("block/overlay/machine/overlay_pipe"),
+                        null,
                         GTCEu.id("block/overlay/machine/" + emissiveOverlay))
                 .tooltips(Component.translatable("gtceu.universal.tooltip.fluid_storage_capacity",
                                 FluidHatchPartMachine.getTankCapacity(

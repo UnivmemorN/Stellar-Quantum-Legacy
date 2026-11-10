@@ -29,8 +29,11 @@ final class SteamWireMill {
                     .where('S', Predicates.controller(blocks(definition.getBlock())))
                     .where('X', blocks(GTBlocks.CASING_BRONZE_BRICKS.get())
                             .or(abilities(PartAbility.STEAM).setExactLimit(1))
-                            .or(abilities(PartAbility.STEAM_IMPORT_ITEMS).setMaxGlobalLimited(4, 1))
-                            .or(abilities(PartAbility.STEAM_EXPORT_ITEMS).setMaxGlobalLimited(4, 1)))
+                            // Steam and general ULV/LV input buses share this predicate's quota.
+                            .or(abilities(PartAbility.STEAM_IMPORT_ITEMS, PartAbility.IMPORT_ITEMS)
+                                    .setMaxGlobalLimited(4, 1))
+                            .or(abilities(PartAbility.STEAM_EXPORT_ITEMS, PartAbility.EXPORT_ITEMS)
+                                    .setMaxGlobalLimited(4, 1)))
                     .where('T', blocks(GTBlocks.FIREBOX_BRONZE.get()))
                     .where('F', Predicates.frames(GTMaterials.Bronze))
                     .where('G', blocks(GTBlocks.CASING_BRONZE_PIPE.get()))

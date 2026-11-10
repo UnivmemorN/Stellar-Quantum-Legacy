@@ -33,8 +33,11 @@ final class SteamCompressor {
                     .where('S', Predicates.controller(blocks(definition.getBlock())))
                     .where('X', blocks(GTBlocks.CASING_BRONZE_BRICKS.get())
                             .or(abilities(PartAbility.STEAM).setExactLimit(1))
-                            .or(abilities(PartAbility.STEAM_IMPORT_ITEMS).setMinGlobalLimited(1).setMaxGlobalLimited(2))
-                            .or(abilities(PartAbility.STEAM_EXPORT_ITEMS).setMinGlobalLimited(1).setMaxGlobalLimited(2)))
+                            // Steam and general ULV/LV input buses share this predicate's quota.
+                            .or(abilities(PartAbility.STEAM_IMPORT_ITEMS, PartAbility.IMPORT_ITEMS)
+                                    .setMinGlobalLimited(1).setMaxGlobalLimited(2))
+                            .or(abilities(PartAbility.STEAM_EXPORT_ITEMS, PartAbility.EXPORT_ITEMS)
+                                    .setMinGlobalLimited(1).setMaxGlobalLimited(2)))
                     .where('P', blocks(GTBlocks.CASING_BRONZE_PIPE.get()))
                     .where('B', blocks(Blocks.IRON_BLOCK))
                     .where(' ', Predicates.any())

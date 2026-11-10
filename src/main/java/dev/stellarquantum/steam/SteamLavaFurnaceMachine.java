@@ -61,10 +61,11 @@ public final class SteamLavaFurnaceMachine extends SteamBatchMultiblockMachine {
                 .aisle("XXX", "CSC", "CCC")
                 .where('S', Predicates.controller(blocks(definition.getBlock())))
                 .where('C', blocks(GTBlocks.CASING_BRONZE_BRICKS.get())
-                        .or(abilities(PartAbility.STEAM_IMPORT_ITEMS).setMinGlobalLimited(1)
-                                .setMaxGlobalLimited(2, 1))
-                        .or(abilities(PartAbility.STEAM_EXPORT_ITEMS).setMinGlobalLimited(1)
-                                .setMaxGlobalLimited(2, 1))
+                        // Steam and general ULV/LV input buses share this predicate's quota.
+                        .or(abilities(PartAbility.STEAM_IMPORT_ITEMS, PartAbility.IMPORT_ITEMS)
+                                .setMinGlobalLimited(1).setMaxGlobalLimited(2, 1))
+                        .or(abilities(PartAbility.STEAM_EXPORT_ITEMS, PartAbility.EXPORT_ITEMS)
+                                .setMinGlobalLimited(1).setMaxGlobalLimited(2, 1))
                         // Necessary adapter for the source omission: every recipe produces lava.
                         .or(abilities(PartAbility.EXPORT_FLUIDS).setMinGlobalLimited(1)
                                 .setMaxGlobalLimited(2, 1)))

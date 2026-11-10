@@ -30,10 +30,11 @@ final class SteamBender {
                     .where('S', Predicates.controller(blocks(definition.getBlock())))
                     .where('X', blocks(GTBlocks.CASING_BRONZE_BRICKS.get())
                             .or(abilities(PartAbility.STEAM).setExactLimit(1))
-                            // The original allowed one to four steam item buses on each side.
-                            .or(abilities(PartAbility.STEAM_IMPORT_ITEMS)
+                            // The original allowed one to four item buses on each side; steam and
+                            // general ULV/LV buses share the same predicate quota here.
+                            .or(abilities(PartAbility.STEAM_IMPORT_ITEMS, PartAbility.IMPORT_ITEMS)
                                     .setMinGlobalLimited(1).setMaxGlobalLimited(4))
-                            .or(abilities(PartAbility.STEAM_EXPORT_ITEMS)
+                            .or(abilities(PartAbility.STEAM_EXPORT_ITEMS, PartAbility.EXPORT_ITEMS)
                                     .setMinGlobalLimited(1).setMaxGlobalLimited(4)))
                     .where('T', blocks(GTBlocks.FIREBOX_BRONZE.get()))
                     .where('P', blocks(GTBlocks.CASING_BRONZE_PIPE.get()))

@@ -1,0 +1,6 @@
+{
+  "pack": {
+    "pack_format": 15,
+    "description": "Stellar Quantum Steam part models. Overrides GTCEu's steam_input_hatch gateway so the four formed/steel variants use the addon's steam power hatch model."
+  }
+}

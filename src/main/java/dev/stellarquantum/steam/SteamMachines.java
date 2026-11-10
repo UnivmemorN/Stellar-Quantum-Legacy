@@ -35,8 +35,11 @@ public final class SteamMachines {
                     .where('S', Predicates.controller(blocks(definition.getBlock())))
                     .where('X', blocks(GTBlocks.CASING_BRONZE_BRICKS.get())
                             .or(abilities(PartAbility.STEAM).setExactLimit(1))
-                            .or(abilities(PartAbility.STEAM_IMPORT_ITEMS).setMaxGlobalLimited(4, 1))
-                            .or(abilities(PartAbility.STEAM_EXPORT_ITEMS).setMaxGlobalLimited(4, 1))
+                            // Steam and general ULV/LV input buses share this predicate's quota.
+                            .or(abilities(PartAbility.STEAM_IMPORT_ITEMS, PartAbility.IMPORT_ITEMS)
+                                    .setMaxGlobalLimited(4, 1))
+                            .or(abilities(PartAbility.STEAM_EXPORT_ITEMS, PartAbility.EXPORT_ITEMS)
+                                    .setMaxGlobalLimited(4, 1))
                             .or(abilities(PartAbility.IMPORT_FLUIDS, SteamProcessHatches.IMPORT_FLUIDS)
                                     .setMaxGlobalLimited(4, 1))
                             .or(abilities(PartAbility.EXPORT_FLUIDS, SteamProcessHatches.EXPORT_FLUIDS)

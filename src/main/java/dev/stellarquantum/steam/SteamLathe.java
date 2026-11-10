@@ -30,10 +30,11 @@ final class SteamLathe {
                     .where('S', Predicates.controller(blocks(definition.getBlock())))
                     .where('X', blocks(GTBlocks.CASING_BRONZE_BRICKS.get())
                             .or(abilities(PartAbility.STEAM).setExactLimit(1))
-                            // The original allowed one or two steam item buses on each side.
-                            .or(abilities(PartAbility.STEAM_IMPORT_ITEMS)
+                            // The original allowed one or two item buses on each side; steam and
+                            // general ULV/LV buses share the same predicate quota here.
+                            .or(abilities(PartAbility.STEAM_IMPORT_ITEMS, PartAbility.IMPORT_ITEMS)
                                     .setMinGlobalLimited(1).setMaxGlobalLimited(2))
-                            .or(abilities(PartAbility.STEAM_EXPORT_ITEMS)
+                            .or(abilities(PartAbility.STEAM_EXPORT_ITEMS, PartAbility.EXPORT_ITEMS)
                                     .setMinGlobalLimited(1).setMaxGlobalLimited(2)))
                     .where('T', blocks(GTBlocks.FIREBOX_BRONZE.get()))
                     .where('P', blocks(GTBlocks.CASING_BRONZE_PIPE.get()))

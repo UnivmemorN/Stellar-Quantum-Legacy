@@ -12,12 +12,11 @@
       "model": {
         "parent": "gtceu:block/machine/template/part/hatch_machine_emissive",
         "textures": {
-          "bottom": "gtceu:block/casings/steam/bronze/bottom",
+          "bottom": "gtceu:block/casings/voltage/lv/bottom",
           "overlay": "gtceu:block/overlay/machine/overlay_fluid_hatch_input",
           "overlay_emissive": "gtceu:block/overlay/machine/overlay_pipe_in_emissive",
-          "overlay_pipe": "gtceu:block/overlay/machine/overlay_pipe",
-          "side": "gtceu:block/casings/steam/bronze/side",
-          "top": "gtceu:block/casings/steam/bronze/top"
+          "side": "gtceu:block/casings/voltage/lv/side",
+          "top": "gtceu:block/casings/voltage/lv/top"
         }
       }
     },
@@ -25,12 +24,11 @@
       "model": {
         "parent": "gtceu:block/machine/template/part/hatch_machine_emissive_color_ring",
         "textures": {
-          "bottom": "gtceu:block/casings/steam/bronze/bottom",
+          "bottom": "gtceu:block/casings/voltage/lv/bottom",
           "overlay": "gtceu:block/overlay/machine/overlay_fluid_hatch_input",
           "overlay_emissive": "gtceu:block/overlay/machine/overlay_pipe_in_emissive",
-          "overlay_pipe": "gtceu:block/overlay/machine/overlay_pipe",
-          "side": "gtceu:block/casings/steam/bronze/side",
-          "top": "gtceu:block/casings/steam/bronze/top"
+          "side": "gtceu:block/casings/voltage/lv/side",
+          "top": "gtceu:block/casings/voltage/lv/top"
         }
       }
     },
@@ -38,12 +36,11 @@
       "model": {
         "parent": "gtceu:block/machine/template/part/hatch_machine_emissive",
         "textures": {
-          "bottom": "gtceu:block/casings/steam/bronze/bottom",
+          "bottom": "gtceu:block/casings/voltage/lv/bottom",
           "overlay": "gtceu:block/overlay/machine/overlay_fluid_hatch_input",
           "overlay_emissive": "gtceu:block/overlay/machine/overlay_pipe_in_emissive",
-          "overlay_pipe": "gtceu:block/overlay/machine/overlay_pipe",
-          "side": "gtceu:block/casings/steam/bronze/side",
-          "top": "gtceu:block/casings/steam/bronze/top"
+          "side": "gtceu:block/casings/voltage/lv/side",
+          "top": "gtceu:block/casings/voltage/lv/top"
         }
       }
     },
@@ -51,12 +48,11 @@
       "model": {
         "parent": "gtceu:block/machine/template/part/hatch_machine_emissive_color_ring",
         "textures": {
-          "bottom": "gtceu:block/casings/steam/bronze/bottom",
+          "bottom": "gtceu:block/casings/voltage/lv/bottom",
           "overlay": "gtceu:block/overlay/machine/overlay_fluid_hatch_input",
           "overlay_emissive": "gtceu:block/overlay/machine/overlay_pipe_in_emissive",
-          "overlay_pipe": "gtceu:block/overlay/machine/overlay_pipe",
-          "side": "gtceu:block/casings/steam/bronze/side",
-          "top": "gtceu:block/casings/steam/bronze/top"
+          "side": "gtceu:block/casings/voltage/lv/side",
+          "top": "gtceu:block/casings/voltage/lv/top"
         }
       }
     }
