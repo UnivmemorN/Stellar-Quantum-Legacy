@@ -2,27 +2,15 @@
   "parent": "stellar_quantum_steam:block/copper_heat_pipe/insulated/base",
   "elements": [
     {
-      "from": [ 0, 7, 7 ],
-      "to": [ 16, 9, 9 ],
+      "from": [ 0, 6, 6 ],
+      "to": [ 16, 10, 10 ],
       "faces": {
-        "down": { "texture": "#copper", "uv": [ 0, 0, 16, 16 ] },
-        "up": { "texture": "#copper", "uv": [ 0, 0, 16, 16 ] },
-        "north": { "texture": "#copper", "uv": [ 0, 0, 16, 16 ] },
-        "south": { "texture": "#copper", "uv": [ 0, 0, 16, 16 ] },
-        "east": { "texture": "#grain", "uv": [ 0, 0, 16, 16 ] },
-        "west": { "texture": "#grain", "uv": [ 0, 0, 16, 16 ] }
-      }
-    },
-    {
-      "from": [ 2, 6, 6 ],
-      "to": [ 14, 10, 10 ],
-      "faces": {
-        "down": { "texture": "#insulation", "uv": [ 0, 0, 16, 16 ] },
-        "up": { "texture": "#insulation", "uv": [ 0, 0, 16, 16 ] },
-        "north": { "texture": "#insulation", "uv": [ 0, 0, 16, 16 ] },
-        "south": { "texture": "#insulation", "uv": [ 0, 0, 16, 16 ] },
-        "east": { "texture": "#insulation", "uv": [ 0, 0, 16, 16 ] },
-        "west": { "texture": "#insulation", "uv": [ 0, 0, 16, 16 ] }
+        "down": { "texture": "#surface" },
+        "up": { "texture": "#surface" },
+        "north": { "texture": "#surface" },
+        "south": { "texture": "#surface" },
+        "west": { "texture": "#surface" },
+        "east": { "texture": "#surface" }
       }
     }
   ]

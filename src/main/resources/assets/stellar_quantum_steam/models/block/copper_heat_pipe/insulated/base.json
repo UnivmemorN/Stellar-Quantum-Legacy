@@ -1,9 +1,7 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "minecraft:block/black_concrete",
-    "copper": "minecraft:block/cut_copper",
-    "grain": "minecraft:block/copper_block",
-    "insulation": "minecraft:block/black_concrete"
+    "particle": "#surface",
+    "surface": "stellar_quantum_steam:block/heat_pipe/rubber"
   }
 }
