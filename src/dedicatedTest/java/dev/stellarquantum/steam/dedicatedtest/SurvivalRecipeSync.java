@@ -1,5 +1,6 @@
 package dev.stellarquantum.steam.dedicatedtest;
 
+import com.gregtechceu.gtceu.api.capability.recipe.ItemRecipeCapability;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
 import net.minecraft.core.RegistryAccess;
@@ -60,10 +61,11 @@ final class SurvivalRecipeSync {
             "ulv", "lv", "mv", "hv", "ev", "iv", "luv", "zpm", "uv"
     };
 
-    /** Item G: GTM's generated dust-to-fluid pages that must never reach an effective manager. */
-    private static final List<ResourceLocation> REMOVED_DUST_RECYCLING = List.of(
+    /** GTM's generated rubber recycling and conflicting precipitate grinding pages. */
+    private static final List<ResourceLocation> REMOVED_RUBBER_RECIPES = List.of(
             ResourceLocation.fromNamespaceAndPath("gtceu", "extractor/extract_latex_dust"),
-            ResourceLocation.fromNamespaceAndPath("gtceu", "extractor/extract_resin_dust"));
+            ResourceLocation.fromNamespaceAndPath("gtceu", "extractor/extract_resin_dust"),
+            ResourceLocation.fromNamespaceAndPath("gtceu", "macerator/macerate_raw_rubber_precipitate_ingot"));
 
     /** Positive forward control: the real sticky-resin-to-latex extractor page stays loaded. */
     private static final ResourceLocation FORWARD_LATEX =
@@ -139,14 +141,25 @@ final class SurvivalRecipeSync {
             values.put("recipe." + path, fingerprint(recipe, registries));
         }
 
-        for (ResourceLocation removed : REMOVED_DUST_RECYCLING) {
+        for (ResourceLocation removed : REMOVED_RUBBER_RECIPES) {
             var loaded = manager.byKey(removed);
             if (loaded.isPresent()) {
-                throw new AssertionError("Removed native rubber recycling recipe is still in the "
+                throw new AssertionError("Removed native rubber recipe is still in the "
                         + "effective crafting recipe manager: " + removed + " -> " + loaded.get());
             }
             values.put("removed." + removed, "absent");
         }
+
+        var grindingId = ResourceLocation.fromNamespaceAndPath(MOD_ID, "macerator/rubber/precipitate_maceration");
+        if (!(manager.byKey(grindingId).orElse(null) instanceof GTRecipe grinding)
+                || grinding.getType() != GTRecipeTypes.MACERATOR_RECIPES) {
+            throw new AssertionError("Missing precipitate macerator recipe: " + grindingId);
+        }
+        var products = ElectronicRecipeSync.itemContentSignatures(grinding.getOutputContents(ItemRecipeCapability.CAP));
+        if (!products.equals(List.of("[gtceu:raw_rubber_dustx3]@10000/10000+0"))) {
+            throw new AssertionError(grindingId + " must output three raw rubber dust, found " + products);
+        }
+        values.put("control." + grindingId, products.get(0));
 
         GTRecipe forward = requireExtractor(manager, FORWARD_LATEX);
         GTRecipe analogous = requireExtractor(manager, ANALOGOUS_DUST);

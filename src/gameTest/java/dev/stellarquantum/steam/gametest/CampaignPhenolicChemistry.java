@@ -140,6 +140,18 @@ public final class CampaignPhenolicChemistry {
         });
         c.waitFor("16 real stone from the vanilla furnace", () -> stage[0].stoneDone());
         c.exec(() -> stage[0].obtainSilverCatalyst());
+        c.waitFor("the disconnected lava source to cool to ambient", () -> {
+            var source = stage[0].source;
+            GameTestServerClock.allowFastCurrentTick(s.h.getLevel().getServer());
+            s.h.assertTrue(source.getFuelMaxBurnTime() == 0 && source.getHeatContainer().getTemperature()
+                            == HeatSourceMachine.AMBIENT_TEMPERATURE,
+                    "Waiting for the old ignition to finish and the source to cool: "
+                            + CampaignPhenolicSupport.describeSource(source));
+        });
+        c.exec(() -> {
+            stage[0].beginPhase("lava source preheat");
+            Stage.ensureSourceFuel(s, stage[0].source);
+        });
         // The user requires the source preheat BEFORE the recovered LV hatch is reinstalled.
         c.waitFor("the paid lead lava source to preheat to 673 K", () -> stage[0].sourcePreheated());
         c.exec(() -> stage[0].installHeatHatch());
@@ -407,9 +419,8 @@ public final class CampaignPhenolicChemistry {
          * reactor. CampaignMethanol replaced it with a dense-lead coal source, so the coal source
          * item and every real item it still holds are recovered first, the paid LV heat hatch is
          * taken off next (its actual item is preserved for the reconnect), and only then is the
-         * paid dense-lead lava source crafted, placed, read back and refuelled. A reactor that
-         * still carries the baseline lava source is kept as-is and merely refuelled. Nothing is
-         * duplicated and no heat, temperature or fuel is ever set for free.
+         * paid dense-lead lava source crafted, placed and read back. Both paths pay for fuel
+         * when the catalyst is ready, after the vanilla furnace has finished smelting its stone.
          */
         private static HeatSourceMachine restoreLeadLavaSource(CampaignStock s,
                 ItemStack[] recoveredHatch) {
@@ -426,9 +437,16 @@ public final class CampaignPhenolicChemistry {
                             + " HU, found " + HeatHatchMachine.capacityForTier(hatch.getTier()));
 
             HeatSourceMachine existing = CampaignPhenolicSupport.reactorSource(h, REACTOR);
-            if (existing instanceof LavaCombustorMachine) {
-                // The baseline lava source survived, so keep that real paid source and refuel it.
-                ensureSourceFuel(s, existing);
+            ItemStack hatchItem = new ItemStack(h.getBlockState(hatchPos).getBlock().asItem());
+            h.assertTrue(hatchItem.is(ThermalMachines.HEAT_INPUT_HATCH[GTValues.LV].asStack().getItem()),
+                    "The reactor heat hatch item must stay the paid LV input hatch, found " + hatchItem);
+            h.setBlock(hatchPos, Blocks.AIR.defaultBlockState());
+            recoveredHatch[0] = hatchItem;
+            if (existing instanceof LavaCombustorMachine lava) {
+                // Preserve unburned fuel. Reheating from ambient keeps the lead source's
+                // real 10 K increments aligned with its 673 K cap after the earlier long campaign.
+                var unused = lava.fuelTank.drainInternal(Integer.MAX_VALUE, FluidAction.EXECUTE);
+                if (!unused.isEmpty()) s.putFluid(unused);
                 return existing;
             }
             h.assertTrue(existing instanceof CoalCombustorMachine,
@@ -442,12 +460,6 @@ public final class CampaignPhenolicChemistry {
             h.assertTrue(coalItem.is(ThermalMachines.DENSE_COAL_COMBUSTOR[0].asStack().getItem()),
                     "The retired reactor source must be the paid dense lead coal source, found " + coalItem);
 
-            // Take the paid LV heat hatch off first and keep its actual item for the reconnect.
-            ItemStack hatchItem = new ItemStack(h.getBlockState(hatchPos).getBlock().asItem());
-            h.assertTrue(hatchItem.is(ThermalMachines.HEAT_INPUT_HATCH[GTValues.LV].asStack().getItem()),
-                    "The reactor heat hatch item must stay the paid LV input hatch, found " + hatchItem);
-            h.setBlock(hatchPos, Blocks.AIR.defaultBlockState());
-            recoveredHatch[0] = hatchItem;
 
             s.put(coalItem);
             h.setBlock(sourcePos, Blocks.AIR.defaultBlockState());
@@ -465,7 +477,6 @@ public final class CampaignPhenolicChemistry {
                             && profile.capacity() == HeatHatchMachine.HEAT_CAPACITY,
                     "The reactor source must be the paid dense lead lava source (" + LEAD_TEMP
                             + " K, " + HeatHatchMachine.HEAT_CAPACITY + " HU), found " + profile);
-            ensureSourceFuel(s, source);
             GTCEu.LOGGER.info("CampaignPhenolicChemistry recovered the paid coal source {} and replaced it "
                             + "with the paid dense lead lava source at {}; the recovered LV heat hatch waits "
                             + "for the {} K preheat", coalItem, sourcePos, LEAD_TEMP);
@@ -643,20 +654,10 @@ public final class CampaignPhenolicChemistry {
          */
         private void installHeatHatch() {
             beginPhase("reconnect LV heat hatch");
-            if (recoveredHatch.isEmpty()) {
-                // A reactor that already kept its baseline lava source never lost the hatch.
-                HeatHatchMachine kept = CampaignPhenolicSupport.reactorHeatHatch(h, REACTOR);
-                h.assertTrue(kept.getTier() == GTValues.LV && !kept.isExport && reactor.isFormed(),
-                        "The reactor must keep its paid LV heat input hatch and stay formed, found tier "
-                                + kept.getTier());
-                return;
-            }
+            h.assertTrue(!recoveredHatch.isEmpty(), "The paid LV heat hatch must be off the reactor during preheat");
             CampaignPhenolicSupport.place(h, CampaignPhenolicSupport.reactorHeatHatchPos(REACTOR),
                     recoveredHatch, Direction.UP);
             recoveredHatch = ItemStack.EMPTY;
-            h.assertTrue(reactor.checkPatternWithLock() && reactor.isFormed(),
-                    "The reactor must reform with the recovered LV heat hatch: "
-                            + CampaignPhenolicSupport.describe(reactor));
             HeatHatchMachine hatch = CampaignPhenolicSupport.reactorHeatHatch(h, REACTOR);
             h.assertTrue(hatch.getTier() == GTValues.LV && !hatch.isExport,
                     "The reactor must reconnect its recovered LV heat input hatch, found tier "

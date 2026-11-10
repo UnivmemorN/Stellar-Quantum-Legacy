@@ -152,14 +152,6 @@ public final class SteamRubberRecipes {
                 .outputItems(dust, GTMaterials.RawRubber, 3)
                 .save(provider);
 
-        GTRecipeTypes.CENTRIFUGE_RECIPES.recipeBuilder(id("rubber/sticky_resin_centrifugation"))
-                .duration(400).EUt(30)
-                .inputItems(GTItems.STICKY_RESIN.asStack())
-                .outputItems(dust, GTMaterials.RawRubber, 3)
-                .chancedOutput(GTItems.PLANT_BALL.asStack(), 1000, 850)
-                .outputFluids(GTMaterials.Glue.getFluid(100))
-                .save(provider);
-
         GTRecipeTypes.CENTRIFUGE_RECIPES.recipeBuilder(id("rubber/rubber_log_centrifugation"))
                 .duration(200).EUt(30)
                 .inputItems(GTBlocks.RUBBER_LOG.asStack())

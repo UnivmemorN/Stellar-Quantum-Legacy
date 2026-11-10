@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " h ",
+    "PFP"
+  ],
+  "key": {
+    "h": {
+      "tag": "gtceu:tools/crafting_hammers"
+    },
+    "P": {
+      "item": "gtceu:copper_plate"
+    },
+    "F": {
+      "item": "gtceu:copper_normal_fluid_pipe"
+    }
+  },
+  "result": {
+    "item": "stellar_quantum_steam:copper_heat_conductor_single",
+    "count": 2
+  }
+}

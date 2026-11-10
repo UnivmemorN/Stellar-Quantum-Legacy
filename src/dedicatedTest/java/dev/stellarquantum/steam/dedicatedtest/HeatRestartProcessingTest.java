@@ -176,6 +176,13 @@ public final class HeatRestartProcessingTest {
     private static void saveTick(MinecraftServer server, ServerLevel level) {
         timeout("while running the first thermal batch");
         if (!initialized) {
+            // The isolated conductor companion advances first; the original heat-furnace fixture
+            // is only placed once the companion has completed its 125-send half. This keeps the
+            // saved world deterministic without changing any existing machine expectation.
+            if (!HeatConductorRestartHarness.readyForSave()) {
+                HeatConductorRestartHarness.saveTick(level);
+                return;
+            }
             level.setChunkForced(0, 0, true);
             level.getChunk(0, 0);
             placeFixture(server, level);
@@ -526,6 +533,7 @@ public final class HeatRestartProcessingTest {
 
         level.setChunkForced(0, 0, true);
         level.getChunk(0, 0);
+        HeatConductorRestartHarness.resumeStart(level);
 
         HeatFurnaceMachine furnace = furnace(level);
         require(furnace != null, "Heat furnace multiblock was not restored before the first machine tick");
@@ -660,6 +668,9 @@ public final class HeatRestartProcessingTest {
 
     private static void resumeEnd(MinecraftServer server, ServerLevel level) {
         timeout("while finishing the resumed thermal batch");
+        // The independent conductor companion advances on the same world ticks; it is unrelated
+        // to the furnace ledger and must finish before the single PASS marker is written.
+        HeatConductorRestartHarness.resumeEnd(level);
         HeatFurnaceMachine furnace = furnace(level);
         require(furnace != null, "The restored heat furnace disappeared during the resumed job");
         // The conservation ledger runs on every world tick, including the ticks where the restored
@@ -724,6 +735,9 @@ public final class HeatRestartProcessingTest {
         require(countAllItems(level, inputBuses) == 0,
                 "Input reappeared during the hold: " + inventory(level, inputBuses));
         if (++stable >= HOLD_TICKS) {
+            // One result marker for both independent fixtures: the original thermal batch and the
+            // low-rate conductor companion must both be successful before PASS is written.
+            if (!HeatConductorRestartHarness.isResolved()) return;
             complete(server, true, "Completed and held exactly one real stone for " + HOLD_TICKS
                     + " ticks with no repeat consumption or duplicated product: " + snapshot(level, furnace));
         }
@@ -1292,7 +1306,9 @@ public final class HeatRestartProcessingTest {
     private static void complete(MinecraftServer server, boolean pass, String message) {
         if (finished) return;
         finished = true;
-        LOG.append(message).append('\n').append(pass ? "PASS\n" : "FAIL\n");
+        LOG.append(message).append('\n')
+                .append(HeatConductorRestartHarness.describe()).append('\n')
+                .append(pass ? "PASS\n" : "FAIL\n");
         try {
             Files.writeString(Path.of(System.getProperty("sq.test.result")), LOG, StandardCharsets.UTF_8);
         } catch (Exception failure) {

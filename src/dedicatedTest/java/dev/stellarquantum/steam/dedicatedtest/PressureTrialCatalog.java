@@ -83,7 +83,7 @@ final class PressureTrialCatalog {
     static final List<CraftingPage> CRAFTING_PAGES = List.of(
             MACHINE_PAGES.get(0), MACHINE_PAGES.get(1), MACHINE_PAGES.get(2),
             new CraftingPage("shaped/vacuum_tube_core",
-                    NAMESPACE + ":vacuum_tube_component", 4));
+                    NAMESPACE + ":vacuum_tube_component", 1));
 
     private static final String COMPONENT = NAMESPACE + ":vacuum_tube_component";
     private static final String PRESSURE_PIPE = NAMESPACE + ":bronze_pressure_pipe";

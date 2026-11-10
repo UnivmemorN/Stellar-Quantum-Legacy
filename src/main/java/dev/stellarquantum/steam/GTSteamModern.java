@@ -33,6 +33,8 @@ public final class GTSteamModern {
         SteamRubberCasingBlocks.init();
         // The final thermal utility casing must also exist before Forge's block registry event.
         HeatUtilityBlocks.init();
+        // The ten copper heat conductors share the player-facing thermal line.
+        CopperHeatPipes.init();
         // The four primitive-combustor casings must be registered before Forge's block event,
         // exactly like every other block of the addon.
         PrimitiveCombustorBlocks.init();
@@ -107,6 +109,9 @@ public final class GTSteamModern {
             event.accept(PrimitiveHatches.EXPORT_HATCH.asStack());
             event.accept(SteamProcessHatches.IMPORT_HATCH.asStack());
             event.accept(SteamProcessHatches.EXPORT_HATCH.asStack());
+        }
+        if (event.getTab() == GTCreativeModeTabs.MATERIAL_PIPE.get()) {
+            CopperHeatPipes.ALL.forEach(pipe -> event.accept(pipe.asStack()));
         }
         if (event.getTab() == GTCreativeModeTabs.ITEM.get()) {
             event.accept(SteamItems.ULV_ELECTRIC_MOTOR.asStack());

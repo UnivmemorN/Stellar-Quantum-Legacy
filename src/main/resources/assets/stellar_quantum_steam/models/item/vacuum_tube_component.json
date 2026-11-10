@@ -1,6 +1,6 @@
 {
   "textures": {
-    "layer0": "gtceu:item/vacuum_tube"
+    "layer0": "stellar_quantum_steam:item/vacuum_tube_component"
   },
   "parent": "minecraft:item/generated"
 }

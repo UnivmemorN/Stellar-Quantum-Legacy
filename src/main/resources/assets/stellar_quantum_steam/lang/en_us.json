@@ -422,5 +422,16 @@
   "stellar_quantum_steam.pressure.completion_blocked": "Pressure change would leave the safe range",
   "stellar_quantum_steam.pressure.emi": "Pressure: %s Pa",
   "item.stellar_quantum_steam.impregnated_substrate": "Impregnated Substrate",
-  "material.stellar_quantum_steam.phenolic_resin": "Phenolic Resin"
+  "material.stellar_quantum_steam.phenolic_resin": "Phenolic Resin",
+  "block.stellar_quantum_steam.copper_heat_conductor_single": "Copper Heat Conductor (Single)",
+  "block.stellar_quantum_steam.copper_heat_conductor_double": "Copper Heat Conductor (Double)",
+  "block.stellar_quantum_steam.copper_heat_conductor_quadruple": "Copper Heat Conductor (Quadruple)",
+  "block.stellar_quantum_steam.copper_heat_conductor_octal": "Copper Heat Conductor (Octal)",
+  "block.stellar_quantum_steam.copper_heat_conductor_hex": "Copper Heat Conductor (Hex)",
+  "block.stellar_quantum_steam.insulated_copper_heat_conductor_single": "Insulated Copper Heat Conductor (Single)",
+  "block.stellar_quantum_steam.insulated_copper_heat_conductor_double": "Insulated Copper Heat Conductor (Double)",
+  "block.stellar_quantum_steam.insulated_copper_heat_conductor_quadruple": "Insulated Copper Heat Conductor (Quadruple)",
+  "block.stellar_quantum_steam.insulated_copper_heat_conductor_octal": "Insulated Copper Heat Conductor (Octal)",
+  "block.stellar_quantum_steam.insulated_copper_heat_conductor_hex": "Insulated Copper Heat Conductor (Hex)",
+  "stellar_quantum_steam.heat_pipe.tooltip": "Maximum flow %1$s HU/t, loss %2$s%% per block, maximum temperature %3$s K."
 }

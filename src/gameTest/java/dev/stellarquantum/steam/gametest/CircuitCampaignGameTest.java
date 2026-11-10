@@ -51,16 +51,16 @@ public final class CircuitCampaignGameTest {
             "stellar_quantum_steam:raw_coal_tar", "stellar_quantum_steam:phenolic_resin");
 
     /**
-     * True simulation ticks one extra {@link CampaignSteam} batch can occupy: the real 150 t
-     * steam-centrifuge pass, two 400 t bronze alloy-smelter ingot runs and two 140 t plate runs.
-     * The phenolic profile runs {@link CampaignSteam#PHENOLIC_EXTRA_BATCHES} of these batches, so
-     * the campaign cap grows by exactly that measured work. This only raises the ceiling for the
-     * isolated campaign test; every stage-local deadline and the ordinary profile stay unchanged,
-     * and no recipe is shortened.
+     * The original 800,000-tick budget already covers 240 of the old 1,230-tick resin batches.
+     * Each replacement batch now coagulates for 200 + 400 ticks and centrifuges four whey
+     * inputs at 75 ticks each in place of its old 150-tick resin centrifugation. The grinder
+     * runs beside the whey centrifuge, and the ingot and plate smelting steps are unchanged.
      */
-    private static final int EXTRA_BATCH_TICKS = 1_230;
+    private static final int OLD_BATCH_TICKS = 1_230;
+    private static final int EXTRA_COAGULATION_TICKS = 200 + 400 + 4 * 75 - 150;
     private static final int TIMEOUT_TICKS = 800_000
-            + CampaignSteam.PHENOLIC_EXTRA_BATCHES * EXTRA_BATCH_TICKS;
+            + CampaignSteam.PHENOLIC_EXTRA_BATCHES * OLD_BATCH_TICKS
+            + (CampaignSteam.BATCHES + CampaignSteam.PHENOLIC_EXTRA_BATCHES) * EXTRA_COAGULATION_TICKS;
 
     private CircuitCampaignGameTest() {}
 

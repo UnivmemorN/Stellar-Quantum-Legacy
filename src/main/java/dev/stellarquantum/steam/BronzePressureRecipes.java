@@ -212,9 +212,9 @@ public final class BronzePressureRecipes {
      * bronze tier.
      */
     private static void addCraftingRecipes(Consumer<FinishedRecipe> provider) {
-        // PrimitiveCircuits.java: tin foil + glass tube + lead single wire -> 4 components.
+        // GTQT 1.8.7 (e3a0f86), PrimitiveCircuits.java: 2 tin foil + glass tube + 3 lead wires; port output adjusted to 1 component.
         VanillaRecipeHelper.addShapedRecipe(provider, id("vacuum_tube_core"),
-                SteamItems.VACUUM_TUBE_COMPONENTS.asStack(4),
+                SteamItems.VACUUM_TUBE_COMPONENTS.asStack(),
                 "FGF", "WWW",
                 'F', material(TagPrefix.foil, GTMaterials.Tin),
                 'G', GTItems.GLASS_TUBE.asStack(),

@@ -222,15 +222,15 @@ final class PressureLabContract {
         ItemStack handcrafted = coreHandcraft.getResultItem(h.getLevel().registryAccess());
         h.assertTrue(coreHandcraft.getType() == RecipeType.CRAFTING
                         && handcrafted.is(SteamItems.VACUUM_TUBE_COMPONENTS.get())
-                        && handcrafted.getCount() == 4,
-                CORE_HANDCRAFT_RECIPE + " must hand-craft four vacuum tube cores, found "
+                        && handcrafted.getCount() == 1,
+                CORE_HANDCRAFT_RECIPE + " must hand-craft one vacuum tube core, found "
                         + handcrafted);
 
         GTRecipe heatCore = requiredGt(h, HEAT_CORE_RECIPE,
                 ElectronicHeatRecipes.ELECTRONIC_PROCESSOR_RECIPES);
         h.assertTrue(CoalTestRig.outputItem(heatCore,
-                        SteamItems.VACUUM_TUBE_COMPONENTS.get()) == 1,
-                HEAT_CORE_RECIPE + " must keep producing one vacuum tube core");
+                        SteamItems.VACUUM_TUBE_COMPONENTS.get()) == 4,
+                HEAT_CORE_RECIPE + " must produce four vacuum tube cores");
 
         GTRecipe nativeTube = requiredGt(h, NATIVE_TUBE_ASSEMBLER,
                 GTRecipeTypes.ASSEMBLER_RECIPES);

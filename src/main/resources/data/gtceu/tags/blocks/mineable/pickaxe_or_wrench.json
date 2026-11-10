@@ -9,6 +9,16 @@
     "stellar_quantum_steam:item_firebox",
     "stellar_quantum_steam:fluid_firebox",
     "stellar_quantum_steam:heat_evaporation_pond",
-    "stellar_quantum_steam:basic_serpentine"
+    "stellar_quantum_steam:basic_serpentine",
+    "stellar_quantum_steam:copper_heat_conductor_single",
+    "stellar_quantum_steam:copper_heat_conductor_double",
+    "stellar_quantum_steam:copper_heat_conductor_quadruple",
+    "stellar_quantum_steam:copper_heat_conductor_octal",
+    "stellar_quantum_steam:copper_heat_conductor_hex",
+    "stellar_quantum_steam:insulated_copper_heat_conductor_single",
+    "stellar_quantum_steam:insulated_copper_heat_conductor_double",
+    "stellar_quantum_steam:insulated_copper_heat_conductor_quadruple",
+    "stellar_quantum_steam:insulated_copper_heat_conductor_octal",
+    "stellar_quantum_steam:insulated_copper_heat_conductor_hex"
   ]
 }

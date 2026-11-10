@@ -1,15 +1,17 @@
-# GTSteam Modern 玩家包 R3
+# GTSteam Modern 玩家包 R4
 
-使用 Java 17、Minecraft 1.20.1 和 Forge 47.4.18。下载后，在 HMCL 或 Prism Launcher 中导入文件。多人游戏请使用同一版包。[下载玩家包 R3](../pack/GTSteam-Modern-1.20.1-e891981-r3.mrpack)
+使用 Java 17、Minecraft 1.20.1 和 Forge 47.4.18。下载后，在 HMCL 或 Prism Launcher 中导入文件。多人游戏请使用同一版包。[下载玩家包 R4](../pack/GTSteam-Modern-1.20.1-copper-r4.mrpack)
 
-R3 固定使用 GTM 7.5.3，默认启用电路替换和青铜压力线。酚醛试验默认关闭。仓库是私有的，可以直接把下载的玩家包文件发给朋友。[历史玩家包 R2](../pack/GTSteam-Modern-1.20.1-a916fe7-r2.mrpack)
+R4 固定使用 GTM 7.5.3，默认启用电路替换和青铜压力线。酚醛试验默认关闭。仓库是私有的，可以直接把下载的玩家包文件发给朋友。[历史玩家包 R3](../pack/GTSteam-Modern-1.20.1-e891981-r3.mrpack) · [历史玩家包 R2](../pack/GTSteam-Modern-1.20.1-a916fe7-r2.mrpack)
 
-### R3 校验
+R4 新增五种管径的普通铜导热管和对应的隔热管。青铜研磨机现在每研磨 1 个生橡胶沉淀锭就产出 3 份生橡胶粉。真空管组件每批产量为手工 1 个、热电子加工台 4 个、铜线装配 2 个、退火铜线装配 4 个。单人与多人使用同一套配方。[管网额定流量与损耗](thermal-system.md#铜导热管网)
 
-- 源码提交 `e891981ecf57e4c63b6b9cfb288d3eb68586cc75`
-- 外层 .mrpack SHA-256 `254e2a1042924b68fc8e0feb39055ce971755e806273317efc15c2a8a3ed532a`
-- 内嵌附属 SHA-256 `7cde26079c5d192d71adec441af3f296f8954912c9d7aef5da7b0e89ac51c4a6`
-- 清单 SHA-256 `593cd25477584cffc69533145c880e9ff48f3eaec2c9ac5742d237277ac5d647`
+### R4 校验
+
+- 清单版本 `0.1.0-dev-copper-r4`
+- 外层 .mrpack SHA-256 `c78327ab707b5f0159ead66a057d0b65fbb8782a582283d2d3c7da47836e939e`
+- 内嵌附属 SHA-256 `efbe9259c6f49f658d3573dcfba0855431dedb0c8fd3774d4a9f075b85189871`
+- 清单 SHA-256 `cfa481053f95a6ad94d1e10321985a55f0f0998d289d2393a5949f6bb8fa9787`
 
 锁定清单见 [pack/modrinth.index.json](../pack/modrinth.index.json)，其中列出 11 个下载文件的 SHA-1 与 SHA-512。
 
@@ -19,7 +21,7 @@ R3 固定使用 GTM 7.5.3，默认启用电路替换和青铜压力线。酚醛�
 
 ## 辅助模组
 
-| 用途 | R3 安装内容 | 安装位置 |
+| 用途 | R4 安装内容 | 安装位置 |
 | --- | --- | --- |
 | 连锁采集 | Ore Excavation 1.13.170。默认按住 R 采掘，可在控制设置中搜索 Excavate 改键。 | 客户端和服务端 |
 | 渲染和光影 | Embeddium 0.3.31、Oculus 1.8.0。要使用着色器，可把自选光影包放入实例的 `shaderpacks`。 | 仅客户端 |
@@ -27,7 +29,7 @@ R3 固定使用 GTM 7.5.3，默认启用电路替换和青铜压力线。酚醛�
 | 内存和加载优化 | FerriteCore 6.0.1、ModernFix 5.27.15 | 客户端和服务端 |
 | 配方、方块信息、中文搜索 | EMI 1.1.22、Jade 11.13.2、通用拼音搜索 4.6.3 | 客户端装三项，服务端装 Jade |
 
-本机 GTSW 1.0.2 使用上述渲染及内存优化组合，连锁采集用 FTB Ultimine 2001.1.8。FTB 对包含其模组的整合包限定了 CurseForge 分发渠道，所以 R3 沿用 Ore Excavation。整合包通过作者的 Modrinth 下载源取得第三方文件。[GTSW 官方发行](https://www.curseforge.com/minecraft/modpacks/stellarisworkshop/files/all) · [FTB 许可](https://feed-the-beast.com/raw/docs/mod-license) · [Ore Excavation 发行版本](https://modrinth.com/mod/ore-excavation/version/Rh4rH5QS)
+本机 GTSW 1.0.2 使用上述渲染及内存优化组合，连锁采集用 FTB Ultimine 2001.1.8。FTB 对包含其模组的整合包限定了 CurseForge 分发渠道，所以 R4 沿用 Ore Excavation。整合包通过作者的 Modrinth 下载源取得第三方文件。[GTSW 官方发行](https://www.curseforge.com/minecraft/modpacks/stellarisworkshop/files/all) · [FTB 许可](https://feed-the-beast.com/raw/docs/mod-license) · [Ore Excavation 发行版本](https://modrinth.com/mod/ore-excavation/version/Rh4rH5QS)
 
 ## 电路替换与青铜压力线的当前默认
 
@@ -37,10 +39,10 @@ R3 固定使用 GTM 7.5.3，默认启用电路替换和青铜压力线。酚醛�
 | --- | --- |
 | 基础／优质电子电路，LV／MV 成品 | 两条原生工作台配方被移除。热力电子处理器可制作两档成品。GTM 电路组装机仍可分别用熔锡、焊锡合金生产，合计四条。 |
 | 覆膜印刷电路基板，LV 成品的原料 | 原生手工基础板配方被移除。热力化学反应釜和普通装配机 `gtceu:assembler/basic_circuit_board` 均可生产。 |
-| 酚醛树脂印刷电路基板，MV 成品的原料 | 默认保留 GTM 银线工作台配方 `gtceu:shaped/good_circuit_board`，以及过硫酸盐和氯化铁两种化学蚀刻；酚醛模式会移除 GTM 的 `gtceu:assembler/phenolic_board` 并由本地酚醛链供板。 |
+| 酚醛树脂印刷电路基板，MV 成品的原料 | 默认保留 GTM 银线工作台配方 `gtceu:shaped/good_circuit_board`，以及过硫酸盐和氯化铁两种化学蚀刻；酚醛模式会移除 GTM 的 `gtceu:assembler/phenolic_board` 并由本模组的酚醛链供板。 |
 | 成品真空管 | 原生手工真空管被移除；青铜真空腔在 20,000 Pa 下制管，进入 LV 后由装配机批量制管。GTM 的普通装配机真空管路线保留。 |
 
-SteamTech 1.9.0 替换的是 LV／MV 成品的手工入口；同一代 GregTech 自己注册了电路组装机路线。若设计目标改为热力独占成品，需要额外移除 `gtceu:circuit_assembler/electronic_circuit_lv`、`gtceu:circuit_assembler/electronic_circuit_mv` 及各自的 `_soldering_alloy` 变体。酚醛模式现已提供本地热制 MV 基板并移除 `gtceu:assembler/phenolic_board`；默认仍保留 GTM 基板路线，因此首枚 MV 电路不依赖该可选模式。以上对照以可核实的 SteamTech 和 GregTech 1.9.0 源码为限。[SteamTech 原配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/chain/ULVCircuitChain.java#L45-L68) · [旧版电路组装机](https://github.com/GTQT/GregTech/blob/1d6dcad959021ec1530238620211f55aef471daf/src/main/java/gregtech/loaders/recipe/CircuitRecipes.java#L1023-L1056) · [GTM 基板配方](https://github.com/GregTechCEu/GregTech-Modern/blob/91a79b8a7a2b62ec6277423e6c0ded4af89a831e/src/main/java/com/gregtechceu/gtceu/data/recipe/misc/CircuitRecipes.java#L778-L820)
+SteamTech 1.9.0 替换的是 LV／MV 成品的手工入口；同一代 GregTech 自己注册了电路组装机路线。若设计目标改为热力独占成品，需要额外移除 `gtceu:circuit_assembler/electronic_circuit_lv`、`gtceu:circuit_assembler/electronic_circuit_mv` 及各自的 `_soldering_alloy` 变体。酚醛模式现已提供热制 MV 基板的配方并移除 `gtceu:assembler/phenolic_board`；默认仍保留 GTM 基板路线，因此首枚 MV 电路不依赖该可选模式。以上对照以可核实的 SteamTech 和 GregTech 1.9.0 源码为限。[SteamTech 原配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/chain/ULVCircuitChain.java#L45-L68) · [旧版电路组装机](https://github.com/GTQT/GregTech/blob/1d6dcad959021ec1530238620211f55aef471daf/src/main/java/gregtech/loaders/recipe/CircuitRecipes.java#L1023-L1056) · [GTM 基板配方](https://github.com/GregTechCEu/GregTech-Modern/blob/91a79b8a7a2b62ec6277423e6c0ded4af89a831e/src/main/java/com/gregtechceu/gtceu/data/recipe/misc/CircuitRecipes.java#L778-L820)
 
 ## 对照「蒸汽＋ULV 时代」设计图
 
@@ -48,7 +50,7 @@ SteamTech 1.9.0 替换的是 LV／MV 成品的手工入口；同一代 GregTech 
 
 | 图中的连接 | 按现有代码游玩时会发生什么 |
 | --- | --- |
-| 凝固缸 → 树脂处理 → 橡胶 | 凝固缸、乳胶和树脂处理、专用硫化工艺已移植。1.9 自己另有黏性树脂离心配方，每份产 3 份生橡胶粉和 100 mB 胶水。现代包可接青铜蒸汽合金炉加硫制橡胶。专用压机已接乳胶粉，但旧 GregTech 压机另有生橡胶粉、生丁苯橡胶粉和聚二甲基硅氧烷粉三组输入，当前附属的压机未注册这三组。 |
+| 凝固缸 → 树脂处理 → 橡胶 | 凝固缸、乳胶和树脂处理、专用硫化工艺已移植。R4 将黏性树脂送入凝固缸制浆和盐析，每个沉淀锭研磨成 3 份生橡胶粉，接青铜蒸汽合金炉加硫制橡胶。乳清另行离心可回收胶水和盐水。专用压机已接乳胶粉，但旧 GregTech 压机另有生橡胶粉、生丁苯橡胶粉和聚二甲基硅氧烷粉三组输入，当前附属的压机未注册这三组。 |
 | 农业发酵 → 种子油 → 蜡封木板 → 覆膜基板 | 种子油浸木板、加黏性树脂制覆膜基板，以及热化学釜制覆膜印刷电路基板均已实现。旧 GregTech 和 GTM 都可以直接萃取种子油，例如每份小麦种子产 10 mB。已核对的发酵配方产发酵生物质，未找到发酵产生种子油的直接配方。普通装配机另可用普通木板、4 张铜箔和 100 mB 胶水直接做覆膜印刷电路基板。 |
 | 杂酚油 → 热力锅炉 → 热电子加工台 | 杂酚油可以供流体热源产 HU。热力蒸汽锅炉消耗 HU 和水产蒸汽；热力电子处理器从热输入仓取 HU。旧版和移植版的处理器控制器都由 4 个 ULV 机械臂、2 个 ULV 传送带、2 件 ULV 电路和 1 个坚固钢机壳合成。它能独立接入达到温度与供热要求的热源。 |
 | 压力系统 → 真空管／ULV 电路 | 可核实的旧 GTQT-Core 有蒸汽喷射真空泵和真空腔。现代附属现在常驻移植这条路线：青铜泵把腔压抽到 20,000 Pa，真空腔制管，进入 LV 后由装配机批量制管。原生手工真空管已移除，GTM 的普通装配机真空管路线保留。GTM 的 ULV 电路标签收录真空管和 NAND 芯片，真空管可直接填入 ULV 电路槽。 |
@@ -62,7 +64,7 @@ SteamTech 1.9.0 替换的是 LV／MV 成品的手工入口；同一代 GregTech 
 
 ## 待补的淋雨测试
 
-R3 沿用 GTM 的 `config/gtceu.yaml` 默认值 `machines.shouldWeatherOrTerrainExplosion: false`，本机 GTSW 1.0.2 设为 `true`。开启后，普通分级电机和电力能源仓在服务端加载时订阅天气检查，内部有 EU 即可触发，空闲状态也在检查范围。天气判定检查机器本格和东南西北四个邻格。旁边有一格淋雨时，只遮机器正上方仍有风险。普通雨和雷雨均有随机分支，结果可能是起火或爆炸。[GTM 天气及流体判定](https://github.com/GregTechCEu/GregTech-Modern/blob/91a79b8a7a2b62ec6277423e6c0ded4af89a831e/src/main/java/com/gregtechceu/gtceu/api/machine/feature/IExplosionMachine.java#L23-L60)
+R4 沿用 GTM 的 `config/gtceu.yaml` 默认值 `machines.shouldWeatherOrTerrainExplosion: false`，本机 GTSW 1.0.2 设为 `true`。开启后，普通分级电机和电力能源仓在服务端加载时订阅天气检查，内部有 EU 即可触发，空闲状态也在检查范围。天气判定检查机器本格和东南西北四个邻格。旁边有一格淋雨时，只遮机器正上方仍有风险。普通雨和雷雨均有随机分支，结果可能是起火或爆炸。[GTM 天气及流体判定](https://github.com/GregTechCEu/GregTech-Modern/blob/91a79b8a7a2b62ec6277423e6c0ded4af89a831e/src/main/java/com/gregtechceu/gtceu/api/machine/feature/IExplosionMachine.java#L23-L60)
 
 | 后续用例 | 验收重点 |
 | --- | --- |

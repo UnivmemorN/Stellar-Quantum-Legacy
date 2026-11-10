@@ -1,5 +1,14 @@
 package dev.stellarquantum.steam.gametest;
 
+import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
+import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
+import com.gregtechceu.gtceu.common.data.GTMaterials;
+import com.gregtechceu.gtceu.common.data.GTBlocks;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.resources.ResourceLocation;
+import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
@@ -9,7 +18,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 /**
  * The permanent bronze pressure line's real survival run in the isolated pressure profile.
  *
- * <p>One physically smelted glass tube becomes four hand-crafted cores; two 200 mB glue batches run
+ * <p>Four physically smelted glass tubes become four hand-crafted cores; two 200 mB glue batches run
  * in the atmospheric chamber at 1200 working ticks each; the 20 kPa batch is proved inert at
  * atmosphere; the real ejector pumps the connected pipe/chamber below 20500 Pa; the pipe is
  * detached and the sealed chamber completes the two-tube batch at exactly 400 working ticks with
@@ -21,6 +30,37 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 public final class BronzePressureTrialGameTest {
 
     private BronzePressureTrialGameTest() {}
+
+    @GameTest(template = "pressure_workshop", batch = "bronze_pressure_trial_contract")
+    public static void ulvHullAndPortsHaveNoRubberDependency(GameTestHelper h) {
+        var stock = new CampaignStock(h);
+        // Only the exact raw metal forms, ULV casing, containers and hand tools are supplied.
+        stock.put(ChemicalHelper.get(
+                TagPrefix.plate,
+                GTMaterials.RedAlloy, 8));
+        stock.put(ChemicalHelper.get(
+                TagPrefix.plate,
+                GTMaterials.Iron, 4));
+        stock.put(ChemicalHelper.get(
+                TagPrefix.wireGtSingle,
+                GTMaterials.RedAlloy, 4));
+        stock.put(GTBlocks.MACHINE_CASING_ULV.asStack(2));
+        stock.put(new ItemStack(Items.CHEST));
+        stock.put(new ItemStack(Items.GLASS));
+        for (String tool : List.of("iron_hammer", "iron_crowbar")) {
+            stock.put(new ItemStack(
+                    ForgeRegistries.ITEMS.getValue(
+                            ResourceLocation.parse("gtceu:" + tool))));
+        }
+        h.assertTrue(h.getLevel().getRecipeManager().byKey(
+                ResourceLocation.parse("gtceu:shaped/ulv_machine_hull")).isEmpty(),
+                "The insulated-wire workbench hull recipe must be replaced");
+        var bus = stock.make("gtceu:ulv_input_bus", 1);
+        var hatch = stock.make("gtceu:ulv_input_hatch", 1);
+        h.assertTrue(!bus.isEmpty() && !hatch.isEmpty(),
+                "Raw plates and bare wires must craft both ULV input ports without rubber");
+        h.succeed();
+    }
 
     /** Fast contract check: zero circuits/machines, canonical routes and one mined diamond. */
     @GameTest(template = "pressure_workshop", batch = "bronze_pressure_trial_contract",
@@ -52,7 +92,7 @@ public final class BronzePressureTrialGameTest {
         PressureLabFixture lab = new PressureLabFixture(h, stock);
 
         GameTestSequence q = h.startSequence();
-        CampaignGlass.append(q, stock, 1);
+        CampaignGlass.append(q, stock, 4);
         q.thenExecute(lab::placeMachines)
                 .thenExecute(lab::craftCores)
                 .thenExecute(lab::beginGlueBatch)

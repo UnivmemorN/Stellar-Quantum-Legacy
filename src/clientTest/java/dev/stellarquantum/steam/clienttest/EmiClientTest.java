@@ -100,6 +100,7 @@ public final class EmiClientTest {
             "gtceu:extractor/raw_rubber_from_slime",
             "gtceu:centrifuge/sticky_resin_separation",
             "gtceu:centrifuge/rubber_log_separation",
+            "gtceu:macerator/macerate_raw_rubber_precipitate_ingot",
             "gtceu:extractor/extract_latex_dust",
             "gtceu:extractor/extract_resin_dust");
     /**

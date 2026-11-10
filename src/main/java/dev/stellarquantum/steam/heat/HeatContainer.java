@@ -50,6 +50,9 @@ public class HeatContainer extends NotifiableRecipeHandlerTrait<Long> implements
     /** Sentinel used when no world is available; it is never a valid game time. */
     private static final long NO_WORLD = Long.MIN_VALUE;
 
+    /** Upper bound of the persisted pipe-loss fraction; 10_000 would mean a 100 % loss. */
+    public static final int MAX_LOSS_REMAINDER = 9_999;
+
     private final long capacity;
     private final int maxTemperature;
     private final long inputLimit;
@@ -63,6 +66,15 @@ public class HeatContainer extends NotifiableRecipeHandlerTrait<Long> implements
     @Persisted
     @DescSynced
     private int temperature = HeatMath.ROOM_TEMPERATURE;
+
+    /**
+     * Persisted pipe-loss fraction carried between sends, in 1/10_000 HU. It is deliberately
+     * not synced: the value only affects the server-side transfer bookkeeping. A save written
+     * before this field existed loads the field's zero default, which is the documented
+     * start-from-zero-remainder behaviour.
+     */
+    @Persisted
+    private int remainder;
 
     // Runtime-only quotas. These must never be persisted or synced.
     private long quotaEpoch = NO_WORLD;
@@ -103,6 +115,7 @@ public class HeatContainer extends NotifiableRecipeHandlerTrait<Long> implements
         super.onMachineLoad();
         this.heatStored = getHeatStored();
         this.temperature = getTemperature();
+        this.remainder = Math.max(0, Math.min(MAX_LOSS_REMAINDER, this.remainder));
         this.quotaEpoch = NO_WORLD;
         this.inputUsedThisTick = 0L;
         this.outputUsedThisTick = 0L;
@@ -215,6 +228,46 @@ public class HeatContainer extends NotifiableRecipeHandlerTrait<Long> implements
         this.heatStored = newStored;
         markChanged();
         return changed;
+    }
+
+    //////////////////////////////////////////////////////////////////////
+    // Pipe-loss remainder
+    //////////////////////////////////////////////////////////////////////
+
+    /** Current carried pipe-loss fraction in 1/10_000 HU, always inside {@code [0, 9_999]}. */
+    public int getLossRemainder() {
+        return Math.max(0, Math.min(MAX_LOSS_REMAINDER, remainder));
+    }
+
+    /**
+     * Replaces the carried pipe-loss fraction after a committed pipe send.
+     *
+     * <p>The value is clamped to the representable range. A changed value dirties the owning
+     * machine so the fraction survives a save/reload; the field is never synced to clients.</p>
+     */
+    public void setLossRemainder(int value) {
+        int clamped = Math.max(0, Math.min(MAX_LOSS_REMAINDER, value));
+        if (this.remainder == clamped) return;
+        this.remainder = clamped;
+        markChanged();
+    }
+
+    /**
+     * Returns HU that was extracted for a pipe send whose receiver ultimately accepted less than
+     * predicted. The matching output quota is returned as well when the refund happens in the
+     * same game tick; the HU itself is never voided.
+     *
+     * @return the amount actually restored to the store
+     */
+    public long restoreExtractedHeat(long amount) {
+        if (amount <= 0L) return 0L;
+        long restored = changeHeat(amount);
+        if (restored <= 0L) return 0L;
+        long epoch = currentEpoch();
+        if (epoch == NO_WORLD || quotaEpoch == epoch) {
+            this.outputUsedThisTick = Math.max(0L, this.outputUsedThisTick - restored);
+        }
+        return restored;
     }
 
     /**

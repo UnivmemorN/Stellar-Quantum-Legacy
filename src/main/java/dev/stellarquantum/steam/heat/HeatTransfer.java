@@ -2,11 +2,16 @@ package dev.stellarquantum.steam.heat;
 
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
 
+import dev.stellarquantum.steam.CopperHeatPipeBlock;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.common.util.LazyOptional;
+
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 /**
  * Server-side neighbour transfer for heat hosts.
@@ -17,18 +22,19 @@ import net.minecraftforge.common.util.LazyOptional;
  * on the face that touches the sender, and its own side rules are enforced by the capability
  * view.</p>
  *
- * <p>Concrete data flow per face:</p>
- * <ol>
- *   <li>simulate the receiver to learn what it would accept,</li>
- *   <li>simulate the sender to learn what the output quota still allows,</li>
- *   <li>extract the accepted amount from the sender,</li>
- *   <li>insert that exact amount into the receiver; if the receiver accepts less than was
- *       extracted, the remainder is returned to the sender as an internal change.</li>
- * </ol>
+ * <p>Each output face takes one of two paths:</p>
+ * <ul>
+ *   <li>a directly adjacent heat node keeps the original data flow: simulate the receiver,
+ *       simulate the sender quota, extract, then insert exactly the accepted amount and return
+ *       any remainder to the sender;</li>
+ *   <li>a copper heat pipe (which has no block entity) routes through the pipe network, see
+ *       {@link HeatPipeTransfer}. The pipe branch is checked before the direct neighbour block
+ *       entity lookup, so direct neighbours are byte-for-byte unaffected.</li>
+ * </ul>
  *
- * <p>Simulations never charge quota, change temperature or dirty the machines. The net HU
- * moved is conserved exactly and only the receiver's actual acceptance leaves the sender.
- * Unloaded neighbour chunks are skipped without ever being loaded.</p>
+ * <p>Simulations never charge quota, change temperature or dirty the machines, and the net HU
+ * moved is conserved exactly. Unloaded neighbour chunks are skipped without ever being loaded.
+ * A route overheat is applied only after a real delivery.</p>
  */
 public final class HeatTransfer {
 
@@ -36,7 +42,7 @@ public final class HeatTransfer {
 
     private HeatTransfer() {}
 
-    /** Transfers heat to loaded neighbours. No-op on the client and for invalid hosts. */
+    /** Transfers heat to loaded neighbours and pipe networks. No-op on the client / invalid hosts. */
     public static void tick(IHeatHost host) {
         if (!(host instanceof MetaMachine machine)) return;
         Level level = machine.getLevel();
@@ -49,6 +55,7 @@ public final class HeatTransfer {
 
         BlockPos origin = machine.getPos();
         int sourceTemperature = container.getTemperature();
+        Set<BlockPos> usedRouteSegments = null;
 
         for (Direction side : SIDES) {
             if (!host.canOutputHeat(side)) continue;
@@ -59,6 +66,19 @@ public final class HeatTransfer {
 
             BlockPos targetPos = origin.relative(side);
             if (!level.isLoaded(targetPos)) continue;
+
+            // Pipes have no block entity, so the pipe branch must run before getBlockEntity.
+            if (level.getBlockState(targetPos).getBlock() instanceof CopperHeatPipeBlock) {
+                // The damage set only exists for a route that can actually overheat.
+                if (sourceTemperature > HeatPipeTransfer.OVERHEAT_TEMPERATURE &&
+                        usedRouteSegments == null) {
+                    usedRouteSegments = new LinkedHashSet<>();
+                }
+                HeatPipeTransfer.transferFace(level, machine, container, targetPos, sourceTemperature,
+                        usedRouteSegments);
+                continue;
+            }
+
             BlockEntity neighbor = level.getBlockEntity(targetPos);
             if (neighbor == null) continue;
 
@@ -79,6 +99,13 @@ public final class HeatTransfer {
                 // was extracted but not accepted, so no heat is ever created or voided.
                 container.changeHeat(taken - given);
             }
+        }
+
+        // Legacy route overheat: only segments that actually carried heat this tick are damaged,
+        // and only after the delivery succeeded. Simulations and rejected endpoints never reach
+        // this branch because it requires a non-empty used-segment set.
+        if (usedRouteSegments != null && !usedRouteSegments.isEmpty()) {
+            HeatPipeTransfer.damageOverheatedRoute(level, sourceTemperature, usedRouteSegments);
         }
     }
 }

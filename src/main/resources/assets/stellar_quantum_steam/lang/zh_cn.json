@@ -422,5 +422,16 @@
   "stellar_quantum_steam.pressure.completion_blocked": "压力变化将超出安全范围",
   "stellar_quantum_steam.pressure.emi": "压力：%s Pa",
   "item.stellar_quantum_steam.impregnated_substrate": "浸渍基板",
-  "material.stellar_quantum_steam.phenolic_resin": "酚醛树脂"
+  "material.stellar_quantum_steam.phenolic_resin": "酚醛树脂",
+  "block.stellar_quantum_steam.copper_heat_conductor_single": "铜导热管（单股）",
+  "block.stellar_quantum_steam.copper_heat_conductor_double": "铜导热管（双股）",
+  "block.stellar_quantum_steam.copper_heat_conductor_quadruple": "铜导热管（四股）",
+  "block.stellar_quantum_steam.copper_heat_conductor_octal": "铜导热管（八股）",
+  "block.stellar_quantum_steam.copper_heat_conductor_hex": "铜导热管（十六股）",
+  "block.stellar_quantum_steam.insulated_copper_heat_conductor_single": "隔热铜导热管（单股）",
+  "block.stellar_quantum_steam.insulated_copper_heat_conductor_double": "隔热铜导热管（双股）",
+  "block.stellar_quantum_steam.insulated_copper_heat_conductor_quadruple": "隔热铜导热管（四股）",
+  "block.stellar_quantum_steam.insulated_copper_heat_conductor_octal": "隔热铜导热管（八股）",
+  "block.stellar_quantum_steam.insulated_copper_heat_conductor_hex": "隔热铜导热管（十六股）",
+  "stellar_quantum_steam.heat_pipe.tooltip": "流量上限 %1$s HU/t，每格热损耗 %2$s%%，耐温 %3$s K"
 }

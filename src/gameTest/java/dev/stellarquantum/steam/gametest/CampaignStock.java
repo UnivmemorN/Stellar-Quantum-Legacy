@@ -165,6 +165,14 @@ final class CampaignStock extends CampaignFluids {
 
     private int recipeSteps;
     private boolean provisioned;
+    private ItemStack coagulatorPlates = ItemStack.EMPTY;
+
+    /** The four treated plates are reserved for the vat while other workbenches spend generic wood. */
+    void issueCoagulatorPlates() {
+        h.assertTrue(coagulatorPlates.getCount() == 4, "The vat must receive its four reserved plates once");
+        put(coagulatorPlates);
+        coagulatorPlates = ItemStack.EMPTY;
+    }
 
     CampaignStock(GameTestHelper h) {
         this.h = h;
@@ -327,6 +335,13 @@ final class CampaignStock extends CampaignFluids {
         supply(GTItems.STICKY_RESIN.asStack(STICKY_RESIN));
         supply(dust, GTMaterials.Sulfur,
                 SULFUR_DUST + (phenolic ? PHENOLIC_EXTRA_SULFUR_DUST : 0));
+        // Raw powdered salts and workshop wood for the two coagulation recipes and its controller.
+        supply(dust, GTMaterials.Trona, CampaignSteam.batches() * CampaignSteam.RESIN);
+        supply(dust, GTMaterials.Salt, CampaignSteam.batches() * CampaignSteam.SALT);
+        coagulatorPlates = ChemicalHelper.get(plate, GTMaterials.TreatedWood, 4);
+        supply(pipeLargeFluid, GTMaterials.TreatedWood, 1);
+        supply(TagPrefix.rotor, GTMaterials.Steel, 1);
+        supply("minecraft:diamond_ore", 2);
         supply(dust, GTMaterials.Sphalerite, SPHALERITE_DUST);
         supply(dust, GTMaterials.Realgar, REALGAR_DUST);
         supply(dust, GTMaterials.Coal, 128);
@@ -388,7 +403,7 @@ final class CampaignStock extends CampaignFluids {
         // Finite fluids. Seed oil, glue, glass and molten tin alloy are deliberately not credited:
         // those are produced or extracted by the campaign from the ingredients above. The phenolic
         // trial credits the extra natural water and lava it has to pay for, and nothing else.
-        int waterMb = WATER_MB + (phenolic ? PHENOLIC_EXTRA_WATER_MB : 0);
+        int waterMb = WATER_MB + CampaignSteam.batches() * CampaignSteam.WATER + (phenolic ? PHENOLIC_EXTRA_WATER_MB : 0);
         int lavaMb = LAVA_MB + (phenolic ? PHENOLIC_EXTRA_LAVA_MB : 0);
         putFluid(GTMaterials.Steam.getFluid(STEAM_MB));
         putFluid(new FluidStack(Fluids.WATER, waterMb));

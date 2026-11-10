@@ -1,0 +1,17 @@
+{
+  "parent": "stellar_quantum_steam:block/copper_heat_pipe/ordinary/base",
+  "elements": [
+    {
+      "from": [ 6, 6, 6 ],
+      "to": [ 10, 10, 10 ],
+      "faces": {
+        "down": { "texture": "#copper", "uv": [ 0, 0, 16, 16 ] },
+        "up": { "texture": "#copper", "uv": [ 0, 0, 16, 16 ] },
+        "north": { "texture": "#copper", "uv": [ 0, 0, 16, 16 ] },
+        "south": { "texture": "#copper", "uv": [ 0, 0, 16, 16 ] },
+        "east": { "texture": "#copper", "uv": [ 0, 0, 16, 16 ] },
+        "west": { "texture": "#copper", "uv": [ 0, 0, 16, 16 ] }
+      }
+    }
+  ]
+}

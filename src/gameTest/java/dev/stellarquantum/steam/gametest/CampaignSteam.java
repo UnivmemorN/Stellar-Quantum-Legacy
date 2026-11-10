@@ -1,11 +1,17 @@
 package dev.stellarquantum.steam.gametest;
 
 import com.gregtechceu.gtceu.GTCEu;
+import com.gregtechceu.gtceu.api.GTValues;
+import com.gregtechceu.gtceu.common.data.GTMachines;
+import dev.stellarquantum.steam.CoagulationTankMachine;
+import dev.stellarquantum.steam.SteamRubberCasingBlocks;
+import dev.stellarquantum.steam.SteamRubberMaterials;
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.api.machine.steam.SimpleSteamMachine;
 import com.gregtechceu.gtceu.api.machine.trait.NotifiableFluidTank;
+import com.gregtechceu.gtceu.api.machine.trait.NotifiableItemStackHandler;
 import com.gregtechceu.gtceu.common.data.GTItems;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.machine.multiblock.part.FluidHatchPartMachine;
@@ -22,6 +28,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraftforge.fluids.FluidStack;
@@ -32,13 +41,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.function.BooleanSupplier;
 
-/**
- * One centrifuge shell and one bronze LP alloy smelter turn banked resin, sulfur and steam into
- * real plates, using the recipes verified by {@link SteamInsulationBootstrapTest}. The baseline
- * campaign runs {@link #BATCHES} real batches; the phenolic epoch runs the same real workshop for
- * {@link #PHENOLIC_EXTRA_BATCHES} extra batches because its machines and insulated cables spend more
- * rubber plates. The workshop banks the glue and proves one plate by making an insulated cable.
- */
+/** Paid resin coagulation, precipitate grinding and whey centrifugation supply rubber and glue. */
 public final class CampaignSteam {
     private static final String CENTRIFUGE_ID = "stellar_quantum_steam:steam_centrifuge";
     private static final String STEAM_HATCH_ID = "gtceu:steam_input_hatch";
@@ -57,28 +60,24 @@ public final class CampaignSteam {
     private static final BlockPos SHELL_POS = new BlockPos(8, 8, 8);
     private static final BlockPos SMELTER_POS = new BlockPos(15, 8, 8);
 
-    // Four single-lane resin recipes fit within the steam hatch's 64,000 mB capacity.
+    private static final BlockPos COAG = new BlockPos(16, 8, 10);
+    private static final BlockPos MILL = new BlockPos(14, 8, 8);
     /** Baseline real workshop batches every campaign mode runs. */
     static final int BATCHES = 240;
-    /**
-     * Phenolic-only extra real workshop batches, run through this same original workshop. The
-     * phenolic machines and their insulated cables spend more rubber plates than the baseline's
-     * 480, so this fixed reserve is the paid route back to a real plate balance instead of
-     * pre-seeding any plate, cable or circuit. Each extra batch is exactly one baseline batch:
-     * 4 sticky resin + 4 sulfur + 44,280 mB steam -> 2 real plates + 400 mB glue. One constant
-     * controls the whole reserve; adjust it when the exact remaining bill is known (initial
-     * reserve: 64 batches = 128 real plates for the EBF, ore rig and first MV).
-     */
+    /** Additional rubber sheets consumed by the real EBF and MV workshop in phenolic mode. */
     static final int PHENOLIC_EXTRA_BATCHES = 64;
     static final int RESIN = 4;
     static final int DUST = 12;
     static final int SULFUR = 4;
     private static final int PLATES = 2;
-    private static final int GLUE = 400;
-    private static final int CENTRIFUGE_STEAM = RESIN * 9_600;
+    static final int WATER = 1000 * RESIN;
+    static final int SALT = 2 * RESIN;
+    private static final int GLUE = 200 * RESIN;
+    private static final int GRIND_STEAM = 100 * RESIN;
+    private static final int CENTRIFUGE_STEAM = RESIN * 4_800;
     private static final int INGOT_STEAM = SULFUR * 1_400;
     private static final int PLATE_STEAM = PLATES * 140;
-    private static final int BATCH_STEAM = CENTRIFUGE_STEAM + INGOT_STEAM + PLATE_STEAM;
+    private static final int BATCH_STEAM = CENTRIFUGE_STEAM + GRIND_STEAM + INGOT_STEAM + PLATE_STEAM;
 
     private CampaignSteam() {}
 
@@ -91,19 +90,31 @@ public final class CampaignSteam {
         int batches = batches();
         Rig[] rig = new Rig[1];
         execute(q, () -> rig[0] = Rig.build(s, batches));
-        q.thenWaitUntil(() -> s.h.assertTrue(rig[0].centrifuge.isFormed(),
-                "Waiting for the steam centrifuge"));
+        long[] placed = { -1 };
+        q.thenWaitUntil(() -> {
+            // GTM schedules structure validation in wall time even on the accelerated GameTest server.
+            if (placed[0] < 0) placed[0] = System.nanoTime();
+            boolean formed = rig[0].centrifuge.isFormed() && rig[0].coagulation.isFormed()
+                    && rig[0].coagulation.getLength() == RESIN;
+            if (!formed && System.nanoTime() - placed[0] > java.time.Duration.ofSeconds(30).toNanos())
+                throw new IllegalStateException("Steam centrifuge formed=" + rig[0].centrifuge.isFormed()
+                        + ", coagulation tank formed=" + rig[0].coagulation.isFormed()
+                        + ", sections=" + rig[0].coagulation.getLength());
+            s.h.assertTrue(formed, "Waiting for the real centrifuge and four-section coagulation tank");
+        });
         for (int i = 0; i < batches; i++) appendBatch(q, s, rig);
         execute(q, () -> rig[0].finish());
     }
 
     private static void appendBatch(GameTestSequence q, CampaignStock s, Rig[] rig) {
-        execute(q, () -> rig[0].loadCentrifuge());
-        waitFor(q, s, rig, () -> {
-            rig[0].drainCentrifuge();
-            return rig[0].centrifugeReady();
-        }, "12 raw rubber dust and 400 mB glue");
-        execute(q, () -> rig[0].finishCentrifuge());
+        execute(q, () -> rig[0].loadPulp());
+        waitFor(q, s, rig, () -> rig[0].tankOut.getFluidInTank(0).getAmount() == WATER, "paid rubber pulp");
+        execute(q, () -> rig[0].loadPrecipitation());
+        waitFor(q, s, rig, () -> rig[0].tankOut.getFluidInTank(0).getAmount() == WATER
+                && count(rig[0].tankItemsOut, rig[0].precipitate) == RESIN, "whey and precipitate");
+        execute(q, () -> rig[0].loadGrindingAndCentrifuge());
+        waitFor(q, s, rig, () -> rig[0].separationReady(), "raw rubber dust, glue and salt water");
+        execute(q, () -> rig[0].finishSeparation());
 
         execute(q, () -> rig[0].loadSmelter());
         waitFor(q, s, rig, () -> {
@@ -130,9 +141,20 @@ public final class CampaignSteam {
 
     private static void waitFor(GameTestSequence q, CampaignStock s, Rig[] rig,
             BooleanSupplier ready, String label) {
+        long[] started = { -1 };
         q.thenWaitUntil(() -> {
             boolean isReady = ready.getAsBoolean();
             if (!isReady && rig[0].centrifuge.isFormed()) {
+                if (started[0] < 0) started[0] = s.h.getTick();
+                if (s.h.getTick() - started[0] > 5_000) {
+                    var millRecipe = rig[0].mill.getRecipeLogic().getLastRecipe();
+                    throw new IllegalStateException("Steam workshop stalled waiting for " + label
+                            + "; grinder recipe=" + (millRecipe == null ? "none" : millRecipe.id)
+                            + ", grinder output=" + rig[0].mill.exportItems.getStackInSlot(0)
+                            + ", grinder steam=" + rig[0].mill.steamTank.getFluidInTank(0)
+                            + ", centrifuge outputs=" + rig[0].glue.getFluidInTank(0) + " and "
+                            + rig[0].secondOutlet.getFluidInTank(0));
+                }
                 GameTestServerClock.allowFastCurrentTick(s.h.getLevel().getServer());
             }
             s.h.assertTrue(isReady, "Waiting for " + label);
@@ -177,12 +199,18 @@ public final class CampaignSteam {
         private final CampaignStock s;
         private final SteamParallelMultiblockMachine centrifuge;
         private final NotifiableFluidTank steam;
+        private final NotifiableFluidTank centrifugeInput;
         private final NotifiableFluidTank glue;
-        private final IItemHandlerModifiable in;
-        private final IItemHandlerModifiable out;
+        private final NotifiableFluidTank secondOutlet;
+        private final CoagulationTankMachine coagulation;
+        private final NotifiableItemStackHandler tankItems;
+        private final IItemHandlerModifiable tankItemsOut;
+        private final NotifiableFluidTank tankIn, tankOut;
+        private final SimpleSteamMachine mill;
+        private final Item precipitate = ChemicalHelper.get(TagPrefix.ingot, SteamRubberMaterials.RAW_RUBBER_PRECIPITATE).getItem();
+        private final Item catalyst = ChemicalHelper.get(TagPrefix.rod, GTMaterials.Iron).getItem();
         private final SimpleSteamMachine smelter;
         private final Item dust;
-        private final Item ball;
         private final Item ingot;
         private final Item plate;
         private final Item mold;
@@ -193,7 +221,6 @@ public final class CampaignSteam {
         private ItemStack dustStack = ItemStack.EMPTY;
         private ItemStack moldStack = ItemStack.EMPTY;
         private ItemStack ingotStack = ItemStack.EMPTY;
-        private int glueThisBatch;
         private int ingotsThisBatch;
         private int platesThisBatch;
         private int plates;
@@ -201,19 +228,24 @@ public final class CampaignSteam {
         private int steamMb;
 
         private Rig(CampaignStock s, SteamParallelMultiblockMachine centrifuge,
-                NotifiableFluidTank steam, NotifiableFluidTank glue,
-                IItemHandlerModifiable in, IItemHandlerModifiable out,
-                SimpleSteamMachine smelter, int batches) {
+                NotifiableFluidTank steam, NotifiableFluidTank centrifugeInput, NotifiableFluidTank glue,
+                NotifiableFluidTank secondOutlet, SimpleSteamMachine smelter, int batches) {
             this.s = s;
             this.centrifuge = centrifuge;
             this.steam = steam;
+            this.centrifugeInput = centrifugeInput;
             this.glue = glue;
-            this.in = in;
-            this.out = out;
+            this.secondOutlet = secondOutlet;
+            this.coagulation = machine(s.h, COAG.offset(1, 1, 0), CoagulationTankMachine.class);
+            this.tankIn = hatch(s.h, COAG.offset(0, 2, 0));
+            this.tankOut = hatch(s.h, COAG.offset(2, 2, 0));
+            this.tankItems = machine(s.h, COAG.offset(0, 1, 0), ItemBusPartMachine.class).getInventory();
+            this.tankItemsOut = machine(s.h, COAG.offset(2, 1, 0), ItemBusPartMachine.class).getInventory();
+            this.mill = machine(s.h, MILL, SimpleSteamMachine.class);
+            this.mill.setOutputFacing(Direction.UP);
             this.smelter = smelter;
             this.batches = batches;
             this.dust = ChemicalHelper.get(TagPrefix.dust, GTMaterials.RawRubber).getItem();
-            this.ball = GTItems.PLANT_BALL.asStack().getItem();
             this.ingot = ChemicalHelper.get(TagPrefix.ingot, GTMaterials.Rubber).getItem();
             this.plate = ChemicalHelper.get(TagPrefix.plate, GTMaterials.Rubber).getItem();
             this.mold = GTItems.SHAPE_MOLD_PLATE.asStack().getItem();
@@ -234,67 +266,148 @@ public final class CampaignSteam {
             placeCrafted(h, s, SHELL_POS.offset(3, 1, 0), ITEM_OUT_ID);
             placeCrafted(h, s, SHELL_POS.offset(1, 0, 0), FLUID_IN_ID);
             placeCrafted(h, s, SHELL_POS.offset(3, 0, 0), FLUID_OUT_ID);
+            placeCrafted(h, s, SHELL_POS.offset(0, 2, 2), FLUID_OUT_ID);
             placeCrafted(h, s, SHELL_POS.offset(2, 1, 0), CENTRIFUGE_ID);
             var centrifuge = machine(h, SHELL_POS.offset(2, 1, 0),
                     SteamParallelMultiblockMachine.class);
             check(CENTRIFUGE_ID.equals(centrifuge.getDefinition().getId().toString()),
                     "Crafted controller is not the real steam centrifuge");
-            var steam = ((FluidHatchPartMachine) machine(h, SHELL_POS.offset(2, 0, 0),
-                    FluidHatchPartMachine.class)).tank;
-            var glue = ((FluidHatchPartMachine) machine(h, SHELL_POS.offset(3, 0, 0),
-                    FluidHatchPartMachine.class)).tank;
-            var input = ((ItemBusPartMachine) machine(h, SHELL_POS.offset(1, 1, 0),
-                    ItemBusPartMachine.class)).getInventory();
-            var output = ((ItemBusPartMachine) machine(h, SHELL_POS.offset(3, 1, 0),
-                    ItemBusPartMachine.class)).getInventory();
+            var steam = hatch(h, SHELL_POS.offset(2, 0, 0));
+            var whey = hatch(h, SHELL_POS.offset(1, 0, 0));
+            var glue = hatch(h, SHELL_POS.offset(3, 0, 0));
+            var saltWater = hatch(h, SHELL_POS.offset(0, 2, 2));
+            buildCoagulator(h, s);
+            prepareGrindingDiamonds(s);
+            placeCrafted(h, s, MILL, idOf(GTMachines.STEAM_MACERATOR.left().asStack().getItem()));
+            check(s.count("minecraft:diamond") == 0, "The bronze grinder must spend both mined diamonds");
             check(h.getBlockState(SMELTER_POS.above()).isAir(), "The smelter vent must be open");
             placeCrafted(h, s, SMELTER_POS, SMELTER_ID);
             SimpleSteamMachine smelter = machine(h, SMELTER_POS, SimpleSteamMachine.class);
             smelter.setOutputFacing(Direction.UP);
-            return new Rig(s, centrifuge, steam, glue, input, output, smelter, batches);
+            return new Rig(s, centrifuge, steam, whey, glue, saltWater, smelter, batches);
         }
 
-        private void loadCentrifuge() {
-            check(allEmpty(in) && steam.getFluidInTank(0).isEmpty(), "Centrifuge must be empty");
-            dustStack = ItemStack.EMPTY;
-            glueThisBatch = 0;
-            ItemStack resin = take(RESIN_ID, RESIN);
-            charge(steam, CENTRIFUGE_STEAM);
-            check(in.insertItem(0, resin, false).isEmpty(), "Centrifuge refused resin");
+        private static NotifiableFluidTank hatch(GameTestHelper h, BlockPos p) {
+            return machine(h, p, FluidHatchPartMachine.class).tank;
         }
 
-        private void drainCentrifuge() {
-            for (int slot = 0; slot < out.getSlots(); slot++) {
-                ItemStack stack = out.extractItem(slot, 64, false);
-                if (stack.isEmpty()) continue;
-                if (stack.is(dust)) {
-                    if (dustStack.isEmpty()) dustStack = stack;
-                    else dustStack.grow(stack.getCount());
-                } else if (stack.is(ball)) {
-                    s.put(stack);
-                } else {
-                    throw new IllegalStateException("Unexpected centrifuge output " + stack);
+        private static void prepareGrindingDiamonds(CampaignStock s) {
+            check(s.count("minecraft:diamond") == 0, "The vacuum chamber's diamond must already be spent");
+            ItemStack ore = s.take("minecraft:diamond_ore", 2);
+            ItemStack pick = s.make("minecraft:iron_pickaxe", 1);
+            var h = s.h;
+            for (int i = 0; i < 2; i++) {
+                BlockPos cell = COAG.offset(i, 4, 0);
+                check(h.getBlockState(cell).isAir() && ore.is(Items.DIAMOND_ORE), "Expected a free ore working face");
+                h.setBlock(cell, ((BlockItem) ore.getItem()).getBlock());
+                var state = h.getBlockState(cell);
+                check(pick.isCorrectToolForDrops(state), "Iron pickaxe must harvest the diamond ore");
+                var drops = Block.getDrops(state, h.getLevel(), h.absolutePos(cell), null, null, pick);
+                check(drops.size() == 1 && drops.get(0).is(Items.DIAMOND) && drops.get(0).getCount() == 1,
+                        "One unenchanted diamond ore must yield exactly one diamond");
+                s.put(drops.get(0));
+                h.setBlock(cell, Blocks.AIR);
+                ore.shrink(1);
+                pick.hurt(1, h.getLevel().random, null);
+            }
+            check(ore.isEmpty(), "The two-ore workshop allowance must be spent");
+            s.put(pick);
+        }
+
+        private static void buildCoagulator(GameTestHelper h, CampaignStock s) {
+            for (int z = 0; z < RESIN + 2; z++) {
+                for (int x = 0; x < 3; x++) {
+                    for (int y = 0; y < 3; y++) {
+                        BlockPos p = COAG.offset(x, y, z);
+                        check(h.getBlockState(p).isAir(), "Coagulation workspace occupied at " + p);
+                        if (y == 0) h.setBlock(p, SteamRubberCasingBlocks.REINFORCED_TREATED_WOOD_BOTTOM.get());
+                        else if (x != 1 || z == 0 || z == RESIN + 1)
+                            h.setBlock(p, SteamRubberCasingBlocks.REINFORCED_TREATED_WOOD_WALL.get());
+                    }
                 }
             }
-            int glue = this.glue.getFluidInTank(0).getAmount();
-            if (glue > 0) {
-                FluidStack drained = this.glue.drain(glue, FluidAction.EXECUTE);
-                s.putFluid(drained);
-                glueMb += drained.getAmount();
-                glueThisBatch += drained.getAmount();
-            }
+            var grid = SteamCraftingTest.grid();
+            s.issueCoagulatorPlates();
+            String treatedPlate = idOf(ChemicalHelper.get(TagPrefix.plate, GTMaterials.TreatedWood).getItem());
+            String[] ingredients = { treatedPlate, "gtceu:steel_rotor", treatedPlate,
+                    "gtceu:steel_saw", "gtceu:treated_wood_large_fluid_pipe", "gtceu:steel_hammer",
+                    treatedPlate, "gtceu:steel_screw", treatedPlate };
+            for (int slot = 0; slot < ingredients.length; slot++) grid.setItem(slot, s.make(ingredients[slot], 1));
+            var recipe = h.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, h.getLevel())
+                    .orElseThrow(() -> new IllegalStateException("Paid coagulation tank grid has no recipe"));
+            var result = recipe.assemble(grid, h.getLevel().registryAccess());
+            check(idOf(result.getItem()).equals("stellar_quantum_steam:coagulation_tank")
+                    && result.getCount() == 1, "Wrong result for coagulation tank: " + result);
+            recipe.getRemainingItems(grid).forEach(s::put);
+            h.setBlock(COAG.offset(1, 1, 0), ((BlockItem) result.getItem()).getBlock());
+            placeCrafted(h, s, COAG.offset(0, 1, 0), idOf(GTMachines.ITEM_IMPORT_BUS[GTValues.LV].asStack().getItem()));
+            placeCrafted(h, s, COAG.offset(2, 1, 0), idOf(GTMachines.ITEM_EXPORT_BUS[GTValues.ULV].asStack().getItem()));
+            placeCrafted(h, s, COAG.offset(0, 2, 0), idOf(GTMachines.FLUID_IMPORT_HATCH[GTValues.ULV].asStack().getItem()));
+            placeCrafted(h, s, COAG.offset(2, 2, 0), idOf(GTMachines.FLUID_EXPORT_HATCH[GTValues.ULV].asStack().getItem()));
         }
 
-        private boolean centrifugeReady() {
-            return dustStack.getCount() == DUST && glueThisBatch == GLUE;
+        private void loadPulp() {
+            check(tankIn.getFluidInTank(0).isEmpty() && tankOut.getFluidInTank(0).isEmpty(),
+                    "Coagulation tank must be empty between batches");
+            insert(tankItems, 0, take(RESIN_ID, RESIN));
+            insert(tankItems, 1, take("gtceu:trona_dust", RESIN));
+            fill(tankIn, s.takeFluid("minecraft:water", WATER));
         }
 
-        private void finishCentrifuge() {
-            check(allEmpty(in) && allEmpty(out), "Centrifuge must consume all resin and drain");
-            check(dustStack.getCount() == DUST && glueThisBatch == GLUE,
-                    "The centrifuge batch must yield 12 dust and 400 mB glue");
-            check(steam.getFluidInTank(0).isEmpty() && glue.getFluidInTank(0).isEmpty(),
-                    "The centrifuge tanks must end empty");
+        private void loadPrecipitation() {
+            check(allEmpty(tankItems) && tankIn.getFluidInTank(0).isEmpty(), "Resin, trona and water must be spent");
+            fill(tankIn, drain(tankOut, SteamRubberMaterials.RUBBER_PULP.getFluid(WATER)));
+            insert(tankItems, 0, take("gtceu:salt_dust", SALT));
+            insert(tankItems, 1, s.make(idOf(catalyst), 1));
+        }
+
+        private void loadGrindingAndCentrifuge() {
+            check(tankIn.getFluidInTank(0).isEmpty() && tankItems.getStackInSlot(0).isEmpty(),
+                    "Salt and pulp must be spent");
+            check(tankItems.getStackInSlot(1).is(catalyst) && tankItems.getStackInSlot(1).getCount() == 1,
+                    "The same iron rod must remain in the input slot after coagulation");
+            // A player can take an input back through the bus UI. Its automation capability is input-only.
+            ItemStack rod = tankItems.extractItemInternal(1, 1, false);
+            check(rod.is(catalyst) && allEmpty(tankItems), "Coagulation must return the iron rod");
+            s.put(rod);
+            ItemStack solids = tankItemsOut.extractItem(0, RESIN, false);
+            check(solids.is(precipitate) && solids.getCount() == RESIN && allEmpty(tankItemsOut),
+                    "Four real precipitates must leave the coagulator");
+            fill(centrifugeInput, drain(tankOut, SteamRubberMaterials.RAW_RUBBER_WHEY.getFluid(WATER)));
+            charge(steam, CENTRIFUGE_STEAM);
+            insert(mill.importItems, 0, solids);
+            charge(mill.steamTank, GRIND_STEAM);
+        }
+
+        private boolean separationReady() {
+            return count(mill.exportItems, dust) == DUST && steam.getFluidInTank(0).isEmpty()
+                    && glue.getFluidInTank(0).getAmount() + secondOutlet.getFluidInTank(0).getAmount() == GLUE + WATER;
+        }
+
+        private void finishSeparation() {
+            check(centrifugeInput.getFluidInTank(0).isEmpty() && mill.steamTank.getFluidInTank(0).isEmpty()
+                            && allEmpty(mill.importItems), "Whey, precipitate and their steam charges must be spent");
+            dustStack = mill.exportItems.extractItemInternal(0, DUST, false);
+            check(dustStack.is(dust) && dustStack.getCount() == DUST, "Grinding must yield twelve dust");
+            boolean firstIsGlue = glue.getFluidInTank(0).isFluidEqual(GTMaterials.Glue.getFluid(1));
+            s.putFluid(drain(firstIsGlue ? glue : secondOutlet, GTMaterials.Glue.getFluid(GLUE)));
+            s.putFluid(drain(firstIsGlue ? secondOutlet : glue, GTMaterials.SaltWater.getFluid(WATER)));
+            glueMb += GLUE;
+        }
+
+        private static FluidStack drain(NotifiableFluidTank tank, FluidStack expected) {
+            var actual = tank.drain(expected, FluidAction.EXECUTE);
+            check(actual.isFluidStackIdentical(expected) && tank.getFluidInTank(0).isEmpty(),
+                    "Expected exact fluid output " + expected + ", got " + actual);
+            return actual;
+        }
+
+        private static void fill(NotifiableFluidTank tank, FluidStack actual) {
+            check(tank.fill(actual, FluidAction.EXECUTE) == actual.getAmount(), "Cannot fill " + actual);
+        }
+
+        private static void insert(IItemHandler inventory, int slot, ItemStack actual) {
+            check(inventory.insertItem(slot, actual, false).isEmpty(), "Input refused " + actual);
         }
 
         private void loadSmelter() {
@@ -304,7 +417,7 @@ public final class CampaignSteam {
             }
             check(allEmpty(smelter.importItems) && smelter.steamTank.getFluidInTank(0).isEmpty(),
                     "Smelter must be empty");
-            check(dustStack.getCount() == DUST, "The 30 dust batch is missing");
+            check(dustStack.getCount() == DUST, "The 12-dust batch is missing");
             ingotStack = ItemStack.EMPTY;
             ingotsThisBatch = 0;
             ItemStack sulfur = take(SULFUR_ID, SULFUR);
@@ -399,6 +512,10 @@ public final class CampaignSteam {
                     + "from {} real resin batches ({} baseline + {} phenolic reserve) and {} mB steam",
                     plates, glueMb, batches, BATCHES, batches - BATCHES, steamMb);
         }
+    }
+
+    private static int count(IItemHandler inventory, Item item) {
+        return SteamTestRig.count(inventory, item);
     }
 
     private static boolean allEmpty(IItemHandler handler) {

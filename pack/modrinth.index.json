@@ -1,9 +1,9 @@
 {
   "formatVersion": 1,
   "game": "minecraft",
-  "versionId": "0.1.0-dev-e891981-r3",
+  "versionId": "0.1.0-dev-copper-r4",
   "name": "GTSteam Modern",
-  "summary": "Steam and thermal processing with GTM 7.5.3, vein mining and client graphics tools. Steam pressure and circuits are on by default; the optional phenolic trial is off.",
+  "summary": "Steam and thermal processing with GTM 7.5.3, copper heat conductors and the shared steam-age circuit recipes.",
   "files": [
     {
       "path": "mods/gtceu-1.20.1-7.5.3.jar",

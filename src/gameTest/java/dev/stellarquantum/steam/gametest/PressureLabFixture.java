@@ -101,11 +101,11 @@ final class PressureLabFixture {
     }
 
     void craftCores() {
-        h.assertTrue(stock.count(PressureLabContract.GLASS_TUBE_ID) == 1,
-                "CampaignGlass must leave one real glass tube, found "
+        h.assertTrue(stock.count(PressureLabContract.GLASS_TUBE_ID) == 4,
+                "CampaignGlass must leave four real glass tubes, found "
                         + stock.count(PressureLabContract.GLASS_TUBE_ID));
         ItemStack cores = stock.make(PressureLabContract.CORE_ID, 4);
-        h.assertTrue(cores.getCount() == 4 && cores.is(core), "One glass tube must craft four cores");
+        h.assertTrue(cores.getCount() == 4 && cores.is(core), "Four glass tubes must craft four cores");
         stock.put(cores);
         h.assertTrue(stock.count(PressureLabContract.CORE_ID) == 4
                 && stock.count(PressureLabContract.GLASS_TUBE_ID) == 0, "Four cores, no glass tube");

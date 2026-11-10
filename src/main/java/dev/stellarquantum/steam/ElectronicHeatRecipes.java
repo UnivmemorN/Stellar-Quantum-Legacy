@@ -82,7 +82,7 @@ public final class ElectronicHeatRecipes {
      * {@code stellar_quantum_steam:heat_electronic_processor/<path>}.
      */
     private static void addElectronicRecipes(Consumer<FinishedRecipe> provider) {
-        // 1. Glass tube + 2 steel bolts + red alloy foil + 2 copper wires -> 1 component.
+        // 1. Glass tube + 2 steel bolts + red alloy foil + 2 copper wires -> 4 components.
         // 100 ticks, 15 HU/t, 473 K.
         NativeHeatRecipes.heat(ELECTRONIC_PROCESSOR_RECIPES.recipeBuilder(
                         id("vacuum_tube_components")), 100, 15L, 473)
@@ -90,7 +90,7 @@ public final class ElectronicHeatRecipes {
                 .inputItems(bolt, GTMaterials.Steel, 2)
                 .inputItems(foil, GTMaterials.RedAlloy)
                 .inputItems(wireGtSingle, GTMaterials.Copper, 2)
-                .outputItems(SteamItems.VACUUM_TUBE_COMPONENTS.asStack())
+                .outputItems(SteamItems.VACUUM_TUBE_COMPONENTS.asStack(4))
                 .save(provider);
 
         // Source entries 2 and 3 (the two finished-tube conversions) are deliberately absent: the

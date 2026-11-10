@@ -1,0 +1,29 @@
+{
+  "parent": "stellar_quantum_steam:block/copper_heat_pipe/insulated/base",
+  "elements": [
+    {
+      "from": [ 0, 5, 5 ],
+      "to": [ 16, 11, 11 ],
+      "faces": {
+        "down": { "texture": "#copper", "uv": [ 0, 0, 16, 16 ] },
+        "up": { "texture": "#copper", "uv": [ 0, 0, 16, 16 ] },
+        "north": { "texture": "#copper", "uv": [ 0, 0, 16, 16 ] },
+        "south": { "texture": "#copper", "uv": [ 0, 0, 16, 16 ] },
+        "east": { "texture": "#grain", "uv": [ 0, 0, 16, 16 ] },
+        "west": { "texture": "#grain", "uv": [ 0, 0, 16, 16 ] }
+      }
+    },
+    {
+      "from": [ 2, 4, 4 ],
+      "to": [ 14, 12, 12 ],
+      "faces": {
+        "down": { "texture": "#insulation", "uv": [ 0, 0, 16, 16 ] },
+        "up": { "texture": "#insulation", "uv": [ 0, 0, 16, 16 ] },
+        "north": { "texture": "#insulation", "uv": [ 0, 0, 16, 16 ] },
+        "south": { "texture": "#insulation", "uv": [ 0, 0, 16, 16 ] },
+        "east": { "texture": "#insulation", "uv": [ 0, 0, 16, 16 ] },
+        "west": { "texture": "#insulation", "uv": [ 0, 0, 16, 16 ] }
+      }
+    }
+  ]
+}

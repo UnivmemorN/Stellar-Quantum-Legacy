@@ -81,7 +81,7 @@ import static com.gregtechceu.gtceu.api.data.tag.TagPrefix.wireGtSingle;
  * batches turn twenty-eight copper single wires into 112 fine copper wires, leaving 112 fine
  * wires: 104 cover the later resistors and diodes and eight remain spare.</p>
  *
- * <p>Ledger, all paid from {@link CampaignStock}: 16 glass tubes, 32 tin foil and 48 lead single
+ * <p>Ledger, all paid from {@link CampaignStock}: 64 glass tubes, 128 tin foil and 192 lead single
  * wires become 64 real cores, 128 steel rods become 128 real steel rings, 256 sticky resin and
  * 64,000 mB water become 12,800 mB glue, 256
  * fine copper wires are consumed by the tubes, 28 copper single wires and real steam become 112
@@ -107,9 +107,9 @@ public final class CampaignPressure {
     private static final int FINE_WIRES_PER_TUBE_BATCH = 4;
     /**
      * One handcrafted core batch ({@code "FGF" / "WWW"}) turns one glass tube, two tin foil and
-     * three lead single wires into four cores.
+     * three lead single wires into one core.
      */
-    private static final int CORES_PER_GLASS_TUBE = 4;
+    private static final int CORES_PER_GLASS_TUBE = 1;
     private static final int TIN_FOIL_PER_CORE_CRAFT = 2;
     private static final int LEAD_WIRES_PER_CORE_CRAFT = 3;
     private static final int CORE_COUNT = TUBE_BATCHES * CORES_PER_TUBE_BATCH;

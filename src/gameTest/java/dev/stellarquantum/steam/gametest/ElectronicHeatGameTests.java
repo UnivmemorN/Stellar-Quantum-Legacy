@@ -73,6 +73,7 @@ public final class ElectronicHeatGameTests {
     /** Free one-block slot in the empty workshop template, west of the two processor rigs. */
     private static final BlockPos ASSEMBLER_POS = new BlockPos(7, 2, 2);
     private static final int ASSEMBLER_EU_BANK = 20_000;
+    private static final int COMPONENTS_PER_THERMAL_BATCH = 4;
     private static final String ASSEMBLER_TUBE_RECIPE = "assembler/vacuum_tube_batch_copper";
 
     private ElectronicHeatGameTests() {}
@@ -371,10 +372,10 @@ public final class ElectronicHeatGameTests {
                     fullOutput.machine().setVoidingMode(VoidingMode.VOID_NONE);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(
-                        shortage.outputCount(component) == 1 &&
-                                lowTemperature.outputCount(component) == 1 &&
-                                noHeat.outputCount(component) == 1 &&
-                                fullOutput.outputCount(component) == 1 &&
+                        shortage.outputCount(component) == COMPONENTS_PER_THERMAL_BATCH &&
+                                lowTemperature.outputCount(component) == COMPONENTS_PER_THERMAL_BATCH &&
+                                noHeat.outputCount(component) == COMPONENTS_PER_THERMAL_BATCH &&
+                                fullOutput.outputCount(component) == COMPONENTS_PER_THERMAL_BATCH &&
                                 !shortage.logic().isWorking() && !lowTemperature.logic().isWorking() &&
                                 !noHeat.logic().isWorking() && !fullOutput.logic().isWorking(),
                         "All four guards must recover after the heat/output space is restored; " +
@@ -385,8 +386,8 @@ public final class ElectronicHeatGameTests {
                             helper.assertTrue(rig.inputCount(input.getItem()) == 0,
                                     "The recovered batch must consume " + input + "; " + rig.describe());
                         }
-                        helper.assertTrue(rig.outputTotalCount() == 1,
-                                "The recovered batch must leave exactly one component; " +
+                        helper.assertTrue(rig.outputTotalCount() == COMPONENTS_PER_THERMAL_BATCH,
+                                "The recovered batch must leave exactly four components; " +
                                         rig.describe());
                         helper.assertTrue(rig.bank().getHeatStored() == fullHeat - oneBatchHeat,
                                 "The recovered batch must consume exactly " + oneBatchHeat +
@@ -440,9 +441,9 @@ public final class ElectronicHeatGameTests {
                 .thenWaitUntil(() -> {
                     var last = consumer[0].logic().getLastRecipe();
                     if (last != null) applied[0] = last;
-                    helper.assertTrue(consumer[0].outputCount(component) == 3 &&
+                    helper.assertTrue(consumer[0].outputCount(component) == 3 * COMPONENTS_PER_THERMAL_BATCH &&
                                     !consumer[0].logic().isWorking(),
-                            "Three natural component batches must produce exactly three components; " +
+                            "Three natural component batches must produce exactly twelve components; " +
                                     consumer[0].describe());
                 })
                 .thenExecute(() -> {
@@ -462,8 +463,8 @@ public final class ElectronicHeatGameTests {
                                 "The three natural batches must consume " + input + "; " +
                                         consumer[0].describe());
                     }
-                    helper.assertTrue(consumer[0].outputTotalCount() == 3,
-                            "The three natural batches must leave exactly three components; " +
+                    helper.assertTrue(consumer[0].outputTotalCount() == 3 * COMPONENTS_PER_THERMAL_BATCH,
+                            "The three natural batches must leave exactly twelve components; " +
                                     consumer[0].describe());
                     helper.assertTrue(consumer[0].bank().getHeatStored() > 0 &&
                                     consumer[0].bank().getHeatStored() <= consumer[0].bank().getHeatCapacity(),
@@ -548,6 +549,7 @@ public final class ElectronicHeatGameTests {
         var rigB = ElectronicHeatTestRig.placeFixture(helper, new BlockPos(20, 3, 2));
         long chemInitial = 20000L;
         long heatInitial = ElectronicHeatTestRig.FIXTURE_CAPACITY;
+        int componentsProduced = 2 * COMPONENTS_PER_THERMAL_BATCH;
         Map<String, GTRecipe> applied = new HashMap<>();
         ItemStack[] coated = new ItemStack[1];
         ItemStack[] board = new ItemStack[1];
@@ -625,9 +627,9 @@ public final class ElectronicHeatGameTests {
                     var last = rigA.logic().getLastRecipe();
                     if (last != null) applied.put("components", last);
                     helper.assertTrue(rigA.outputCount(
-                                    SteamItems.VACUUM_TUBE_COMPONENTS.asStack().getItem()) == 2 &&
+                                    SteamItems.VACUUM_TUBE_COMPONENTS.asStack().getItem()) == componentsProduced &&
                                     !rigA.logic().isWorking(),
-                            "Waiting for two vacuum tube components; " + rigA.describe());
+                            "Waiting for both batches of four vacuum tube components; " + rigA.describe());
                 })
                 .thenExecute(() -> {
                     assertApplied(helper, applied.get("components"),
@@ -636,9 +638,9 @@ public final class ElectronicHeatGameTests {
                             "Two component batches must consume exactly 2430 HU, stored " +
                                     rigA.bank().getHeatStored() + "; " + rigA.describe());
                     components[0] = rigA.extractOutput(
-                            SteamItems.VACUUM_TUBE_COMPONENTS.asStack().getItem(), 2);
-                    helper.assertTrue(components[0].getCount() == 2 && rigA.outputTotalCount() == 0,
-                            "Exactly two components must be transferred out; " + rigA.describe());
+                            SteamItems.VACUUM_TUBE_COMPONENTS.asStack().getItem(), componentsProduced);
+                    helper.assertTrue(components[0].getCount() == componentsProduced && rigA.outputTotalCount() == 0,
+                            "All eight components must be transferred out; " + rigA.describe());
                 })
                 .thenExecute(() -> {
                     helper.assertTrue(assembler.importItems.insertItem(0,
@@ -691,8 +693,8 @@ public final class ElectronicHeatGameTests {
                             "The LV tube batch must consume exactly 3600 EU, found " + used);
                     spareTubes[0] = tubes[0].copyWithCount(2);
                     components[0].shrink(1);
-                    helper.assertTrue(components[0].getCount() == 1,
-                            "The LV tube batch must leave one spare vacuum tube component");
+                    helper.assertTrue(components[0].getCount() == componentsProduced - 1,
+                            "The LV tube batch must leave seven spare vacuum tube components");
                 })
                 .thenExecute(() -> {
                     rigB.load(new ItemStack(Items.PAPER, 2));
@@ -757,9 +759,9 @@ public final class ElectronicHeatGameTests {
                     helper.assertTrue(board[0].getCount() == 1 && tubes[0].getCount() == 4 &&
                                     resistors[0].getCount() == 2 && circuit[0].getCount() == 1,
                             "The freshly constructed outputs must be transferred exactly once");
-                    helper.assertTrue(components[0].getCount() == 1
+                    helper.assertTrue(components[0].getCount() == componentsProduced - 1
                                     && spareTubes[0].getCount() == 2,
-                            "The chain must bank one spare component and two spare tubes, found "
+                            "The chain must bank seven spare components and two spare tubes, found "
                                     + components[0].getCount() + " components and "
                                     + spareTubes[0].getCount() + " tubes");
                     helper.assertTrue(totalCount(assembler.importItems) == 0
@@ -882,7 +884,7 @@ public final class ElectronicHeatGameTests {
                         material(bolt, GTMaterials.Steel, 2),
                         material(foil, GTMaterials.RedAlloy, 1),
                         material(wireGtSingle, GTMaterials.Copper, 2)),
-                SteamItems.VACUUM_TUBE_COMPONENTS.asStack().getItem(), 1));
+                SteamItems.VACUUM_TUBE_COMPONENTS.asStack().getItem(), 4));
         cases.add(new ElectronicCase("heat_electronic_processor/electronic_circuit_lv", 573, 200, 30L,
                 List.of(new ItemStack(GTItems.BASIC_CIRCUIT_BOARD.get(), 1),
                         material(plate, GTMaterials.Steel, 1),
@@ -919,7 +921,7 @@ public final class ElectronicHeatGameTests {
                                 spec(material(bolt, GTMaterials.Steel, 2), 2),
                                 spec(material(foil, GTMaterials.RedAlloy, 1), 1),
                                 spec(material(wireGtSingle, GTMaterials.Copper, 2), 2)),
-                        List.of(spec(SteamItems.VACUUM_TUBE_COMPONENTS.asStack(), 1)),
+                        List.of(spec(SteamItems.VACUUM_TUBE_COMPONENTS.asStack(), 4)),
                         List.of(), List.of()),
                 new CoalTestRig.RecipeLaw("heat_electronic_processor/electronic_circuit_lv", 200, 30L, 573,
                         List.of(spec(new ItemStack(GTItems.BASIC_CIRCUIT_BOARD.get()), 1),

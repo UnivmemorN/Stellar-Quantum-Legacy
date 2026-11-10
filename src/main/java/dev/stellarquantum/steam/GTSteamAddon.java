@@ -23,7 +23,8 @@ public final class GTSteamAddon implements IGTAddon {
             ResourceLocation.fromNamespaceAndPath("gtceu", "extractor/raw_rubber_from_sapling"),
             ResourceLocation.fromNamespaceAndPath("gtceu", "extractor/raw_rubber_from_slime"),
             ResourceLocation.fromNamespaceAndPath("gtceu", "centrifuge/sticky_resin_separation"),
-            ResourceLocation.fromNamespaceAndPath("gtceu", "centrifuge/rubber_log_separation"));
+            ResourceLocation.fromNamespaceAndPath("gtceu", "centrifuge/rubber_log_separation"),
+            ResourceLocation.fromNamespaceAndPath("gtceu", "macerator/macerate_raw_rubber_precipitate_ingot"));
 
     /**
      * GTM's generated recycling pass adds an extractor "dust to fluid" page for every material

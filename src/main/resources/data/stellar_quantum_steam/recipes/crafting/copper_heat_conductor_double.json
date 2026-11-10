@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "stellar_quantum_steam:copper_heat_conductor_single"
+    },
+    {
+      "item": "stellar_quantum_steam:copper_heat_conductor_single"
+    }
+  ],
+  "result": {
+    "item": "stellar_quantum_steam:copper_heat_conductor_double",
+    "count": 1
+  }
+}

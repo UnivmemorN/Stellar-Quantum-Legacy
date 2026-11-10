@@ -2,6 +2,9 @@ package dev.stellarquantum.steam;
 
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.common.data.GTBlocks;
+import com.gregtechceu.gtceu.common.data.GTMaterials;
+import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
+import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.common.data.GTMachines;
 import com.gregtechceu.gtceu.data.recipe.VanillaRecipeHelper;
 import net.minecraft.data.recipes.FinishedRecipe;
@@ -35,6 +38,7 @@ public final class CircuitReplacementTrial {
 
     /** The eleven native workbench routes and two red-alloy assembler routes the replacement supersedes. */
     public static final List<ResourceLocation> REPLACED_NATIVE_RECIPES = List.of(
+            gtceu("shaped/ulv_machine_hull"),
             gtceu("shaped/coated_board"),
             gtceu("shapeless/coated_board_1x"),
             gtceu("shaped/basic_circuit_board"),
@@ -68,6 +72,13 @@ public final class CircuitReplacementTrial {
      */
     public static void addBootstrapCrafting(Consumer<FinishedRecipe> provider) {
         ItemStack ulvHull = GTMachines.HULL[GTValues.ULV].asStack();
+        // GTQT 1.8.7 player reference: bare red-alloy wires allow the first rubber machines.
+        VanillaRecipeHelper.addShapedRecipe(provider, addon("ulv_machine_hull"), ulvHull,
+                "RIR", "WMW", "RIR",
+                'R', ChemicalHelper.get(TagPrefix.plate, GTMaterials.RedAlloy),
+                'I', ChemicalHelper.get(TagPrefix.plate, GTMaterials.Iron),
+                'W', ChemicalHelper.get(TagPrefix.wireGtSingle, GTMaterials.RedAlloy),
+                'M', GTBlocks.MACHINE_CASING_ULV.asStack());
         ItemStack chest = new ItemStack(Blocks.CHEST);
         ItemStack glass = new ItemStack(Blocks.GLASS);
 

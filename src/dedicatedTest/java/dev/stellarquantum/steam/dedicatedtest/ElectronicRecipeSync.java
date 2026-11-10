@@ -167,14 +167,14 @@ final class ElectronicRecipeSync {
         Fluid glue = GTMaterials.Glue.getFluid();
 
         return List.of(
-                // 1. Glass tube + 2 steel bolts + red alloy foil + 2 copper wires -> 1 component.
+                // 1. Glass tube + 2 steel bolts + red alloy foil + 2 copper wires -> 4 components.
                 new Spec("heat_electronic_processor/vacuum_tube_components", processor, 100, 15L, 473,
                         List.of(item(GTItems.GLASS_TUBE.asStack()),
                                 item(bolt, GTMaterials.Steel, 2),
                                 item(foil, GTMaterials.RedAlloy, 1),
                                 item(wireGtSingle, GTMaterials.Copper, 2)),
                         List.of(),
-                        List.of(item(component, 1)),
+                        List.of(item(component, 4)),
                         List.of()),
                 // 2. Component + rubber ring + 2 copper fine wires -> 1 vacuum tube.
                 new Spec("heat_electronic_processor/vacuum_tube_copper", processor, 200, 15L, 473,
