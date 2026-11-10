@@ -1,14 +1,21 @@
-# GTSteam Modern 玩家包 R8
+# GTSteam Modern 玩家包 R9
 
-使用 Java 17、Minecraft 1.20.1 和 Forge 47.4.18。下载后，在 HMCL 或 Prism Launcher 中导入文件。多人游戏请使用同一版包。[下载玩家包 R8](../pack/GTSteam-Modern-1.20.1-pressure-tips-r8.mrpack)
+使用 Java 17、Minecraft 1.20.1 和 Forge 47.4.18。下载后，在 HMCL 或 Prism Launcher 中导入文件。多人游戏请使用同一版包。[下载玩家包 R9](../pack/GTSteam-Modern-1.20.1-thermal-models-r9.mrpack)
 
-R8 固定使用 GTM 7.5.3，默认启用电路替换和青铜压力线。酚醛试验默认关闭。已有 R7 实例可将客户端和服务端 `mods` 中的旧 GTSteam Modern JAR 替换为 R8。仓库是私有的，可以直接把下载的玩家包文件发给朋友。[历史玩家包 R7](../pack/GTSteam-Modern-1.20.1-thermal-diagnostics-r7.mrpack) · [R6](../pack/GTSteam-Modern-1.20.1-electric-r6.mrpack) · [R5](../pack/GTSteam-Modern-1.20.1-electric-r5.mrpack) · [R4](../pack/GTSteam-Modern-1.20.1-copper-r4.mrpack) · [R3](../pack/GTSteam-Modern-1.20.1-e891981-r3.mrpack) · [R2](../pack/GTSteam-Modern-1.20.1-a916fe7-r2.mrpack)
+R9 固定使用 GTM 7.5.3，默认启用电路替换和青铜压力线。酚醛试验默认关闭。已有 R7 或 R8 实例可将客户端和服务端 `mods` 中的旧 GTSteam Modern JAR 替换为 R9。仓库是私有的，可以直接把下载的玩家包文件发给朋友。[历史玩家包 R8](../pack/GTSteam-Modern-1.20.1-pressure-tips-r8.mrpack) · [R7](../pack/GTSteam-Modern-1.20.1-thermal-diagnostics-r7.mrpack) · [R6](../pack/GTSteam-Modern-1.20.1-electric-r6.mrpack) · [R5](../pack/GTSteam-Modern-1.20.1-electric-r5.mrpack) · [R4](../pack/GTSteam-Modern-1.20.1-copper-r4.mrpack) · [R3](../pack/GTSteam-Modern-1.20.1-e891981-r3.mrpack) · [R2](../pack/GTSteam-Modern-1.20.1-a916fe7-r2.mrpack)
 
-对准热源或热仓，用 Jade 查看温度、存热、额定吞吐和上一组 20 个游戏刻的实际收支。多人游戏要读到服务器的热量，客户端和服务端都要安装 R7 附属和 Jade。已有 R6 玩家实例可以只替换 `mods` 中的附属 JAR。[用 Jade 检查热路](thermal-system.md#用-jade-检查热路)
+对准热源或热仓，用 Jade 查看温度、存热、额定吞吐和上一组 20 个游戏刻的实际收支。多人游戏要读到服务器的热量，客户端和服务端都要安装对应版本的附属和 Jade。已有 R6 玩家实例可以只替换 `mods` 中的附属 JAR。[用 Jade 检查热路](thermal-system.md#用-jade-检查热路)
 
 R6 的 ULV–UV 九档电加热器均可在工作台制作。LV、MV、HV、EV、IV 沿用有旧版出处的五条配方。ULV、LuV、ZPM、UV 使用相同布局和对应档位的材料，四台的物品提示均注明“移植补方”。[各档用料与接法](thermal-system.md#电加热器)
 
 R4 新增五种管径的普通铜导热管和对应的隔热管。青铜研磨机现在每研磨 1 个生橡胶沉淀锭就产出 3 份生橡胶粉。真空管组件每批产量为手工 1 个、热电子加工台 4 个、铜线装配 2 个、退火铜线装配 4 个。单人与多人使用同一套配方。[管网额定流量与损耗](thermal-system.md#铜导热管网)
+
+### R9 校验
+
+- 清单版本 `0.1.0-dev-thermal-models-r9`
+- 玩家包 SHA-256 `2b713153dd52590f91417777ca8212e9be23fc2cfa5e0fca8afc98df58b8880e`
+- 内嵌附属 SHA-256 `63a1bedca8c3a0218c8b9e460e35f8ef91e8fb4f26a6e49d21a0166a33331704`
+- 清单 SHA-256 `4619c490c68fcc24effd94c8f0858ca9895fcc74286caa0d701ac91310170e92`
 
 ### R8 校验
 
@@ -32,7 +39,7 @@ R4 新增五种管径的普通铜导热管和对应的隔热管。青铜研磨�
 
 ## 辅助模组
 
-| 用途 | R8 安装内容 | 安装位置 |
+| 用途 | R9 安装内容 | 安装位置 |
 | --- | --- | --- |
 | 连锁采集 | Ore Excavation 1.13.170。默认按住 R 采掘，可在控制设置中搜索 Excavate 改键。 | 客户端和服务端 |
 | 渲染和光影 | Embeddium 0.3.31、Oculus 1.8.0。要使用着色器，可把自选光影包放入实例的 `shaderpacks`。 | 仅客户端 |
@@ -41,6 +48,12 @@ R4 新增五种管径的普通铜导热管和对应的隔热管。青铜研磨�
 | 配方、方块信息、中文搜索 | EMI 1.1.22、Jade 11.13.2、通用拼音搜索 4.6.3 | 客户端装三项，服务端装 Jade |
 
 本机 GTSW 1.0.2 使用上述渲染及内存优化组合，连锁采集用 FTB Ultimine 2001.1.8。FTB 对包含其模组的整合包限定了 CurseForge 分发渠道，所以 R4 沿用 Ore Excavation。整合包通过作者的 Modrinth 下载源取得第三方文件。[GTSW 官方发行](https://www.curseforge.com/minecraft/modpacks/stellarisworkshop/files/all) · [FTB 许可](https://feed-the-beast.com/raw/docs/mod-license) · [Ore Excavation 发行版本](https://modrinth.com/mod/ore-excavation/version/Rh4rH5QS)
+
+## 辨认热源、管道与仓口
+
+- **铜导热管**的直段和转弯沿同一像素尺度铺铜面。隔热款的中心、延伸段和物品外表均为橡胶。
+- **煤、熔岩与太阳能热源**按铅、青铜、钢、殷钢、铬、钛着色，普通用低压锅炉外壳，致密用高压锅炉外壳，太阳能款顶部可见集热板。配色依据 GTQT 1.8.7 整合包实际分发的 DrTech 模组及材料锭的色调。
+- **独立放置的热仓**使用 ULV 至 UV 各自的电压机壳和热输入／输出标记。机器成形后，热力多方块的仓口披脱氧钢机械方块，蒸汽多方块的仓口披蒸汽机械方块。结构失效时恢复独立外壳，正面仍可辨认仓口功能。
 
 ## 青铜真空泵怎么接
 

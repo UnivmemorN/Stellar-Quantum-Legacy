@@ -1,9 +1,9 @@
 {
   "formatVersion": 1,
   "game": "minecraft",
-  "versionId": "0.1.0-dev-pressure-tips-r8",
+  "versionId": "0.1.0-dev-thermal-models-r9",
   "name": "GTSteam Modern",
-  "summary": "Bronze vacuum pump, chamber and pipe tooltips explain direct connections and pipe volume.",
+  "summary": "Reworked copper heat pipes, material-specific combustors, tiered heat ports and formed multiblock casings.",
   "files": [
     {
       "path": "mods/gtceu-1.20.1-7.5.3.jar",

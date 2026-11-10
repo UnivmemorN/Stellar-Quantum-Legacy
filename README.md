@@ -2,7 +2,9 @@
 
 Stellar Quantum Legacy 的蒸汽科技附属模组。模组 ID 为 `stellar_quantum_steam`。
 
-用 Java 17，在 HMCL 或 Prism Launcher 导入玩家包，即可游玩默认电路与青铜压力线。[下载玩家包 R8](pack/GTSteam-Modern-1.20.1-pressure-tips-r8.mrpack) · [安装与校验](docs/player-pack.md)
+用 Java 17，在 HMCL 或 Prism Launcher 导入玩家包，即可游玩默认电路与青铜压力线。[下载玩家包 R9](pack/GTSteam-Modern-1.20.1-thermal-models-r9.mrpack) · [安装与校验](docs/player-pack.md)
+
+R9 中，隔热铜管的接头和管身都有橡胶外层。煤、熔岩和太阳能热源按材料与普通／致密外壳区分。热仓单放时可辨电压档位，多方块成形后仓口沿用机器外壳。[机器外观与升级方式](docs/player-pack.md)
 
 第一台真空腔可以直接贴住蒸汽喷射真空泵的抽气口。两台泵分别供足蒸汽时可缩短抽气时间，每节管道则会增加待抽容积。R8 的三个方块在物品提示中说明了接法。[青铜真空泵的接法与实测](docs/player-pack.md#青铜真空泵怎么接)
 
