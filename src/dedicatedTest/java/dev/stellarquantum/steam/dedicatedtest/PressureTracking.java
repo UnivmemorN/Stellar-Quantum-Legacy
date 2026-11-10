@@ -13,11 +13,12 @@ import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 
 /**
- * One real bronze steam ejector readout for the dedicated tracking suite. Inert (no placement,
- * {@code true} readiness) unless {@code sq.test.pressureTracking} is set.
+ * One real bronze steam ejector readout for the dedicated tracking suite. The bronze pressure line
+ * is installed permanently, so this probe runs in every tracking launch: the server places and
+ * feeds a real ejector, publishes its stable readout, and the unflagged remote client must read
+ * the same synchronized pressure from its own materialized machine.
  */
 final class PressureTracking {
-    private static final String EXPECTATION = "sq.test.pressureTracking";
     private static final String WITNESS = "ejector-pa";
     private static final double AMBIENT_PA = 101_325.0D;
     private static final double REFERENCE_PA = 100_325.0D;
@@ -33,13 +34,9 @@ final class PressureTracking {
 
     private PressureTracking() {}
 
-    private static boolean expected() {
-        return Boolean.getBoolean(EXPECTATION);
-    }
-
     /** Places the ejector 14 blocks above the tracked controller, in clear tracked air. */
     static void place(ServerLevel level, BlockPos controller) {
-        if (!expected() || placed) {
+        if (placed) {
             return;
         }
         BlockPos pump = controller.above(14);
@@ -55,9 +52,6 @@ final class PressureTracking {
 
     /** Feeds exactly one pulse, then waits for the real stable 100325.0 Pa and persists it once. */
     static boolean serverReady(ServerLevel level, BlockPos controller) throws Exception {
-        if (!expected()) {
-            return true;
-        }
         if (!placed) {
             throw new AssertionError("PressureTracking.place must run before serverReady");
         }
@@ -106,9 +100,6 @@ final class PressureTracking {
 
     /** Compares the real remote machine readout with the server witness and the literal value. */
     static boolean clientReady(Level level) throws Exception {
-        if (!expected()) {
-            return true;
-        }
         BlockPos pump = TrackingProtocol.position().above(14);
         MetaMachine machine = MetaMachine.getMachine(level, pump);
         if (!(machine instanceof BronzeSteamEjectorMachine ejector)) {

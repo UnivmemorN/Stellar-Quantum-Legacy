@@ -32,13 +32,13 @@ import java.util.Locale;
 import java.util.function.Consumer;
 
 /**
- * The bronze pressure/vacuum line of the GTSteam 1.9 port.
+ * The permanent bronze pressure/vacuum line of the GTSteam 1.9 port.
  *
- * <p>Two server-side switches gate every new route: the JVM property
- * {@code stellar_quantum_steam.bronzePressureTrial} must be {@code true} <em>and</em>
- * {@link CircuitReplacementTrial#enabled()} must be {@code true}. The default run and the older
- * circuit-only trial are untouched: they keep the native hand-crafted vacuum tube and the two
- * standalone heat vacuum-tube alternatives of {@link ElectronicHeatRecipes}.</p>
+ * <p>The line is part of the shipped progression on every server instead of an opt-in trial. It is
+ * always active: the former {@code stellar_quantum_steam.bronzePressureTrial} property is retired,
+ * no JVM switch can disable it, and {@link #enabled()} always returns {@code true}. The Gradle
+ * selector {@code -PbronzePressureTrial=true} only chooses the isolated pressure GameTest namespace
+ * and world; it sets no JVM product property.</p>
  *
  * <p>The recipes themselves come from GTQT-Core {@code 7ab5b236}
  * {@code loaders/recipes/circuits/PrimitiveCircuits.java:52-120},
@@ -51,14 +51,20 @@ import java.util.function.Consumer;
  * the source values {@code GCYSValues.decreaseRecipesPressure[0] = 2.0E4} for vacuum tubes and
  * {@code GCYSValues.EARTH_PRESSURE = 101325} for the ordinary glue route.</p>
  *
- * <p>Everything here is additive except the pressure-trial removal of
+ * <p>Everything here is additive except the permanent removal of
  * {@code gtceu:shaped/vacuum_tube}. The two heat vacuum tube conversions of
- * {@link ElectronicHeatRecipes} are skipped (not registered) in pressure mode; their component
- * recipe is kept, and no other route is changed.</p>
+ * {@link ElectronicHeatRecipes} are never registered; their component recipe is kept, and no other
+ * route is changed. The finished vacuum tube therefore comes from the pressure chamber or the
+ * assembler batch, never from a workbench handcraft.</p>
  */
 public final class BronzePressureRecipes {
 
-    /** Server-side JVM switch of the bronze pressure trial. */
+    /**
+     * Retired JVM switch of the bronze pressure trial, kept only as a deprecated source
+     * compatibility alias for downstream code that still references the old constant. Nothing
+     * reads it and it never changes player behavior: the pressure line is always active.
+     */
+    @Deprecated
     public static final String PRESSURE_TRIAL_PROPERTY = "stellar_quantum_steam.bronzePressureTrial";
 
     /** NBT key of the recipe pressure in pascal, read by the bronze vacuum chamber. */
@@ -84,8 +90,8 @@ public final class BronzePressureRecipes {
             .addDataInfo(BronzePressureRecipes::emiPressureLine);
 
     /**
-     * The native hand-tube craft superseded by the vacuum chamber route. Removed only in pressure
-     * mode; the default run and the older circuit trial keep it.
+     * The native hand-tube craft superseded by the vacuum chamber route. It is always removed:
+     * the finished tube has no workbench handcraft in the shipped progression.
      */
     public static final List<ResourceLocation> REPLACED_NATIVE_RECIPES =
             List.of(gtceu("shaped/vacuum_tube"));
@@ -93,12 +99,13 @@ public final class BronzePressureRecipes {
     private BronzePressureRecipes() {}
 
     /**
-     * {@code true} only when both the bronze pressure property and the circuit replacement trial
-     * are enabled on this JVM. Recipes are generated on the logical server and then synced, so a
-     * client never needs this flag: it receives the recipe definitions themselves.
+     * The permanent pressure epoch is always active. Retained as a stable query for callers; there
+     * is no property or configuration value that can make it return {@code false}. Recipes are
+     * generated on the logical server and then synced, so a client never needed a flag: it receives
+     * the recipe definitions themselves.
      */
     public static boolean enabled() {
-        return Boolean.getBoolean(PRESSURE_TRIAL_PROPERTY) && CircuitReplacementTrial.enabled();
+        return true;
     }
 
     /** Called from the GT recipe type registry event; static initialization registers the map. */
@@ -108,25 +115,22 @@ public final class BronzePressureRecipes {
     }
 
     /**
-     * Registers every pressure-trial recipe. Nothing is added unless {@link #enabled()} is true.
+     * Registers every permanent pressure recipe.
      *
      * @param provider the recipe data provider
      */
     public static void addRecipes(Consumer<FinishedRecipe> provider) {
-        if (!enabled()) return;
         addVacuumChamberRecipes(provider);
         addAssemblerRecipes(provider);
         addCraftingRecipes(provider);
     }
 
     /**
-     * Removes the exact native routes the pressure trial replaces. Nothing is removed unless
-     * {@link #enabled()} is true.
+     * Removes the exact native routes the pressure line replaces.
      *
      * @param consumer the exact recipe id consumer
      */
     public static void removeRecipes(Consumer<ResourceLocation> consumer) {
-        if (!enabled()) return;
         REPLACED_NATIVE_RECIPES.forEach(consumer);
     }
 

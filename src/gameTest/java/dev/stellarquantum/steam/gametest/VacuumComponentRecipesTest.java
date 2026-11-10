@@ -24,61 +24,66 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Phase one must preserve both native vacuum tube assembler routes. The source component
- * replacements share their lookup inputs and cannot be enabled before the thermal circuit chain.
+ * The permanent component assembler recipes replace the two native red-alloy vacuum tube routes.
+ * Both halves are part of the shipped epoch on every server: the component routes are loaded and
+ * the red-alloy assembler finals are removed. The native plain tube assembler is unrelated and
+ * stays available.
  */
 @GameTestHolder(GTSteamModern.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class VacuumComponentRecipesTest {
 
     @GameTest(template = "empty")
-    public static void firstPhaseKeepsNativeVacuumTubeEntrypoints(GameTestHelper helper) {
-        for (String path : List.of("vacuum_tube_components_copper", "vacuum_tube_components_annealed_copper")) {
-            helper.assertTrue(helper.getLevel().getRecipeManager().byKey(id("assembler/" + path)).isEmpty(),
-                    "Phase two component recipe must not replace native tubes yet: " + path);
+    public static void componentAssemblersReplaceNativeRedAlloyRoutes(GameTestHelper helper) {
+        assertComponent(helper, "vacuum_tube_components_copper", GTMaterials.Copper, 2);
+        assertComponent(helper, "vacuum_tube_components_annealed_copper", GTMaterials.AnnealedCopper, 4);
+        for (String path : List.of("vacuum_tube_red_alloy", "vacuum_tube_red_alloy_annealed")) {
+            helper.assertTrue(helper.getLevel().getRecipeManager().byKey(
+                            ResourceLocation.fromNamespaceAndPath("gtceu", "assembler/" + path)).isEmpty(),
+                    "The permanent replacement must remove the native red-alloy route " + path);
         }
-        assertNativeTubes(helper, "vacuum_tube_red_alloy", GTMaterials.Copper, 3);
-        assertNativeTubes(helper, "vacuum_tube_red_alloy_annealed", GTMaterials.AnnealedCopper, 4);
         helper.succeed();
     }
 
-    private static void assertNativeTubes(GameTestHelper helper, String path, Material wire, int outputCount) {
-        var id = ResourceLocation.fromNamespaceAndPath("gtceu", "assembler/" + path);
+    private static void assertComponent(GameTestHelper helper, String path, Material wire,
+                                        int outputCount) {
+        ResourceLocation id = id("assembler/" + path);
         var loaded = helper.getLevel().getRecipeManager().byKey(id).orElse(null);
-        helper.assertTrue(loaded instanceof GTRecipe r && r.getType() == GTRecipeTypes.ASSEMBLER_RECIPES,
-                "Missing native assembler recipe " + id);
+        helper.assertTrue(loaded instanceof GTRecipe recipe
+                        && recipe.getType() == GTRecipeTypes.ASSEMBLER_RECIPES,
+                "Missing permanent component recipe " + id);
         var recipe = (GTRecipe) loaded;
 
-        helper.assertTrue(recipe.duration == 40 && recipe.getInputEUt().getTotalEU() == 7,
-                id + " must run 40 ticks at 7 EU/t, got " + recipe.duration + " ticks at "
+        helper.assertTrue(recipe.duration == 200 && recipe.getInputEUt().getTotalEU() == 30,
+                id + " must run 200 ticks at 30 EU/t, got " + recipe.duration + " ticks at "
                         + recipe.getInputEUt().getTotalEU() + " EU/t");
 
         var itemInputs = new ArrayList<>(RecipeHelper.getInputContents(recipe, ItemRecipeCapability.CAP));
         helper.assertTrue(itemInputs.size() == 3,
                 id + " must have exactly three item inputs, got " + itemInputs.size());
         assertConsumes(helper, itemInputs, id, GTItems.GLASS_TUBE.asStack(), "glass tube");
-        assertConsumes(helper, itemInputs, id, ChemicalHelper.get(TagPrefix.bolt, GTMaterials.Steel, 1),
+        assertConsumes(helper, itemInputs, id, ChemicalHelper.get(TagPrefix.bolt, GTMaterials.Steel, 2),
                 "steel bolts");
         assertConsumes(helper, itemInputs, id, ChemicalHelper.get(TagPrefix.wireGtSingle, wire, 2),
                 wire.getResourceLocation().getPath() + " wire");
         helper.assertTrue(itemInputs.isEmpty(),
-                id + " must consume only a glass tube, one steel bolt and two wires");
+                id + " must consume only a glass tube, two steel bolts and two wires");
 
         var fluidInputs = RecipeHelper.getInputContents(recipe, FluidRecipeCapability.CAP);
         helper.assertTrue(fluidInputs.size() == 1 &&
-                        fluidInputs.get(0).test(GTMaterials.RedAlloy.getFluid(18)) &&
-                        fluidInputs.get(0).getAmount() == 18,
-                id + " must consume exactly 18 mB red alloy");
+                        fluidInputs.get(0).test(GTMaterials.RedAlloy.getFluid(144)) &&
+                        fluidInputs.get(0).getAmount() == 144,
+                id + " must consume exactly 144 mB red alloy");
 
         var itemOutputs = RecipeHelper.getOutputContents(recipe, ItemRecipeCapability.CAP);
         helper.assertTrue(itemOutputs.size() == 1,
                 id + " must have exactly one item output, got " + itemOutputs.size());
         var product = itemOutputs.get(0).getItems()[0];
-        helper.assertTrue(product.is(GTItems.VACUUM_TUBE.get()),
-                id + " must produce native vacuum tubes, got "
+        helper.assertTrue(product.is(dev.stellarquantum.steam.SteamItems.VACUUM_TUBE_COMPONENTS.get()),
+                id + " must produce vacuum tube components, got "
                         + ForgeRegistries.ITEMS.getKey(product.getItem()));
         helper.assertTrue(product.getCount() == outputCount,
-                id + " must produce " + outputCount + " tubes, got " + product.getCount());
+                id + " must produce " + outputCount + " components, got " + product.getCount());
     }
 
     private static void assertConsumes(GameTestHelper helper, List<Ingredient> inputs, ResourceLocation id,

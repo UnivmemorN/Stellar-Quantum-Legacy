@@ -184,35 +184,44 @@ public final class TrackingServer {
             TrackingProtocol.writeProperties("survival-recipes",
                     SurvivalRecipeSync.observe(server.overworld().getRecipeManager(),
                             server.registryAccess()));
-            // The isolated circuit replacement trial is verified on the server's own effective
-            // recipe manager. The trial switch belongs to this server JVM only; the client is
-            // always launched at the stock value and proves the synced set afterwards.
-            boolean pressureTrial = PressureTrialTracking.expected();
-            boolean circuitTrial = PressureTrialTracking.circuitTrialExpected();
-            CircuitReplacementTracking.requireLocalMode(circuitTrial, "server");
-            Map<String, String> circuitRecipes =
-                    CircuitReplacementTracking.observe(level, circuitTrial, pressureTrial, "server");
+            // The circuit replacement and the bronze pressure line are installed permanently in
+            // the product, so both JVMs verify them in every tracking launch without any product
+            // property. The retired switches must stay unset.
+            CircuitReplacementTracking.requireLocalMode("server");
+            Map<String, String> circuitRecipes = CircuitReplacementTracking.observe(level, "server");
             TrackingProtocol.writeProperties("circuit-recipes", circuitRecipes);
-            // The bronze pressure trial is observed on the same raw manager. Its expectation
-            // signal is shared, while the two production switches stay on this server JVM only.
-            PressureTrialTracking.requireLocalMode(pressureTrial, "server");
-            Map<String, String> pressureRecipes =
-                    PressureTrialTracking.observe(level, pressureTrial, "server");
+            PressureTrialTracking.requireLocalMode("server");
+            Map<String, String> pressureRecipes = PressureTrialTracking.observe(level, "server");
             TrackingProtocol.writeProperties("pressure-recipes", pressureRecipes);
+            // The optional phenolic trial is the only product switch a tracking launch can carry.
+            // Its server publishes the baseline/per-trial recipe parameters and the removal state
+            // of the stock wood+glue route; the unflagged client must observe the same manager.
+            boolean phenolicTrial = PhenolicTrialTracking.expected();
+            PhenolicTrialTracking.requireLocalMode(phenolicTrial, "server");
+            Map<String, String> phenolicRecipes =
+                    PhenolicTrialTracking.observe(level, phenolicTrial, "server");
+            TrackingProtocol.writeProperties("phenolic-recipes", phenolicRecipes);
             TrackingProtocol.writeProperties("steam-exhaust",
                     ElectronicRecipeSync.steamExhaustObservation());
             TrackingProtocol.log("ASSERT circuit recipe manager mode="
-                    + (circuitTrial ? "trial" : "baseline") + " entries=" + circuitRecipes.size()
+                    + circuitRecipes.get("mode") + " entries=" + circuitRecipes.size()
                     + " hatchLv=" + circuitRecipes.get("heat-input.lv")
                     + " hatchMv=" + circuitRecipes.get("heat-input.mv"));
             TrackingProtocol.log("ASSERT pressure recipe manager mode="
-                    + (pressureTrial ? "pressure" : "stock") + " entries="
-                    + pressureRecipes.size() + " handTube=" + pressureRecipes.get("hand-tube")
+                    + pressureRecipes.get("mode") + " entries=" + pressureRecipes.size()
+                    + " handTube=" + pressureRecipes.get("hand-tube")
                     + " removedHeatTubes=" + pressureRecipes.get("removed.heatTubes")
                     + " craftingPages=" + pressureRecipes.get("count.crafting")
                     + " machinePages=" + pressureRecipes.get("count.machinePages")
                     + " lvRecipes=" + pressureRecipes.get("count.recipes")
                     + " filtered=" + pressureRecipes.get("count.removed"));
+            TrackingProtocol.log("ASSERT phenolic recipe manager mode="
+                    + phenolicRecipes.get("mode") + " entries=" + phenolicRecipes.size()
+                    + " optional=" + phenolicRecipes.get("count.optional")
+                    + " contract=" + phenolicRecipes.get("count.contract")
+                    + " removed=" + phenolicRecipes.get("count.removed")
+                    + " stockWoodGlue=" + phenolicRecipes.get("stock."
+                    + PhenolicTrialTracking.STOCK_WOOD_GLUE));
             TrackingProtocol.log("ASSERT producer frozen unformed=true throttle="
                     + initialProducerSnapshot.get("throttle") + " burnProgress="
                     + initialProducerSnapshot.get("burnProgress") + " temperature="
@@ -304,7 +313,8 @@ public final class TrackingServer {
             case WAIT_FOR_CLIENT_RESULT -> {
                 if (TrackingProtocol.has("client-pass") && targetRewatched) {
                     if (!TrackingProtocol.has("client-circuit-recipes")
-                            || !TrackingProtocol.has("client-pressure-recipes")) {
+                            || !TrackingProtocol.has("client-pressure-recipes")
+                            || !TrackingProtocol.has("client-phenolic-recipes")) {
                         return;
                     }
                     Map<String, String> clientRecipes =
@@ -315,11 +325,21 @@ public final class TrackingServer {
                             TrackingProtocol.readProperties("client-pressure-recipes");
                     PressureTrialTracking.requireMatches(
                             TrackingProtocol.readProperties("pressure-recipes"), clientPressure);
+                    Map<String, String> clientPhenolic =
+                            TrackingProtocol.readProperties("client-phenolic-recipes");
+                    PhenolicTrialTracking.requireMatches(
+                            TrackingProtocol.readProperties("phenolic-recipes"), clientPhenolic);
                     TrackingProtocol.log("ASSERT connected client circuit recipe manager matches "
                             + "the server evidence map (" + clientRecipes.size() + " entries)");
                     TrackingProtocol.log("ASSERT connected client pressure recipe manager matches "
                             + "the server evidence map (" + clientPressure.size() + " entries, mode="
                             + clientPressure.get("mode") + ")");
+                    TrackingProtocol.log("ASSERT connected client phenolic recipe manager matches "
+                            + "the server evidence map (" + clientPhenolic.size() + " entries, mode="
+                            + clientPhenolic.get("mode") + ", optional="
+                            + clientPhenolic.get("count.optional") + ", stockWoodGlue="
+                            + clientPhenolic.get("stock." + PhenolicTrialTracking.STOCK_WOOD_GLUE)
+                            + ")");
                     TrackingProtocol.write("server-pass", "PASS");
                     phase = Phase.WAIT_FOR_CLIENT_ACKNOWLEDGEMENT;
                 }
@@ -624,7 +644,7 @@ public final class TrackingServer {
         }
         ElectronicRecipeSync.requireExpectedFixtureCount();
         ElectronicRecipeSync.requirePressureRemovalVisible(serverLevel.getRecipeManager(),
-                PressureTrialTracking.expected(), "server");
+                "server");
         Map<String, GTRecipe> recipes = new LinkedHashMap<>();
         int processorRecipes = 0;
         for (Recipe<?> raw : serverLevel.getRecipeManager().getRecipes()) {

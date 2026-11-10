@@ -1,73 +1,27 @@
 {
-  "type": "forge:conditional",
-  "recipes": [
-    {
-      "conditions": [
-        {
-          "type": "stellar_quantum_steam:circuit_replacement_trial"
-        }
-      ],
-      "recipe": {
-        "type": "minecraft:crafting_shaped",
-        "category": "misc",
-        "pattern": [
-          "PCP",
-          "PGP",
-          "wPP"
-        ],
-        "key": {
-          "P": {
-            "item": "gtceu:steel_plate"
-          },
-          "C": {
-            "item": "gtceu:lv_machine_casing"
-          },
-          "G": {
-            "tag": "gtceu:circuits/ulv"
-          },
-          "w": {
-            "tag": "gtceu:tools/crafting_wrenches"
-          }
-        },
-        "result": {
-          "item": "stellar_quantum_steam:lv_heat_input_hatch",
-          "count": 1
-        }
-      }
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PCP",
+    "PGP",
+    "wPP"
+  ],
+  "key": {
+    "P": {
+      "item": "gtceu:steel_plate"
     },
-    {
-      "conditions": [
-        {
-          "type": "forge:true"
-        }
-      ],
-      "recipe": {
-        "type": "minecraft:crafting_shaped",
-        "category": "misc",
-        "pattern": [
-          "PCP",
-          "PGP",
-          "wPP"
-        ],
-        "key": {
-          "P": {
-            "item": "gtceu:steel_plate"
-          },
-          "C": {
-            "item": "gtceu:lv_machine_casing"
-          },
-          "G": {
-            "tag": "gtceu:circuits/lv"
-          },
-          "w": {
-            "tag": "gtceu:tools/crafting_wrenches"
-          }
-        },
-        "result": {
-          "item": "stellar_quantum_steam:lv_heat_input_hatch",
-          "count": 1
-        }
-      }
+    "C": {
+      "item": "gtceu:lv_machine_casing"
+    },
+    "G": {
+      "tag": "gtceu:circuits/ulv"
+    },
+    "w": {
+      "tag": "gtceu:tools/crafting_wrenches"
     }
-  ]
+  },
+  "result": {
+    "item": "stellar_quantum_steam:lv_heat_input_hatch",
+    "count": 1
+  }
 }

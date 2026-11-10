@@ -7,7 +7,7 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /**
- * The bronze pressure trial's real survival run.
+ * The permanent bronze pressure line's real survival run in the isolated pressure profile.
  *
  * <p>One physically smelted glass tube becomes four hand-crafted cores; two 200 mB glue batches run
  * in the atmospheric chamber at 1200 working ticks each; the 20 kPa batch is proved inert at

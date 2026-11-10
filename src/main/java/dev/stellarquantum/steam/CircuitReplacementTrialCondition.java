@@ -9,8 +9,12 @@ import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegisterEvent;
 
 /**
- * Reports {@link CircuitReplacementTrial#enabled()} while the server loads the recipe datapack, so
- * the selected heat input hatch branch is the one synchronized.
+ * Legacy compatibility condition of the retired circuit-replacement trial.
+ *
+ * <p>The replacement is permanent and the heat input hatch recipes are plain datapack entries now,
+ * so this condition always reports {@link CircuitReplacementTrial#enabled()} ({@code true}). It is
+ * kept and registered so old datapacks or downstream code that still references
+ * {@code stellar_quantum_steam:circuit_replacement_trial} parse cleanly; it gates nothing.</p>
  */
 public enum CircuitReplacementTrialCondition
         implements ICondition, IConditionSerializer<CircuitReplacementTrialCondition> {

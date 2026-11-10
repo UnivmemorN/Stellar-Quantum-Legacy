@@ -5,10 +5,14 @@ import com.gregtechceu.gtceu.api.capability.recipe.ItemRecipeCapability;
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
 import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
+import com.gregtechceu.gtceu.api.machine.MetaMachine;
+import com.gregtechceu.gtceu.api.machine.SimpleTieredMachine;
 import com.gregtechceu.gtceu.api.machine.feature.IVoidable.VoidingMode;
+import com.gregtechceu.gtceu.api.machine.trait.NotifiableItemStackHandler;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gregtechceu.gtceu.common.data.GTBlocks;
 import com.gregtechceu.gtceu.common.data.GTItems;
+import com.gregtechceu.gtceu.common.data.GTMachines;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
 import com.gregtechceu.gtceu.data.recipe.CustomTags;
@@ -29,6 +33,7 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -50,11 +55,13 @@ import static com.gregtechceu.gtceu.api.data.tag.TagPrefix.wireGtSingle;
  * Gameplay-level tests of the heat electronic processor and the LV circuit chain it closes.
  *
  * <p>Every positive structure is the shipped production blueprint placed through the real
- * structure manager. The eight electronic recipe laws and the ninth basic-circuit-board recipe are
+ * structure manager. The six electronic recipe laws and the seventh basic-circuit-board recipe are
  * read back from the loaded recipe manager; the actual runs drive the real recipe logic with real
  * item buses, real heat hatches and (where applicable) a real high pressure solid combustor. The
- * natural-source case never writes HU/temperature: it preheats a real {@code HIGH_PRESSURE_SOLID}
- * source to 873 K with its MV side output before the fresh consumer is installed.</p>
+ * two finished-tube conversions are permanently absent because the bronze pressure line owns the
+ * finished tube; the component entry and the LV/MV circuit entries stay. The natural-source case
+ * never writes HU/temperature: it preheats a real {@code HIGH_PRESSURE_SOLID} source to 873 K with
+ * its MV side output before the fresh consumer is installed.</p>
  */
 @GameTestHolder(dev.stellarquantum.steam.GTSteamModern.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -63,6 +70,10 @@ public final class ElectronicHeatGameTests {
     private static final ResourceLocation PROCESSOR_ID =
             ElectronicHeatTestRig.id("heat_electronic_processor");
     private static final String STARTUP_KEY = "stellar_quantum_steam.machine.heat.startup_hint";
+    /** Free one-block slot in the empty workshop template, west of the two processor rigs. */
+    private static final BlockPos ASSEMBLER_POS = new BlockPos(7, 2, 2);
+    private static final int ASSEMBLER_EU_BANK = 20_000;
+    private static final String ASSEMBLER_TUBE_RECIPE = "assembler/vacuum_tube_batch_copper";
 
     private ElectronicHeatGameTests() {}
 
@@ -71,7 +82,7 @@ public final class ElectronicHeatGameTests {
     // ---------------------------------------------------------------------------------------------
 
     @GameTest(template = CoalTestRig.EMPTY)
-    public static void allNineNativeElectronicLawsAreExactAndCarryNoEu(GameTestHelper helper) {
+    public static void permanentElectronicLawsAreExactAndCarryNoEu(GameTestHelper helper) {
         for (CoalTestRig.RecipeLaw law : laws()) {
             GTRecipe recipe = CoalTestRig.recipe(helper, law.id());
             var expectedType = law.id().startsWith("heat_chemical/")
@@ -542,8 +553,25 @@ public final class ElectronicHeatGameTests {
         ItemStack[] board = new ItemStack[1];
         ItemStack[] components = new ItemStack[1];
         ItemStack[] tubes = new ItemStack[1];
+        ItemStack[] spareTubes = new ItemStack[1];
         ItemStack[] resistors = new ItemStack[1];
         ItemStack[] circuit = new ItemStack[1];
+        long[] assemblerEu = new long[1];
+
+        // The finished tube now comes from a real LV assembler batch, not a heat conversion.
+        helper.assertTrue(helper.getBlockState(ASSEMBLER_POS).isAir(),
+                "The LV assembler slot must be empty in the workshop template");
+        helper.setBlock(ASSEMBLER_POS, GTMachines.ASSEMBLER[GTValues.LV].getBlock());
+        MetaMachine placedAssembler = MetaMachine.getMachine(helper.getLevel(),
+                helper.absolutePos(ASSEMBLER_POS));
+        helper.assertTrue(placedAssembler instanceof SimpleTieredMachine,
+                "Expected a real LV assembler, found " + placedAssembler);
+        var assembler = (SimpleTieredMachine) placedAssembler;
+        long assemblerInitial = Math.min(ASSEMBLER_EU_BANK,
+                assembler.energyContainer.getEnergyCapacity());
+        assemblerEu[0] = assembler.energyContainer.addEnergy(assemblerInitial);
+        helper.assertTrue(assemblerEu[0] == assemblerInitial,
+                "The LV assembler must accept the finite EU charge " + assemblerInitial);
 
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(
@@ -613,25 +641,58 @@ public final class ElectronicHeatGameTests {
                             "Exactly two components must be transferred out; " + rigA.describe());
                 })
                 .thenExecute(() -> {
-                    rigA.load(components[0].copy());
-                    rigA.load(material(ring, GTMaterials.Rubber, 2));
-                    rigA.load(material(wireFine, GTMaterials.Copper, 4));
+                    helper.assertTrue(assembler.importItems.insertItem(0,
+                                    components[0].copyWithCount(1), false).isEmpty(),
+                            "The LV assembler must take one vacuum tube component");
+                    helper.assertTrue(assembler.importItems.insertItem(1,
+                                    material(ring, GTMaterials.Steel, 2), false).isEmpty(),
+                            "The LV assembler must take two steel rings");
+                    helper.assertTrue(assembler.importItems.insertItem(2,
+                                    material(wireFine, GTMaterials.Copper, 4), false).isEmpty(),
+                            "The LV assembler must take four copper fine wires");
+                    helper.assertTrue(assembler.importFluids.fill(
+                                    GTMaterials.Glue.getFluid(100), FluidAction.EXECUTE) == 100,
+                            "The LV assembler must take the 100 mB glue charge");
                 })
                 .thenWaitUntil(() -> {
-                    var last = rigA.logic().getLastRecipe();
+                    long room = assembler.energyContainer.getEnergyCapacity()
+                            - assembler.energyContainer.getEnergyStored();
+                    if (room > 0) {
+                        long supply = Math.min(room, ASSEMBLER_EU_BANK - assemblerEu[0]);
+                        helper.assertTrue(supply > 0, "The finite LV EU bank is exhausted");
+                        assemblerEu[0] += assembler.energyContainer.addEnergy(supply);
+                    }
+                    var last = assembler.getRecipeLogic().getLastRecipe();
                     if (last != null) applied.put("tubes", last);
-                    helper.assertTrue(rigA.outputCount(GTItems.VACUUM_TUBE.get()) == 2 &&
-                                    !rigA.logic().isWorking(),
-                            "Waiting for two vacuum tubes; " + rigA.describe());
+                    helper.assertTrue(itemCount(assembler.exportItems,
+                                    GTItems.VACUUM_TUBE.get()) == 4
+                                    && !assembler.getRecipeLogic().isWorking(),
+                            "Waiting for four LV-batch vacuum tubes; energy="
+                                    + assembler.energyContainer.getEnergyStored());
                 })
                 .thenExecute(() -> {
-                    assertApplied(helper, applied.get("tubes"), "vacuum_tube_copper", 162, 15L, 473);
-                    helper.assertTrue(rigA.bank().getHeatStored() == heatInitial - 2430L - 4860L,
-                            "Two tube batches must consume exactly 4860 HU, stored " +
-                                    rigA.bank().getHeatStored() + "; " + rigA.describe());
-                    tubes[0] = rigA.extractOutput(GTItems.VACUUM_TUBE.get(), 2);
-                    helper.assertTrue(tubes[0].getCount() == 2 && rigA.outputTotalCount() == 0,
-                            "Exactly two vacuum tubes must be transferred out; " + rigA.describe());
+                    GTRecipe recipe = applied.get("tubes");
+                    helper.assertTrue(recipe != null
+                                    && ElectronicHeatTestRig.id(ASSEMBLER_TUBE_RECIPE).equals(recipe.id),
+                            "The tube batch must run " + ASSEMBLER_TUBE_RECIPE);
+                    helper.assertTrue(recipe.parallels == 1 && recipe.duration == 120
+                                    && recipe.getInputEUt().getTotalEU() == 30,
+                            "The LV tube batch must be P1/120t at 30 EU/t, got "
+                                    + recipe.parallels + "/" + recipe.duration + " at "
+                                    + recipe.getInputEUt().getTotalEU());
+                    tubes[0] = takeItems(assembler.exportItems,
+                            GTItems.VACUUM_TUBE.get(), 4);
+                    helper.assertTrue(tubes[0].getCount() == 4
+                                    && itemCount(assembler.exportItems,
+                                    GTItems.VACUUM_TUBE.get()) == 0,
+                            "Exactly four vacuum tubes must be transferred out");
+                    long used = assemblerEu[0] - assembler.energyContainer.getEnergyStored();
+                    helper.assertTrue(used == 3600L,
+                            "The LV tube batch must consume exactly 3600 EU, found " + used);
+                    spareTubes[0] = tubes[0].copyWithCount(2);
+                    components[0].shrink(1);
+                    helper.assertTrue(components[0].getCount() == 1,
+                            "The LV tube batch must leave one spare vacuum tube component");
                 })
                 .thenExecute(() -> {
                     rigB.load(new ItemStack(Items.PAPER, 2));
@@ -658,7 +719,7 @@ public final class ElectronicHeatGameTests {
                 .thenExecute(() -> {
                     rigB.load(board[0].copy());
                     rigB.load(material(plate, GTMaterials.Steel, 1));
-                    rigB.load(tubes[0].copy());
+                    rigB.load(tubes[0].copyWithCount(2));
                     rigB.load(resistors[0].copy());
                     rigB.load(material(cableGtSingle, GTMaterials.RedAlloy, 3));
                 })
@@ -682,16 +743,30 @@ public final class ElectronicHeatGameTests {
                     long consumedChem = chemInitial - chem.machine().getHeatStored();
                     long consumedA = heatInitial - rigA.bank().getHeatStored();
                     long consumedB = heatInitial - rigB.bank().getHeatStored();
-                    helper.assertTrue(consumedChem == 3600L && consumedA == 7290L &&
+                    helper.assertTrue(consumedChem == 3600L && consumedA == 2430L &&
                                     consumedB == 8310L,
-                            "The chain stages must consume 3600/7290/8310 HU, found " +
+                            "The chain stages must consume 3600/2430/8310 HU, found " +
                                     consumedChem + "/" + consumedA + "/" + consumedB);
-                    helper.assertTrue(consumedChem + consumedA + consumedB == 19200L,
-                            "The closed chain must consume exactly 19200 HU, found " +
+                    helper.assertTrue(consumedChem + consumedA + consumedB == 14340L,
+                            "The closed heat chain must consume exactly 14340 HU, found " +
                                     (consumedChem + consumedA + consumedB));
-                    helper.assertTrue(board[0].getCount() == 1 && tubes[0].getCount() == 2 &&
+                    long assemblerUsed = assemblerEu[0]
+                            - assembler.energyContainer.getEnergyStored();
+                    helper.assertTrue(assemblerUsed == 3600L,
+                            "The LV assembler must consume exactly 3600 EU, found " + assemblerUsed);
+                    helper.assertTrue(board[0].getCount() == 1 && tubes[0].getCount() == 4 &&
                                     resistors[0].getCount() == 2 && circuit[0].getCount() == 1,
                             "The freshly constructed outputs must be transferred exactly once");
+                    helper.assertTrue(components[0].getCount() == 1
+                                    && spareTubes[0].getCount() == 2,
+                            "The chain must bank one spare component and two spare tubes, found "
+                                    + components[0].getCount() + " components and "
+                                    + spareTubes[0].getCount() + " tubes");
+                    helper.assertTrue(totalCount(assembler.importItems) == 0
+                                    && assembler.importFluids.getFluidInTank(0).isEmpty()
+                                    && itemCount(assembler.exportItems,
+                                    GTItems.VACUUM_TUBE.get()) == 0,
+                            "The LV assembler must consume its inputs and emit exactly one batch");
                     for (ItemStack input : componentInputs()) {
                         helper.assertTrue(rigA.inputCount(input.getItem()) == 0,
                                 "The processor A inputs must be fully consumed; " + rigA.describe());
@@ -717,11 +792,12 @@ public final class ElectronicHeatGameTests {
     // ---------------------------------------------------------------------------------------------
 
     @GameTest(template = CoalTestRig.EMPTY)
-    public static void nativeCircuitRoutesStayPresentAndThermalElectronicsAreAdditive(GameTestHelper helper) {
+    public static void permanentCircuitRoutesReplaceNativeTubesAndThermalElectronicsStayAdditive(
+            GameTestHelper helper) {
         var electronics = CoalTestRig.recipesOf(helper,
                 ElectronicHeatRecipes.ELECTRONIC_PROCESSOR_RECIPES);
-        helper.assertTrue(electronics.size() == 8,
-                "The electronic processor map must hold exactly the eight source recipes, found " +
+        helper.assertTrue(electronics.size() == 6,
+                "The electronic processor map must hold exactly the six permanent source recipes, found " +
                         electronics.size() + ": " +
                         electronics.stream().map(recipe -> recipe.getId().toString()).toList());
         for (ElectronicCase testCase : cases()) {
@@ -763,28 +839,33 @@ public final class ElectronicHeatGameTests {
                                 "pyrolyse_oven/coal_to_coke_creosote")).isPresent(),
                 "The additive electronics must not remove GTM's stock coal pyrolyse recipe");
 
-        // The source phase deliberately keeps the native vacuum tube routes and leaves the
-        // colliding assembler component duplicates disabled.
-        assertNativeTubeRoute(helper, "vacuum_tube_red_alloy", 3);
-        assertNativeTubeRoute(helper, "vacuum_tube_red_alloy_annealed", 4);
-        for (String path : List.of("vacuum_tube_components_copper",
-                "vacuum_tube_components_annealed_copper")) {
+        // The permanent replacement removes the two native red-alloy tube finals and the two heat
+        // finished-tube conversions, while the addon component routes take their place.
+        for (String path : List.of("vacuum_tube_red_alloy", "vacuum_tube_red_alloy_annealed")) {
             helper.assertTrue(helper.getLevel().getRecipeManager().byKey(
-                            ElectronicHeatTestRig.id("assembler/" + path)).isEmpty(),
-                    "The colliding assembler component recipe must stay disabled: " + path);
+                            ResourceLocation.fromNamespaceAndPath("gtceu", "assembler/" + path)).isEmpty(),
+                    "The permanent replacement must remove the native red-alloy route " + path);
         }
+        for (String path : List.of("heat_electronic_processor/vacuum_tube_copper",
+                "heat_electronic_processor/vacuum_tube_annealed_copper")) {
+            helper.assertTrue(helper.getLevel().getRecipeManager().byKey(
+                            ElectronicHeatTestRig.id(path)).isEmpty(),
+                    "The pressure epoch must leave the heat finished-tube route absent: " + path);
+        }
+        assertComponentRoute(helper, "vacuum_tube_components_copper", 2);
+        assertComponentRoute(helper, "vacuum_tube_components_annealed_copper", 4);
         helper.succeed();
     }
 
-    private static void assertNativeTubeRoute(GameTestHelper helper, String path, int outputCount) {
-        var id = ResourceLocation.fromNamespaceAndPath("gtceu", "assembler/" + path);
+    private static void assertComponentRoute(GameTestHelper helper, String path, int outputCount) {
+        var id = ElectronicHeatTestRig.id("assembler/" + path);
         var loaded = helper.getLevel().getRecipeManager().byKey(id).orElse(null);
         helper.assertTrue(loaded instanceof GTRecipe recipe &&
                         recipe.getType() == GTRecipeTypes.ASSEMBLER_RECIPES,
-                "Missing native vacuum tube route " + id);
+                "Missing permanent component route " + id);
         helper.assertTrue(CoalTestRig.outputItem((GTRecipe) loaded,
-                        GTItems.VACUUM_TUBE.get()) == outputCount,
-                id + " must still output " + outputCount + " native vacuum tubes");
+                        SteamItems.VACUUM_TUBE_COMPONENTS.get()) == outputCount,
+                id + " must output " + outputCount + " vacuum tube components");
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -802,14 +883,6 @@ public final class ElectronicHeatGameTests {
                         material(foil, GTMaterials.RedAlloy, 1),
                         material(wireGtSingle, GTMaterials.Copper, 2)),
                 SteamItems.VACUUM_TUBE_COMPONENTS.asStack().getItem(), 1));
-        cases.add(new ElectronicCase("heat_electronic_processor/vacuum_tube_copper", 473, 200, 15L,
-                List.of(components(1), material(ring, GTMaterials.Rubber, 1),
-                        material(wireFine, GTMaterials.Copper, 2)),
-                GTItems.VACUUM_TUBE.get(), 1));
-        cases.add(new ElectronicCase("heat_electronic_processor/vacuum_tube_annealed_copper", 473, 200, 15L,
-                List.of(components(1), material(ring, GTMaterials.Rubber, 1),
-                        material(wireFine, GTMaterials.AnnealedCopper, 2)),
-                GTItems.VACUUM_TUBE.get(), 2));
         cases.add(new ElectronicCase("heat_electronic_processor/electronic_circuit_lv", 573, 200, 30L,
                 List.of(new ItemStack(GTItems.BASIC_CIRCUIT_BOARD.get(), 1),
                         material(plate, GTMaterials.Steel, 1),
@@ -847,18 +920,6 @@ public final class ElectronicHeatGameTests {
                                 spec(material(foil, GTMaterials.RedAlloy, 1), 1),
                                 spec(material(wireGtSingle, GTMaterials.Copper, 2), 2)),
                         List.of(spec(SteamItems.VACUUM_TUBE_COMPONENTS.asStack(), 1)),
-                        List.of(), List.of()),
-                new CoalTestRig.RecipeLaw("heat_electronic_processor/vacuum_tube_copper", 200, 15L, 473,
-                        List.of(spec(SteamItems.VACUUM_TUBE_COMPONENTS.asStack(), 1),
-                                spec(material(ring, GTMaterials.Rubber, 1), 1),
-                                spec(material(wireFine, GTMaterials.Copper, 2), 2)),
-                        List.of(spec(GTItems.VACUUM_TUBE.asStack(), 1)),
-                        List.of(), List.of()),
-                new CoalTestRig.RecipeLaw("heat_electronic_processor/vacuum_tube_annealed_copper", 200, 15L, 473,
-                        List.of(spec(SteamItems.VACUUM_TUBE_COMPONENTS.asStack(), 1),
-                                spec(material(ring, GTMaterials.Rubber, 1), 1),
-                                spec(material(wireFine, GTMaterials.AnnealedCopper, 2), 2)),
-                        List.of(spec(GTItems.VACUUM_TUBE.asStack(), 2)),
                         List.of(), List.of()),
                 new CoalTestRig.RecipeLaw("heat_electronic_processor/electronic_circuit_lv", 200, 30L, 573,
                         List.of(spec(new ItemStack(GTItems.BASIC_CIRCUIT_BOARD.get()), 1),
@@ -905,8 +966,37 @@ public final class ElectronicHeatGameTests {
         return ChemicalHelper.get(prefix, material, count);
     }
 
-    private static ItemStack components(int count) {
-        return SteamItems.VACUUM_TUBE_COMPONENTS.asStack(count);
+    private static int itemCount(NotifiableItemStackHandler handler, Item item) {
+        int total = 0;
+        for (int slot = 0; slot < handler.getSlots(); slot++) {
+            ItemStack stack = handler.getStackInSlot(slot);
+            if (stack.is(item)) total += stack.getCount();
+        }
+        return total;
+    }
+
+    private static int totalCount(NotifiableItemStackHandler handler) {
+        int total = 0;
+        for (int slot = 0; slot < handler.getSlots(); slot++) {
+            total += handler.getStackInSlot(slot).getCount();
+        }
+        return total;
+    }
+
+    private static ItemStack takeItems(NotifiableItemStackHandler handler, Item item, int amount) {
+        ItemStack result = ItemStack.EMPTY;
+        int taken = 0;
+        for (int slot = 0; slot < handler.getSlots() && taken < amount; slot++) {
+            ItemStack stack = handler.getStackInSlot(slot);
+            if (!stack.is(item)) continue;
+            int take = Math.min(amount - taken, stack.getCount());
+            ItemStack extracted = handler.extractItem(slot, take, false);
+            if (extracted.isEmpty()) continue;
+            taken += extracted.getCount();
+            result = result.isEmpty() ? extracted.copy()
+                    : result.copyWithCount(result.getCount() + extracted.getCount());
+        }
+        return result;
     }
 
     private static List<ItemStack> componentInputs() {

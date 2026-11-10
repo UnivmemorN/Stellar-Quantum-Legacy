@@ -24,7 +24,6 @@ import static com.gregtechceu.gtceu.api.data.tag.TagPrefix.cableGtSingle;
 import static com.gregtechceu.gtceu.api.data.tag.TagPrefix.dust;
 import static com.gregtechceu.gtceu.api.data.tag.TagPrefix.foil;
 import static com.gregtechceu.gtceu.api.data.tag.TagPrefix.plate;
-import static com.gregtechceu.gtceu.api.data.tag.TagPrefix.ring;
 import static com.gregtechceu.gtceu.api.data.tag.TagPrefix.wireFine;
 import static com.gregtechceu.gtceu.api.data.tag.TagPrefix.wireGtSingle;
 
@@ -41,11 +40,13 @@ import static com.gregtechceu.gtceu.api.data.tag.TagPrefix.wireGtSingle;
  * registration event, and the recipes are added from {@code GTSteamAddon#addRecipes}. Nothing here
  * changes an existing recipe type, an existing recipe, or a global modifier.</p>
  *
- * <p>Nine native entries are added (eight in {@link #ELECTRONIC_PROCESSOR_RECIPES} and the coated
+ * <p>Seven native entries are added (six in {@link #ELECTRONIC_PROCESSOR_RECIPES} and the coated
  * board in {@link NativeHeatRecipes#HEAT_CHEMICAL_RECIPES}), plus two additive coated-board
- * crafting recipes that use sealed wood plates instead of GTM's wood plates. The two assembler
- * component recipes of {@link VacuumComponentRecipes} remain disabled: their inputs collide with
- * GTM's native vacuum tube recipes.</p>
+ * crafting recipes that use sealed wood plates instead of GTM's wood plates. The two finished-tube
+ * conversions are not registered: the permanent bronze pressure line owns the finished vacuum tube
+ * through its chamber and assembler batch routes, and the component recipe stays here. The two
+ * assembler component recipes of {@link VacuumComponentRecipes} are registered by
+ * {@link GTSteamAddon} together with the removal of the native routes they supersede.</p>
  */
 public final class ElectronicHeatRecipes {
 
@@ -92,28 +93,9 @@ public final class ElectronicHeatRecipes {
                 .outputItems(SteamItems.VACUUM_TUBE_COMPONENTS.asStack())
                 .save(provider);
 
-        // The bronze pressure trial skips only the two finished heat vacuum tube conversions (2, 3).
-        if (!BronzePressureRecipes.enabled()) {
-            // 2. Component + rubber ring + 2 copper fine wires -> 1 vacuum tube.
-            // 200 ticks, 15 HU/t, 473 K.
-            NativeHeatRecipes.heat(ELECTRONIC_PROCESSOR_RECIPES.recipeBuilder(
-                            id("vacuum_tube_copper")), 200, 15L, 473)
-                    .inputItems(SteamItems.VACUUM_TUBE_COMPONENTS.asStack())
-                    .inputItems(ring, GTMaterials.Rubber)
-                    .inputItems(wireFine, GTMaterials.Copper, 2)
-                    .outputItems(GTItems.VACUUM_TUBE.asStack())
-                    .save(provider);
-
-            // 3. Same as 2 with annealed copper fine wire -> 2 vacuum tubes. 200 ticks, 15 HU/t,
-            // 473 K.
-            NativeHeatRecipes.heat(ELECTRONIC_PROCESSOR_RECIPES.recipeBuilder(
-                            id("vacuum_tube_annealed_copper")), 200, 15L, 473)
-                    .inputItems(SteamItems.VACUUM_TUBE_COMPONENTS.asStack())
-                    .inputItems(ring, GTMaterials.Rubber)
-                    .inputItems(wireFine, GTMaterials.AnnealedCopper, 2)
-                    .outputItems(GTItems.VACUUM_TUBE.asStack(2))
-                    .save(provider);
-        }
+        // Source entries 2 and 3 (the two finished-tube conversions) are deliberately absent: the
+        // permanent bronze pressure line owns the finished tube, and no heat-processor route may
+        // bypass its chamber or assembler batch. The component entry 1 above stays available.
 
         // 4. Basic circuit board + steel plate + 2 vacuum tubes + 2 resistors + 3 red alloy
         // single cables -> GT electronic circuit LV. 200 ticks, 30 HU/t, 573 K.

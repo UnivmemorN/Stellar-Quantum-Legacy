@@ -1,5 +1,7 @@
 package dev.stellarquantum.steam.clienttest;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
@@ -8,6 +10,8 @@ import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
 import com.gregtechceu.gtceu.integration.xei.widgets.GTRecipeWidget;
 import com.lowdragmc.lowdraglib.gui.widget.LabelWidget;
 import com.lowdragmc.lowdraglib.gui.widget.WidgetGroup;
+import dev.stellarquantum.steam.BronzePressureMachines;
+import dev.stellarquantum.steam.BronzePressureRecipes;
 import dev.stellarquantum.steam.LatexCollectorMachines;
 import dev.stellarquantum.steam.HeatUtilityBlocks;
 import dev.stellarquantum.steam.IndustrialCombustors;
@@ -40,6 +44,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.lwjgl.glfw.GLFW;
 
+import java.io.IOException;
 import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -98,12 +103,28 @@ public final class EmiClientTest {
             "gtceu:extractor/extract_latex_dust",
             "gtceu:extractor/extract_resin_dust");
     /**
+     * The native routes the permanent circuit replacement and bronze pressure line supersede. The
+     * previous default run asserted several of them as still-loaded defaults; the shipped default
+     * recipe set now removes all of them, so the client list must not index any of them.
+     */
+    private static final List<String> REPLACED_NATIVE_DEFAULT_RECIPES = List.of(
+            "gtceu:shaped/vacuum_tube",
+            "gtceu:assembler/vacuum_tube_red_alloy",
+            "gtceu:assembler/vacuum_tube_red_alloy_annealed",
+            "gtceu:shaped/coated_board",
+            "gtceu:shapeless/coated_board_1x");
+    /** The two finished-tube heat conversions the permanent pressure line replaces. */
+    private static final List<String> REPLACED_ELECTRONIC_HEAT_PAGES = List.of(
+            "heat_electronic_processor/vacuum_tube_copper",
+            "heat_electronic_processor/vacuum_tube_annealed_copper");
+    /**
      * Fixed audited law of every native HU page: HU/t and declared temperature. The client test
-     * asserts these literal values instead of copying the production recipe formulas. The
-     * forty-two pages are the seven rubber/resin entries, the twelve coal-chain entries, the
-     * ten wood-chain entries, the four evaporation/lava entries, the eight electronic-processor
-     * entries and the coated-board heat-chemical entry, keyed by the type-prefixed recipe id (the
-     * same ids the recipe manager and the data pack use).
+     * asserts these literal values instead of copying the production recipe formulas. The forty
+     * pages are the seven rubber/resin entries, the twelve coal-chain entries, the ten wood-chain
+     * entries, the four evaporation/lava entries, the six electronic-processor entries and the
+     * coated-board heat-chemical entry, keyed by the type-prefixed recipe id (the same ids the
+     * recipe manager and the data pack use). The two finished-tube heat conversions are not
+     * registered: the permanent pressure line owns the finished vacuum tube.
      */
     private static final Map<String, long[]> NATIVE_PAGE_LAWS = Map.ofEntries(
             Map.entry("heat_chemical/sticky_resin_to_pulp", new long[] { 14, 573 }),
@@ -140,14 +161,29 @@ public final class EmiClientTest {
             Map.entry("heat_lava_furnace/cobblestone_to_lava", new long[] { 10, 473 }),
             Map.entry("heat_lava_furnace/stone_to_lava", new long[] { 10, 473 }),
             Map.entry("heat_electronic_processor/vacuum_tube_components", new long[] { 15, 473 }),
-            Map.entry("heat_electronic_processor/vacuum_tube_copper", new long[] { 15, 473 }),
-            Map.entry("heat_electronic_processor/vacuum_tube_annealed_copper", new long[] { 15, 473 }),
             Map.entry("heat_electronic_processor/electronic_circuit_lv", new long[] { 30, 573 }),
             Map.entry("heat_electronic_processor/electronic_circuit_mv", new long[] { 120, 773 }),
             Map.entry("heat_electronic_processor/resistor_coal", new long[] { 15, 473 }),
             Map.entry("heat_electronic_processor/resistor_charcoal", new long[] { 15, 473 }),
             Map.entry("heat_electronic_processor/resistor_carbon", new long[] { 15, 473 }),
             Map.entry("heat_chemical/circuit/basic_circuit_board", new long[] { 20, 498 }));
+    /**
+     * The scoped steam power hatch: every {@code is_formed}/{@code steel} variant of GTCEu's
+     * {@code gtceu:models/block/machine/steam_input_hatch.json} must resolve to this addon parent
+     * in the live pack stack. The GTCEu jar ships that gateway too, but its own variants select the
+     * native {@code gtceu:block/machine/part/steam_hatch} parent, so the resolved parent is the
+     * pack-order evidence. The template behind the parent keeps GTCEu's pump-cover overlay, and
+     * the two addon process hatches keep their input/output direction arrows.
+     */
+    private static final String STEAM_POWER_HATCH =
+            "stellar_quantum_steam:block/machine/template/steam_power_hatch";
+    private static final String STEAM_POWER_HATCH_OVERLAY = "gtceu:block/cover/pump";
+    private static final Set<String> STEAM_POWER_HATCH_VARIANTS = Set.of(
+            "is_formed=false,steel=false", "is_formed=false,steel=true",
+            "is_formed=true,steel=false", "is_formed=true,steel=true");
+    private static final Map<String, String> PROCESS_HATCH_ARROWS = Map.of(
+            "steam_import_hatch", "gtceu:block/overlay/machine/overlay_fluid_hatch_input",
+            "steam_export_hatch", "gtceu:block/overlay/machine/overlay_fluid_hatch_output");
     private static final long START = System.nanoTime();
     private static boolean finished;
     private static boolean windowHidden;
@@ -200,6 +236,9 @@ public final class EmiClientTest {
             }
             if (duplicate) throw new AssertionError(diagnostics.toString());
 
+            // The scoped steam part models are the GUI-free smoke check of the live client pack
+            // stack; reading the workspace JSONs would prove nothing about Forge pack priority.
+            assertSteamPartModels(minecraft, diagnostics);
             for (var definition : SteamMachines.CONTROLLERS) {
                 String machine = definition.getId().getPath();
                 assertItemModel(minecraft, definition.asStack());
@@ -256,6 +295,10 @@ public final class EmiClientTest {
                 }
             }
             diagnostics.append("36 source crafts/models and 18 heat port survival crafts/models verified\n");
+            // The two changed heat input hatch data recipes keep their exact ids and now ship
+            // unconditionally: the replacement epoch only moves their accepted circuit tier.
+            checkPages(minecraft, diagnostics, "minecraft:crafting",
+                    "crafting/lv_heat_input_hatch", "crafting/mv_heat_input_hatch");
             assertItemModel(minecraft, ThermalMachines.LV_HEAT_INPUT_HATCH.asStack());
             assertItemModel(minecraft, ThermalMachines.LV_HEAT_OUTPUT_HATCH.asStack());
             // The two early steam process fluid hatches are not the steam energy hatch: each is a
@@ -354,7 +397,7 @@ public final class EmiClientTest {
                 openPage(minecraft, casingCraft);
                 diagnostics.append(casingId.getPath()).append(" casing page opened\n");
             }
-            // The forty-two native HU recipe pages are checked on the actual GTRecipeWidget that
+            // The forty native HU recipe pages are checked on the actual GTRecipeWidget that
             // both GTEmiRecipe and the real EMI page construct from the loaded GTRecipe. This
             // reads the real WidgetGroup/LabelWidget children instead of walking arbitrary screen
             // objects. The twelve coal-chain entries extend the old seven across three types, and
@@ -440,14 +483,55 @@ public final class EmiClientTest {
                 openCraftingForItem(minecraft, diagnostics, part.asStack());
             }
             assertItemModel(minecraft, SteamItems.VACUUM_TUBE_COMPONENTS.asStack());
+            // The permanent circuit replacement supersedes GTM's two red-alloy assembler tube
+            // routes with its own component assembler entries, and the permanent bronze pressure
+            // line supersedes the hand tube with the chamber and mass assembler batches below.
             checkPages(minecraft, diagnostics, "gtceu:assembler",
-                    "gtceu:assembler/vacuum_tube_red_alloy",
-                    "gtceu:assembler/vacuum_tube_red_alloy_annealed");
-            for (String deferred : List.of("vacuum_tube_components_copper", "vacuum_tube_components_annealed_copper")) {
-                if (manager.getRecipe(id("assembler/" + deferred)) != null) {
-                    throw new AssertionError("Phase two circuit replacement enabled too early: " + deferred);
+                    "assembler/vacuum_tube_components_copper",
+                    "assembler/vacuum_tube_components_annealed_copper");
+            checkPages(minecraft, diagnostics, "stellar_quantum_steam:vacuum_chamber",
+                    "vacuum_chamber/glue", "vacuum_chamber/vacuum_tube");
+            checkPages(minecraft, diagnostics, "gtceu:assembler",
+                    "assembler/vacuum_tube_batch_copper",
+                    "assembler/vacuum_tube_batch_annealed_copper",
+                    "assembler/vacuum_tube_core_lead", "assembler/bronze_pressure_pipe");
+            checkPages(minecraft, diagnostics, "minecraft:crafting",
+                    "shaped/vacuum_tube_core", "shaped/bronze_steam_ejector",
+                    "shaped/bronze_vacuum_chamber", "shaped/bronze_pressure_pipe");
+            for (var definition : BronzePressureMachines.DEFINITIONS) {
+                assertItemModel(minecraft, definition.asStack());
+            }
+            // The indexed pages above are only real if the loaded recipe manager agrees, so every
+            // route is resolved again as a GTRecipe behind its EMI id.
+            for (String path : List.of("vacuum_chamber/glue", "vacuum_chamber/vacuum_tube",
+                    "assembler/vacuum_tube_batch_copper",
+                    "assembler/vacuum_tube_batch_annealed_copper",
+                    "assembler/vacuum_tube_core_lead", "assembler/bronze_pressure_pipe",
+                    "assembler/vacuum_tube_components_copper",
+                    "assembler/vacuum_tube_components_annealed_copper")) {
+                loadedGtRecipe(minecraft, id(path));
+            }
+            assertPressure(minecraft, "vacuum_chamber/glue", BronzePressureRecipes.EARTH_PRESSURE);
+            assertPressure(minecraft, "vacuum_chamber/vacuum_tube",
+                    BronzePressureRecipes.VACUUM_TUBE_PRESSURE);
+            diagnostics.append("8 permanent pressure and component processing pages, "
+                    + "4 workbench crafts and 3 machine models verified\n");
+            for (String removed : REPLACED_NATIVE_DEFAULT_RECIPES) {
+                var stale = manager.getRecipe(ResourceLocation.parse(removed));
+                if (stale != null) {
+                    throw new AssertionError("Replaced native recipe still indexed " + removed
+                            + " in " + stale.getCategory().getId());
                 }
             }
+            for (String removed : REPLACED_ELECTRONIC_HEAT_PAGES) {
+                var stale = manager.getRecipe(id(removed));
+                if (stale != null) {
+                    throw new AssertionError("Replaced heat conversion still indexed " + removed
+                            + " in " + stale.getCategory().getId());
+                }
+            }
+            diagnostics.append("finished tube workbench, two red-alloy assembly and two heat "
+                    + "conversion pages absent\n");
             for (String upgrade : List.of("storage_upgrade_tier_1", "storage_upgrade_tier_2",
                     "storage_upgrade_tier_3", "void_upgrade")) {
                 assertItemModel(minecraft, item(upgrade));
@@ -463,10 +547,9 @@ public final class EmiClientTest {
             // twenty-six approved recipes) in addition to its inventory model.
             openSurvivalCraft(minecraft, diagnostics, HeatUtilityBlocks.BASIC_SERPENTINE.asStack(),
                     "basic_serpentine");
-            // The electronic circuit chain's two alternative coated-board routes and the untouched
-            // native GTM routes; the defaults are asserted to prove they were not replaced.
+            // The two additive sealed-wood coated-board routes stay loaded beside the replacement
+            // epoch; the native GTM routes they used to sit beside are removed (asserted above).
             checkPages(minecraft, diagnostics, "minecraft:crafting",
-                    "gtceu:shaped/coated_board", "gtceu:shapeless/coated_board_1x",
                     "shaped/coated_board_from_sealed_wood",
                     "shapeless/coated_board_from_sealed_wood_single");
             checkPages(minecraft, diagnostics, "stellar_quantum_steam:ulv_steam_turbine_fuels",
@@ -595,6 +678,70 @@ public final class EmiClientTest {
         }
     }
 
+    /**
+     * Reads the merged client pack stack, never the workspace: only the resource manager proves
+     * which pack's steam part model Forge actually loads. The {@code gtceu:steam_input_hatch}
+     * gateway is shipped by both GTCEu and this addon, so the four {@code is_formed}/{@code steel}
+     * variants must select the addon parent ({@code steam_power_hatch}) instead of GTCEu's native
+     * {@code part/steam_hatch}, that parent must resolve to the GTCEu pump cover overlay, and the
+     * two addon process hatches must keep their input/output direction arrows.
+     */
+    private static void assertSteamPartModels(Minecraft minecraft, StringBuilder diagnostics) {
+        var gateway = ResourceLocation.fromNamespaceAndPath("gtceu",
+                "models/block/machine/steam_input_hatch.json");
+        var sourcePack = minecraft.getResourceManager().getResource(gateway)
+                .map(resource -> String.valueOf(resource.sourcePackId())).orElse("unknown");
+        var variants = activeAsset(minecraft, gateway).getAsJsonObject("variants");
+        if (variants == null || !variants.keySet().equals(STEAM_POWER_HATCH_VARIANTS)) {
+            throw new AssertionError("Active " + gateway + " variants "
+                    + (variants == null ? "null" : variants.keySet())
+                    + " are not the four is_formed/steel states");
+        }
+        for (String variant : STEAM_POWER_HATCH_VARIANTS) {
+            var model = variants.getAsJsonObject(variant).getAsJsonObject("model");
+            var parent = model == null ? null : model.get("parent");
+            if (parent == null || !STEAM_POWER_HATCH.equals(parent.getAsString())) {
+                throw new AssertionError("Active " + gateway + " variant " + variant + " selects "
+                        + parent + " instead of " + STEAM_POWER_HATCH + "; GTCEu won the pack order");
+            }
+        }
+        var template = activeAsset(minecraft,
+                id("models/block/machine/template/steam_power_hatch.json"));
+        var overlay = template.getAsJsonObject("textures").get("overlay");
+        if (overlay == null || !STEAM_POWER_HATCH_OVERLAY.equals(overlay.getAsString())) {
+            throw new AssertionError("Active steam power hatch template overlay " + overlay
+                    + " is not " + STEAM_POWER_HATCH_OVERLAY);
+        }
+        for (var hatch : PROCESS_HATCH_ARROWS.entrySet()) {
+            var model = activeAsset(minecraft, id("models/block/machine/" + hatch.getKey() + ".json"));
+            for (var variant : model.getAsJsonObject("variants").entrySet()) {
+                var arrow = variant.getValue().getAsJsonObject().getAsJsonObject("model")
+                        .getAsJsonObject("textures").get("overlay");
+                if (arrow == null || !hatch.getValue().equals(arrow.getAsString())) {
+                    throw new AssertionError("Active " + hatch.getKey() + " variant "
+                            + variant.getKey() + " arrow " + arrow + " is not " + hatch.getValue());
+                }
+            }
+        }
+        diagnostics.append("live pack stack selects ").append(STEAM_POWER_HATCH)
+                .append(" for the 4 formed/steel steam_input_hatch variants with overlay ")
+                .append(STEAM_POWER_HATCH_OVERLAY).append(", both process hatch arrows")
+                .append(" (source pack ").append(sourcePack).append(")\n");
+    }
+
+    /** Reads one asset JSON from the merged client pack stack; the workspace copy is untouched. */
+    private static JsonObject activeAsset(Minecraft minecraft, ResourceLocation location) {
+        var resource = minecraft.getResourceManager().getResource(location);
+        if (resource.isEmpty()) {
+            throw new AssertionError("No resource pack provides the active asset " + location);
+        }
+        try (var reader = resource.get().openAsReader()) {
+            return JsonParser.parseReader(reader).getAsJsonObject();
+        } catch (IOException failure) {
+            throw new AssertionError("Could not read the active asset " + location, failure);
+        }
+    }
+
     private static void checkPages(Minecraft minecraft, StringBuilder diagnostics, String category, String... paths) {
         for (String path : paths) {
             var page = path.indexOf(':') >= 0 ? ResourceLocation.parse(path) : id(path);
@@ -612,6 +759,30 @@ public final class EmiClientTest {
         EmiApi.displayRecipe(recipe);
         if (!(minecraft.screen instanceof RecipeScreen screen) || screen.getFocusedCategory() != recipe.getCategory()) {
             throw new AssertionError("Could not open EMI page " + recipe.getId());
+        }
+    }
+
+    /**
+     * Resolves the loaded recipe behind an indexed EMI page and requires a real {@link GTRecipe},
+     * so a present EMI id alone never proves the shipped production recipe exists.
+     */
+    private static GTRecipe loadedGtRecipe(Minecraft minecraft, ResourceLocation page) {
+        var loaded = minecraft.level.getRecipeManager().byKey(page).orElse(null);
+        if (!(loaded instanceof GTRecipe recipe)) {
+            throw new AssertionError("The EMI page " + page
+                    + " must be backed by a loaded GTRecipe, found " + loaded);
+        }
+        return recipe;
+    }
+
+    /** The permanent pressure receipt: a chamber page carries its exact declared pascal value. */
+    private static void assertPressure(Minecraft minecraft, String path, double pascals) {
+        GTRecipe recipe = loadedGtRecipe(minecraft, id(path));
+        boolean declared = recipe.data.contains(BronzePressureRecipes.PRESSURE_DATA_KEY);
+        double actual = recipe.data.getDouble(BronzePressureRecipes.PRESSURE_DATA_KEY);
+        if (!declared || Double.compare(actual, pascals) != 0) {
+            throw new AssertionError("The pressure page " + path + " must carry " + pascals
+                    + " Pa, found " + actual + " declared=" + declared);
         }
     }
 

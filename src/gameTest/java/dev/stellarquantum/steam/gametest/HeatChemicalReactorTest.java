@@ -640,8 +640,9 @@ public final class HeatChemicalReactorTest {
 
     /**
      * The same three-cycle chain, but fed by a real HIGH_PRESSURE_FLUID producer instead of the
-     * natural solid fuel source. The fluid fuel is the long-burning 1.9 semi-fluid heavy fuel row
-     * (three paid batches) so the real warm-up to 873 K happens without any fixture write.
+     * natural solid fuel source. The fluid fuel is the long-burning 1.9 semi-fluid heavy fuel row,
+     * provisioned as a finite deterministic supply large enough for the whole bounded run, so the
+     * real warm-up to 873 K happens without any fixture write.
      */
     @GameTest(template = PrimitiveThermalRig.TEMPLATE, timeoutTicks = 2500)
     public static void theRealHighPressureFluidChainPreheatsTo873AndRunsThreeContinuousCycles(
@@ -698,9 +699,12 @@ public final class HeatChemicalReactorTest {
                                 SteamRubberMaterials.LATEX).getItem()) == 3,
                         "Three continuous real fluid-heat cycles must produce three latex dust; " +
                                 chemRig[0].describe()))
+                // The third product only proves the recipes finished, not that the source is on a
+                // steady burning tick: a heavy-fuel batch can end and reignite exactly on the
+                // sampled tick, leaving the legitimate 872 K ignition gap before the next +2 K
+                // warm-up. Snapshot the finished products without asserting the transient burn.
                 .thenExecute(() -> {
                     var chem = chemRig[0];
-                    var producerMachine = producer.machine();
                     helper.assertTrue(chem.fluidAmount(new FluidStack(
                                     fluid(SteamRubberMaterials.LATEX), 1)) == 0,
                             "Three cycles must consume all 3000 mB latex; " + chem.describe());
@@ -708,22 +712,47 @@ public final class HeatChemicalReactorTest {
                                     fluid(GTMaterials.SulfuricAcid), 1)) == 200,
                             "Only the 200 mB acid catalyst may remain after three fluid-heat cycles; " +
                                     chem.describe());
-                    helper.assertTrue(producerMachine.isBurning() &&
-                                    producerMachine.getCurrentHeatPerTick() == 1200,
-                            "The real fluid source must still run its 1200 HU/t burn after three cycles; " +
+                    helper.assertTrue(producer.fuelAmount() > 0,
+                            "The finite paid heavy-fuel supply must still hold fuel after three cycles; " +
                                     producer.describe());
-                    helper.assertTrue(producerMachine.getTemperature() == 873 &&
-                                    chem.machine().getTemperature() >= 800,
-                            "The fluid chain must stay hot without fixture writes; producer " +
-                                    producer.describe() + " reactor " + chem.describe());
+                    helper.assertTrue(chem.machine().getTemperature() >= 800,
+                            "The reactor must stay at or above 800 K without fixture writes; " +
+                                    chem.describe());
                     helper.assertTrue(chem.machine().getHeatStored() > 0 &&
                                     chem.machine().getHeatStored() <= chem.machine().getHeatCapacity(),
                             "The reactor bank must stay within its real hatch capacity; " + chem.describe());
                 })
+                // Then let the legitimate next burn heat up in the real world: wait, without any
+                // write or refill, for a running 1200 HU/t burn to reach the exact 873 K source
+                // ceiling while paid fuel still covers the next batch and the reactor keeps its
+                // 800 K working floor. The burning +2 K/t high-pressure warm-up resolves this
+                // within a tick; the 2500-tick GameTest timeout bounds the wait.
+                .thenWaitUntil(() -> {
+                    var producerMachine = producer.machine();
+                    var chemMachine = chemRig[0].machine();
+                    helper.assertTrue(producerMachine.isBurning() &&
+                                    producerMachine.getCurrentHeatPerTick() == 1200 &&
+                                    producerMachine.getTemperature() == 873 &&
+                                    producerMachine.getBurnProgress() < producerMachine.getBurnDuration() &&
+                                    producer.fuelAmount() > 0 &&
+                                    chemMachine.getTemperature() >= 800,
+                            "Waiting for a real running 1200 HU/t burn to warm the fluid source " +
+                                    "back to 873 K with residual paid fuel and the reactor still at " +
+                                    "or above 800 K; producer " + producer.describe() +
+                                    " reactor " + chemRig[0].describe());
+                })
                 .thenSucceed();
     }
 
-    /** A real long-burning 1.9 semi-fluid fuel (three paid heavy-fuel batches) for the high pressure producer. */
+    /**
+     * One paid heavy-fuel batch is 800 mB and burns 360 real ticks at the high-pressure 1200 HU/t
+     * rate. The whole chain is bounded by the 2500-tick test timeout, so eight batches (2880 burn
+     * ticks) cover the entire run: asynchronous multiblock formation can never exhaust the finite
+     * supply before the three continuous recipes finish.
+     */
+    private static final int FLUID_CHAIN_HEAVY_FUEL_BATCHES = 8;
+
+    /** A real long-burning 1.9 semi-fluid fuel (finite paid heavy-fuel batches) for the high pressure producer. */
     private static FluidStack semiFluidFuel(GameTestHelper helper) {
         FluidStack found = null;
         for (GTRecipe recipe : helper.getLevel().getRecipeManager()
@@ -733,7 +762,8 @@ public final class HeatChemicalReactorTest {
                 for (FluidStack stack : ingredient.getStacks()) {
                     if (!stack.isEmpty() && stack.getFluid() == fluid(GTMaterials.HeavyFuel)) {
                         found = stack.copy();
-                        found.setAmount(stack.getAmount() * PrimitiveCombustorMachine.FLUID_DRAIN_MULTIPLIER * 3);
+                        found.setAmount(stack.getAmount() * PrimitiveCombustorMachine.FLUID_DRAIN_MULTIPLIER *
+                                FLUID_CHAIN_HEAVY_FUEL_BATCHES);
                         break;
                     }
                 }

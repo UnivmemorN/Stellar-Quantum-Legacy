@@ -12,6 +12,7 @@ import com.gregtechceu.gtceu.common.machine.multiblock.part.FluidHatchPartMachin
 import com.gregtechceu.gtceu.common.machine.multiblock.part.ItemBusPartMachine;
 import com.gregtechceu.gtceu.common.machine.multiblock.steam.SteamParallelMultiblockMachine;
 import dev.stellarquantum.steam.GTSteamModern;
+import dev.stellarquantum.steam.PhenolicTrial;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestAssertException;
@@ -33,8 +34,10 @@ import java.util.function.BooleanSupplier;
 
 /**
  * One centrifuge shell and one bronze LP alloy smelter turn banked resin, sulfur and steam into
- * real plates, using the recipes verified by {@link SteamInsulationBootstrapTest}. It produces
- * 480 plates, banks the glue and proves one plate by making an insulated cable.
+ * real plates, using the recipes verified by {@link SteamInsulationBootstrapTest}. The baseline
+ * campaign runs {@link #BATCHES} real batches; the phenolic epoch runs the same real workshop for
+ * {@link #PHENOLIC_EXTRA_BATCHES} extra batches because its machines and insulated cables spend more
+ * rubber plates. The workshop banks the glue and proves one plate by making an insulated cable.
  */
 public final class CampaignSteam {
     private static final String CENTRIFUGE_ID = "stellar_quantum_steam:steam_centrifuge";
@@ -55,10 +58,21 @@ public final class CampaignSteam {
     private static final BlockPos SMELTER_POS = new BlockPos(15, 8, 8);
 
     // Four single-lane resin recipes fit within the steam hatch's 64,000 mB capacity.
-    private static final int BATCHES = 240; // Each batch yields two plates; one plate proves cable insulation.
-    private static final int RESIN = 4;
-    private static final int DUST = 12;
-    private static final int SULFUR = 4;
+    /** Baseline real workshop batches every campaign mode runs. */
+    static final int BATCHES = 240;
+    /**
+     * Phenolic-only extra real workshop batches, run through this same original workshop. The
+     * phenolic machines and their insulated cables spend more rubber plates than the baseline's
+     * 480, so this fixed reserve is the paid route back to a real plate balance instead of
+     * pre-seeding any plate, cable or circuit. Each extra batch is exactly one baseline batch:
+     * 4 sticky resin + 4 sulfur + 44,280 mB steam -> 2 real plates + 400 mB glue. One constant
+     * controls the whole reserve; adjust it when the exact remaining bill is known (initial
+     * reserve: 64 batches = 128 real plates for the EBF, ore rig and first MV).
+     */
+    static final int PHENOLIC_EXTRA_BATCHES = 64;
+    static final int RESIN = 4;
+    static final int DUST = 12;
+    static final int SULFUR = 4;
     private static final int PLATES = 2;
     private static final int GLUE = 400;
     private static final int CENTRIFUGE_STEAM = RESIN * 9_600;
@@ -68,12 +82,18 @@ public final class CampaignSteam {
 
     private CampaignSteam() {}
 
+    /** Real batches this launch runs: the baseline, plus the phenolic-only reserve. */
+    static int batches() {
+        return BATCHES + (PhenolicTrial.enabled() ? PHENOLIC_EXTRA_BATCHES : 0);
+    }
+
     public static void append(GameTestSequence q, CampaignStock s) {
+        int batches = batches();
         Rig[] rig = new Rig[1];
-        execute(q, () -> rig[0] = Rig.build(s));
+        execute(q, () -> rig[0] = Rig.build(s, batches));
         q.thenWaitUntil(() -> s.h.assertTrue(rig[0].centrifuge.isFormed(),
                 "Waiting for the steam centrifuge"));
-        for (int i = 0; i < BATCHES; i++) appendBatch(q, s, rig);
+        for (int i = 0; i < batches; i++) appendBatch(q, s, rig);
         execute(q, () -> rig[0].finish());
     }
 
@@ -169,6 +189,7 @@ public final class CampaignSteam {
         private final Item cable;
         private final String plateId;
         private final String cableId;
+        private final int batches;
         private ItemStack dustStack = ItemStack.EMPTY;
         private ItemStack moldStack = ItemStack.EMPTY;
         private ItemStack ingotStack = ItemStack.EMPTY;
@@ -182,7 +203,7 @@ public final class CampaignSteam {
         private Rig(CampaignStock s, SteamParallelMultiblockMachine centrifuge,
                 NotifiableFluidTank steam, NotifiableFluidTank glue,
                 IItemHandlerModifiable in, IItemHandlerModifiable out,
-                SimpleSteamMachine smelter) {
+                SimpleSteamMachine smelter, int batches) {
             this.s = s;
             this.centrifuge = centrifuge;
             this.steam = steam;
@@ -190,6 +211,7 @@ public final class CampaignSteam {
             this.in = in;
             this.out = out;
             this.smelter = smelter;
+            this.batches = batches;
             this.dust = ChemicalHelper.get(TagPrefix.dust, GTMaterials.RawRubber).getItem();
             this.ball = GTItems.PLANT_BALL.asStack().getItem();
             this.ingot = ChemicalHelper.get(TagPrefix.ingot, GTMaterials.Rubber).getItem();
@@ -204,7 +226,7 @@ public final class CampaignSteam {
             check(s.count(cableId) == 0, "The cable proof needs an empty cable bank");
         }
 
-        private static Rig build(CampaignStock s) {
+        private static Rig build(CampaignStock s, int batches) {
             GameTestHelper h = s.h;
             loadShell(h);
             placeCrafted(h, s, SHELL_POS.offset(2, 0, 0), STEAM_HATCH_ID);
@@ -229,7 +251,7 @@ public final class CampaignSteam {
             placeCrafted(h, s, SMELTER_POS, SMELTER_ID);
             SimpleSteamMachine smelter = machine(h, SMELTER_POS, SimpleSteamMachine.class);
             smelter.setOutputFacing(Direction.UP);
-            return new Rig(s, centrifuge, steam, glue, input, output, smelter);
+            return new Rig(s, centrifuge, steam, glue, input, output, smelter, batches);
         }
 
         private void loadCentrifuge() {
@@ -359,19 +381,23 @@ public final class CampaignSteam {
         }
 
         private void finish() {
-            check(plates == BATCHES * PLATES, "Expected " + (BATCHES * PLATES) + " plates");
+            int expectedPlates = batches * PLATES;
+            check(plates == expectedPlates, "Expected " + expectedPlates + " plates for " + batches
+                    + " real batches, found " + plates);
             check(s.count(plateId) == plates, "The bank plate ledger must close");
             check(s.fluidCount(GLUE_ID) == glueMb, "The bank glue ledger must close");
-            check(steamMb == BATCHES * BATCH_STEAM, "The steam ledger must close");
-            check(s.count(plateId) >= BATCHES * PLATES - 1, "The campaign plates must be banked");
+            check(steamMb == batches * BATCH_STEAM, "The steam ledger must close: " + steamMb
+                    + " mB for " + batches + " batches");
+            check(s.count(plateId) >= expectedPlates - 1, "The campaign plates must be banked");
             ItemStack cableStack = s.make(cableId, 1);
             check(cableStack.is(cable), "CampaignStock.make did not return an insulated cable");
             s.put(cableStack);
             check(s.count(cableId) == 1 && s.count(plateId) == plates - 1,
                     "The cable proof must spend exactly one real rubber plate");
-            check(s.count(plateId) >= BATCHES * PLATES - 1, "The campaign plates must remain");
+            check(s.count(plateId) >= expectedPlates - 1, "The campaign plates must remain");
             GTCEu.LOGGER.info("CampaignSteam made {} plates, {} mB glue and one insulated cable "
-                    + "from {} resin batches and {} mB steam", plates, glueMb, BATCHES, steamMb);
+                    + "from {} real resin batches ({} baseline + {} phenolic reserve) and {} mB steam",
+                    plates, glueMb, batches, BATCHES, batches - BATCHES, steamMb);
         }
     }
 

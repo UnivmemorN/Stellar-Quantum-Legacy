@@ -10,6 +10,16 @@ dependencies {
 }
 
 // The launcher selects one physical process at a time. Normal development runs use their own setup.
+//
+// Product state: the circuit replacement and the bronze pressure line are installed permanently
+// and need no JVM property, so the baseline tracking suite launches both processes unflagged. The
+// phenolic trial is the one opt-in product feature: -PphenolicTrial=true forwards
+// -Dstellar_quantum_steam.phenolicTrial=true to the dedicated server only. The tracking client is
+// always unflagged and learns the phenolic recipe/removal state from the server's normal recipe
+// sync, exactly like any other player.
+//
+// -PcircuitTrial and -PbronzePressureTrial are GameTest suite selectors now; passing them here is
+// rejected instead of being silently ignored, because there is no production switch left to set.
 if (project.hasProperty('dedicatedScenario')) {
     def scenario = project.property('dedicatedScenario')
     if (!(scenario in ['restart-save', 'restart-resume', 'thermal-restart-save', 'thermal-restart-resume',
@@ -31,64 +41,40 @@ if (project.hasProperty('dedicatedScenario')) {
     def sessionDir = file(project.property('dedicatedRun'))
     def port = project.property('dedicatedPort').toString()
     def isClient = scenario == 'tracking-client'
-    // The circuit-tracking suite passes -PcircuitTrial=true to the dedicated server only. The
-    // separate dedicatedCircuitTracking property is the test expectation on both sides and never
-    // turns on the production recipe replacement on the stock client.
-    def circuitTrial = false
-    if (project.hasProperty('circuitTrial')) {
-        def trialValue = project.property('circuitTrial').toString()
-        if (!(trialValue in ['true', 'false'])) {
-            throw new GradleException("circuitTrial must be exactly 'true' or 'false', was '${trialValue}'")
+    def strictSwitch = { String name ->
+        def value = false
+        if (project.hasProperty(name)) {
+            def text = project.property(name).toString()
+            if (!(text in ['true', 'false'])) {
+                throw new GradleException("${name} must be exactly 'true' or 'false', was '${text}'")
+            }
+            value = text == 'true'
         }
-        circuitTrial = trialValue == 'true'
+        return value
     }
-    def dedicatedCircuitTracking = false
-    if (project.hasProperty('dedicatedCircuitTracking')) {
-        def trackingValue = project.property('dedicatedCircuitTracking').toString()
-        if (!(trackingValue in ['true', 'false'])) {
-            throw new GradleException("dedicatedCircuitTracking must be exactly 'true' or 'false', " +
-                    "was '${trackingValue}'")
+    ['circuitTrial', 'bronzePressureTrial'].each { String name ->
+        if (project.hasProperty(name)) {
+            throw new GradleException("${name} only selects a GameTest suite now; the circuit " +
+                    "replacement and bronze pressure line are permanently installed and need no " +
+                    "switch. The always-on baseline tracking suite covers both.")
         }
-        dedicatedCircuitTracking = trackingValue == 'true'
     }
-    // The pressure-tracking suite passes -PbronzePressureTrial=true to the dedicated server only,
-    // optionally together with -PcircuitTrial=true because the pressure profile implies the
-    // circuit JVM switch. dedicatedPressureTracking is the separate expectation signal on both
-    // sides and never turns either production switch on for the stock client.
-    def bronzePressureTrial = false
-    if (project.hasProperty('bronzePressureTrial')) {
-        def pressureValue = project.property('bronzePressureTrial').toString()
-        if (!(pressureValue in ['true', 'false'])) {
-            throw new GradleException("bronzePressureTrial must be exactly 'true' or 'false', " +
-                    "was '${pressureValue}'")
-        }
-        bronzePressureTrial = pressureValue == 'true'
+    // Production switch of the phenolic trial, forwarded to the dedicated server only.
+    def phenolicTrial = strictSwitch('phenolicTrial')
+    // Test expectation, deliberately separate from the production switch, set on both sides.
+    def dedicatedPhenolicTracking = strictSwitch('dedicatedPhenolicTracking')
+    if (isClient && phenolicTrial) {
+        throw new GradleException("phenolicTrial is server-only; the tracking client must stay unflagged")
     }
-    def dedicatedPressureTracking = false
-    if (project.hasProperty('dedicatedPressureTracking')) {
-        def pressureValue = project.property('dedicatedPressureTracking').toString()
-        if (!(pressureValue in ['true', 'false'])) {
-            throw new GradleException("dedicatedPressureTracking must be exactly 'true' or 'false', " +
-                    "was '${pressureValue}'")
-        }
-        dedicatedPressureTracking = pressureValue == 'true'
+    if (phenolicTrial && scenario != 'tracking-server') {
+        throw new GradleException("phenolicTrial is only supported by the phenolic tracking server")
     }
-    if (isClient && circuitTrial) {
-        throw new GradleException("circuitTrial is server-only; the tracking client must stay at the stock value")
+    if (dedicatedPhenolicTracking && scenario !in ['tracking-server', 'tracking-client']) {
+        throw new GradleException("dedicatedPhenolicTracking is only supported by the tracking suite")
     }
-    // The two switches are allowed together on the server: the pressure profile implies the
-    // circuit JVM switch. Only the client is forbidden from enabling either production switch.
-    if (isClient && bronzePressureTrial) {
-        throw new GradleException("bronzePressureTrial is server-only; the tracking client must stay at the stock value")
-    }
-    if (bronzePressureTrial && scenario != 'tracking-server') {
-        throw new GradleException("bronzePressureTrial is only supported by the pressure-tracking server")
-    }
-    if (dedicatedPressureTracking && scenario !in ['tracking-server', 'tracking-client']) {
-        throw new GradleException("dedicatedPressureTracking is only supported by the pressure-tracking suite")
-    }
-    if (dedicatedPressureTracking && !isClient && !bronzePressureTrial) {
-        throw new GradleException("dedicatedPressureTracking requires -PbronzePressureTrial=true on the dedicated server")
+    if (!isClient && dedicatedPhenolicTracking && !phenolicTrial) {
+        throw new GradleException("dedicatedPhenolicTracking requires -PphenolicTrial=true on the " +
+                "dedicated server")
     }
     def isThermalRestart = scenario.startsWith('thermal-restart')
     def isChemistryRestart = scenario.startsWith('thermal-chemistry-restart')
@@ -132,8 +118,9 @@ if (project.hasProperty('dedicatedScenario')) {
             : isSteamDeliveryRestart ? 'steam-delivery'
             : isChemistryRestart ? 'chemistry'
             : isThermalRestart ? 'thermal' : (scenario.startsWith('restart') ? 'restart' : 'tracking')
-    // The baseline and the trial run in separate sessions created by check_dedicated.py, so each
-    // run keeps the standard world, exchange, result and log names inside its own directory.
+    // The baseline and the phenolic trial run in separate sessions created by check_dedicated.py,
+    // so each run keeps the standard world, exchange, result and log names inside its own
+    // directory. Neither suite can observe the other's leftovers, world or port.
     minecraft.runs.named(isClient ? 'client' : 'server').configure {
         workingDirectory isClient ? new File(sessionDir, 'client') : file(project.property('dedicatedServerDir'))
         property 'sq.test.scenario', scenario
@@ -142,17 +129,14 @@ if (project.hasProperty('dedicatedScenario')) {
         property 'sq.test.exchange', new File(sessionDir, 'exchange').absolutePath
         property 'sq.test.port', port
         if (scenario in ['tracking-server', 'tracking-client']) {
-            // Explicit verification expectation, separate from the production trial switches.
-            property 'sq.test.circuitTracking', dedicatedCircuitTracking.toString()
-            property 'sq.test.pressureTracking', dedicatedPressureTracking.toString()
+            // Explicit verification expectation, separate from every production switch. The
+            // circuit replacement and bronze pressure line need no expectation at all: they are
+            // permanently installed, and both suites verify them in every launch.
+            property 'sq.test.phenolicTracking', dedicatedPhenolicTracking.toString()
         }
-        if (circuitTrial || bronzePressureTrial) {
-            // Forwarded only to the dedicated server process; the client branch above rejects both
-            // switches. The pressure profile implies the circuit replacement switch.
-            property 'stellar_quantum_steam.circuitReplacement', 'true'
-        }
-        if (bronzePressureTrial) {
-            property 'stellar_quantum_steam.bronzePressureTrial', 'true'
+        if (phenolicTrial) {
+            // Forwarded only to the dedicated server process; the client branch above rejects it.
+            property 'stellar_quantum_steam.phenolicTrial', 'true'
         }
         mods {
             "${mod_id}" { source sourceSets.dedicatedTest }

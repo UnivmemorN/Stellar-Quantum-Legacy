@@ -14,34 +14,61 @@ version = mod_version
 base.archivesName = 'gtsteam-modern'
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
-// Optional isolated circuit-trial GameTest run: -PcircuitTrial=true. Absent means the normal run.
-def circuitTrial = false
-if (project.hasProperty('circuitTrial')) {
-    def trialValue = project.property('circuitTrial').toString()
-    if (!(trialValue in ['true', 'false'])) {
-        throw new GradleException("circuitTrial must be exactly 'true' or 'false', but was '${trialValue}'")
+// Trial profiles. The bronze pressure and circuit replacement features are installed in the
+// shipped product without JVM switches, so -PbronzePressureTrial and -PcircuitTrial only select an
+// isolated GameTest suite now; they never set a product property. The phenolic trial is the one
+// remaining opt-in product feature.
+def trialSwitch = { String name ->
+    if (!project.hasProperty(name)) {
+        return false
     }
-    circuitTrial = trialValue == 'true'
-}
-// Optional isolated bronze pressure-trial GameTest run: -PbronzePressureTrial=true. It may be used
-// alone or together with -PcircuitTrial=true: the pressure profile implies the circuit replacement
-// JVM switch, so combining the two switches is a valid server-side launch, not a conflict.
-def bronzePressureTrial = false
-if (project.hasProperty('bronzePressureTrial')) {
-    def pressureValue = project.property('bronzePressureTrial').toString()
-    if (!(pressureValue in ['true', 'false'])) {
-        throw new GradleException("bronzePressureTrial must be exactly 'true' or 'false', " +
-                "but was '${pressureValue}'")
+    def value = project.property(name).toString()
+    if (!(value in ['true', 'false'])) {
+        throw new GradleException("${name} must be exactly 'true' or 'false', but was '${value}'")
     }
-    bronzePressureTrial = pressureValue == 'true'
+    return value == 'true'
 }
-// The trial keeps its run directory, world, namespace and log location apart from the normal one.
-def gameTestRoot = bronzePressureTrial ? 'run/pressureGameTestServer'
-        : circuitTrial ? 'run/circuitGameTestServer' : 'run/gameTestServer'
-def gameTestWorld = bronzePressureTrial ? 'gtsteam-pressure-trial-v1'
-        : circuitTrial ? 'gtsteam-circuit-trial-v1' : project.property('game_test_world')
-def gameTestNamespace = bronzePressureTrial ? 'stellar_quantum_pressure_lab'
-        : circuitTrial ? 'stellar_quantum_circuit_lab' : mod_id
+def circuitTrial = trialSwitch('circuitTrial')
+def bronzePressureTrial = trialSwitch('bronzePressureTrial')
+def phenolicTrial = trialSwitch('phenolicTrial')
+if (phenolicTrial && (circuitTrial || bronzePressureTrial)) {
+    // The phenolic trial already selects the updated circuit campaign under the new product
+    // switch, so it keeps one unambiguous run directory, world and namespace list.
+    throw new GradleException('phenolicTrial runs the updated circuit campaign in its own ' +
+            'isolated world; do not combine it with circuitTrial or bronzePressureTrial')
+}
+// Each profile keeps its run directory, world, template namespaces and log location apart from
+// the normal run and from the other profiles.
+def gameTestRoot
+def gameTestWorld
+// Forge registers a test only when its TEMPLATE namespace (GameTest#templateNamespace, defaulting
+// to the @GameTestHolder value) is enabled, and the template itself is loaded from
+// data/<templateNamespace>/structures. These are therefore template namespaces, not holder names.
+def gameTestNamespaces = []
+if (phenolicTrial) {
+    gameTestRoot = 'run/phenolicGameTestServer'
+    gameTestWorld = 'gtsteam-phenolic-trial-v1'
+    // The real updated circuit campaign plus the phenolic negative/inventory lab. Both template
+    // namespaces stay enabled because a phenolic test may declare either one explicitly.
+    gameTestNamespaces = ['stellar_quantum_circuit_lab', 'stellar_quantum_phenolic_lab']
+} else if (bronzePressureTrial) {
+    gameTestRoot = 'run/pressureGameTestServer'
+    gameTestWorld = 'gtsteam-pressure-trial-v1'
+    gameTestNamespaces = ['stellar_quantum_pressure_lab']
+    if (circuitTrial) {
+        // Suite selection only: the installed product is identical for both switches.
+        gameTestNamespaces.add('stellar_quantum_circuit_lab')
+    }
+} else if (circuitTrial) {
+    gameTestRoot = 'run/circuitGameTestServer'
+    gameTestWorld = 'gtsteam-circuit-trial-v1'
+    gameTestNamespaces = ['stellar_quantum_circuit_lab']
+} else {
+    gameTestRoot = 'run/gameTestServer'
+    gameTestWorld = project.property('game_test_world')
+    gameTestNamespaces = [mod_id]
+}
+def gameTestNamespaceList = gameTestNamespaces.join(',')
 def gameTestServerDirectory = file(gameTestRoot)
 def gameTestServerProperties = file('gradle/game-test-server.properties')
 
@@ -68,15 +95,11 @@ minecraft {
         server { args '--nogui' }
         gameTestServer {
             workingDirectory gameTestServerDirectory
-            property 'forge.enabledGameTestNamespaces', gameTestNamespace
-            if (circuitTrial || bronzePressureTrial) {
-                // Only the isolated trials enable the circuit replacement; the normal run is
-                // unchanged. The pressure profile implies this JVM switch, so setting both
-                // Gradle switches must not fail or duplicate the property.
-                property 'stellar_quantum_steam.circuitReplacement', 'true'
-            }
-            if (bronzePressureTrial) {
-                property 'stellar_quantum_steam.bronzePressureTrial', 'true'
+            property 'forge.enabledGameTestNamespaces', gameTestNamespaceList
+            if (phenolicTrial) {
+                // The only product property any launch sets: the phenolic trial is still opt-in.
+                // The permanently installed circuit/pressure features need no property at all.
+                property 'stellar_quantum_steam.phenolicTrial', 'true'
             }
             mods {
                 "${mod_id}" { source sourceSets.gameTest }
@@ -112,7 +135,7 @@ def prepareGameTestWorld = tasks.register('prepareGameTestWorld') {
         // GameTest fixtures must not inherit old barrels, inventories or registry snapshots.
         // Only a literal, named, disposable root may be reset, and only its immediate world child.
         def knownRoots = ['run/gameTestServer', 'run/circuitGameTestServer',
-                          'run/pressureGameTestServer']
+                          'run/pressureGameTestServer', 'run/phenolicGameTestServer']
         def root = gameTestServerDirectory.canonicalFile
         def expectedRoot = project.projectDir.toPath().toAbsolutePath().normalize().resolve(gameTestRoot).normalize()
         def generatedWorld = new File(root, gameTestWorld).canonicalFile
@@ -123,6 +146,43 @@ def prepareGameTestWorld = tasks.register('prepareGameTestWorld') {
         delete generatedWorld
         serverProperties.parentFile.mkdirs()
         serverProperties.withWriter('UTF-8') { properties.store(it, 'Minecraft server properties') }
+    }
+}
+
+// Forge registers a test only when its TEMPLATE namespace (GameTest#templateNamespace, defaulting
+// to the @GameTestHolder value) is enabled, and it loads the structure from
+// data/<templateNamespace>/structures. Every profile enables only known lab namespaces, so each
+// enabled namespace's bootstrap structure is checked statically before every launch instead of
+// guessing the source declarations. This is a resource check, not a game launch.
+def gameTestBootstrapTemplates = [
+        'stellar_quantum_steam'        : 'empty.nbt',
+        'stellar_quantum_circuit_lab'  : 'circuit_workshop.nbt',
+        'stellar_quantum_pressure_lab' : 'pressure_workshop.nbt',
+        'stellar_quantum_phenolic_lab' : 'phenolic_workshop.nbt',
+]
+def verifyGameTestTemplates = tasks.register('verifyGameTestTemplates') {
+    group = 'verification'
+    description = 'Require every enabled GameTest template namespace to ship its bootstrap structure.'
+    doLast {
+        def problems = []
+        gameTestNamespaces.each { namespace ->
+            def templateName = gameTestBootstrapTemplates[namespace]
+            if (templateName == null) {
+                problems << "Enabled GameTest template namespace '${namespace}' has no known bootstrap structure"
+                return
+            }
+            def template = file("src/gameTest/resources/data/${namespace}/structures/${templateName}")
+            if (!template.isFile()) {
+                problems << "GameTest bootstrap structure is missing: ${template}"
+            } else if (template.length() == 0) {
+                problems << "GameTest bootstrap structure is empty: ${template}"
+            }
+        }
+        if (!problems.isEmpty()) {
+            throw new GradleException('GameTest bootstrap structures are incomplete:\n - '
+                    + problems.join('\n - '))
+        }
+        logger.lifecycle("GameTest bootstrap structures present for: ${gameTestNamespaceList}")
     }
 }
 
@@ -211,7 +271,7 @@ tasks.register('checkLegacyShapes', JavaExec) {
 }
 tasks.named('check') { dependsOn 'runGameTestServer', 'selfTestStartupDiagnostics', 'checkHeatKernel', 'checkSteamBoilerKernel', 'checkLegacyShapes' }
 tasks.matching { it.name == 'runGameTestServer' }.configureEach {
-    dependsOn prepareGameTestWorld
+    dependsOn prepareGameTestWorld, verifyGameTestTemplates
     // Forge 47 can exit with status 0 on a mod-loading error, before starting any tests.
     def launchOutput = new ByteArrayOutputStream()
     def launchErrorOutput = new ByteArrayOutputStream()
@@ -224,11 +284,44 @@ tasks.matching { it.name == 'runGameTestServer' }.configureEach {
         // Keep stdout/stderr contiguous (lines never interleave) and judge this launch as a whole.
         def launchText = launchOutput.toString('UTF-8') + '\n' + launchErrorOutput.toString('UTF-8')
         def problems = project.ext.launchAcceptanceProblems.call(launchText, mod_id)
-        if (bronzePressureTrial) {
-            // The isolated pressure-lab resources are part of this launch's acceptance too.
-            problems.addAll(project.ext.startupDiagnosticsProblems.call(launchText, gameTestNamespace))
-            problems = problems.unique()
+        // Every enabled template namespace owns resources too (recipes, advancements and the
+        // structure templates themselves). A parse error or GT recipe conflict of a lab namespace
+        // must fail this launch exactly like one of the mod namespace.
+        gameTestNamespaces.each { namespace ->
+            problems.addAll(project.ext.startupDiagnosticsProblems.call(launchText, namespace))
         }
+        // Forge announces the enabled template namespaces before it registers tests. When that
+        // line is present, this launch must have enabled the profile's namespaces, so a stale or
+        // misspelled property can never silently run a different suite.
+        // Parse only the suffix after the marker: log timestamps and levels are bracketed too, so
+        // scanning the whole line for the first '[' would read the timestamp as the namespace list.
+        def enabledMarker = 'Enabled Gametest Namespaces:'
+        def enabledLine = launchText.readLines().find { it.contains(enabledMarker) }
+        if (enabledLine != null) {
+            def enabledNamespaces = new LinkedHashSet<String>()
+            def enabledSuffix = enabledLine.substring(enabledLine.indexOf(enabledMarker) + enabledMarker.length()).trim()
+            if (enabledSuffix.startsWith('[') && enabledSuffix.endsWith(']')) {
+                enabledSuffix = enabledSuffix.substring(1, enabledSuffix.length() - 1)
+            }
+            enabledSuffix.split(',').each { token ->
+                def enabledNamespace = token.trim()
+                if (!enabledNamespace.isEmpty()) {
+                    enabledNamespaces.add(enabledNamespace)
+                }
+            }
+            def expectedNamespaces = gameTestNamespaces as Set<String>
+            gameTestNamespaces.each { namespace ->
+                if (!enabledNamespaces.contains(namespace)) {
+                    problems << "Enabled GameTest template namespace '${namespace}' is missing from: ${enabledLine}"
+                }
+            }
+            enabledNamespaces.each { namespace ->
+                if (!expectedNamespaces.contains(namespace)) {
+                    problems << "Enabled GameTest template namespace '${namespace}' is not expected from: ${enabledLine}"
+                }
+            }
+        }
+        problems = problems.unique()
         if (!problems.isEmpty()) {
             throw new GradleException('GameTest launch acceptance failed:\n - ' + problems.join('\n - ') +
                     "\nSee ${gameTestRoot}/logs/latest.log")

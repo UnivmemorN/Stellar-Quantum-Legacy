@@ -2,9 +2,11 @@
 
 热力目录含十五种加工与辅助控制器，以及四档大型燃烧室和普通、极限燃油燃烧室。热输入仓和热输出仓均有 ULV–UV 九档工作台配方。设备范围、配方出处与移植用料见[注册与生存范围](#注册与生存范围)和[生存配方的来源](#生存配方的来源)。
 
+> **状态说明。** 本文保留各批次当时的验收记录，其中“默认电路替换仍关闭／不启用默认电路替换”描述的是历史构建。当前源码构建已把电路替换与青铜压力线设为常驻，仅酚醛树脂生产仍由 `-PphenolicTrial=true` 选择启用；LV/MV 热输入仓分别改用 ULV/LV 电路。
+
 ## 范围与来源
 
-首批实现铅制煤燃烧室、LV 热输入/输出仓、热力熔炉及所需接口。第二批扩展煤、熔岩、太阳能热源各自的普通/致密系列，以及分级热仓、热力合金炉和高温热力超频。保持 Forge 1.20.1、官方 GTM 7.5.3；不修改 GTM，不启用默认电路替换。
+首批实现铅制煤燃烧室、LV 热输入/输出仓、热力熔炉及所需接口。第二批扩展煤、熔岩、太阳能热源各自的普通/致密系列，以及分级热仓、热力合金炉和高温热力超频。保持 Forge 1.20.1、官方 GTM 7.5.3；不修改 GTM（首批当时未启用默认电路替换；当前构建已常驻）。
 
 源码基线：GTSteam `ccbb394cfc155b8df24cff064cfa9c75ed7af9c1`，同期 GTQT GregTech 核心 `0ebe16af83a59d95c013c70dc3299b6f69b891b8`。这是可核查的源码基线，不声称等同于未记录哈希的旧本地依赖 JAR。
 
@@ -172,11 +174,11 @@
 
 两台机器读取 GTM 的酿造/发酵电配方，标称最多 16 并行，使用既有 `ThermalProcessing`。实际并行受物料、输出空间和当前温度对应的虚拟电压预算限制；保留旧版并行总 EU/t、所需温度、热耗与耗时的耦合，以及正超频次数时工作 EU 从 1 起算的旧版行为。不将蒸汽机器的满批/尾批等时规则用于热力机器。
 
-两份蓝图使用侧面热输入仓，酿造室的钢框架脚不适合在底部直接叠放三格宽的多方块热源。仍须先独立预热热源，再安装或接入新的、耐温匹配的热输入仓；不改变满仓拒绝 HU 和传温的规则。不启用默认电路替换，不修改 GTM。
+两份蓝图使用侧面热输入仓，酿造室的钢框架脚不适合在底部直接叠放三格宽的多方块热源。仍须先独立预热热源，再安装或接入新的、耐温匹配的热输入仓；不改变满仓拒绝 HU 和传温的规则。不修改 GTM（本批当时未启用默认电路替换）。
 
 ## 热力焦炉与高温离心机
 
-本批按同一 1.9 基线移植 [热力焦炉](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/common/metatileentities/multi/heat/MetaTileEntityHeatCokeOven.java) 和 [热力高温离心机](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/common/metatileentities/multi/heat/MetaTileEntityHeatThermalCentrifuge.java)。两者复用现有配方，不另建重复配方表，不启用默认电路替换。
+本批按同一 1.9 基线移植 [热力焦炉](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/common/metatileentities/multi/heat/MetaTileEntityHeatCokeOven.java) 和 [热力高温离心机](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/common/metatileentities/multi/heat/MetaTileEntityHeatThermalCentrifuge.java)。两者复用现有配方，不另建重复配方表（本批当时未启用默认电路替换）。
 
 | 机器 / 蓝图 ID | 结构（宽×高×深） | 标称并行 | 配方入口 |
 | --- | --- | --- | --- |
@@ -204,7 +206,7 @@
 
 ## 热力蒸发池与熔岩炉
 
-本批继续固定同一 1.9 源码基线，移植 [热力蒸发池](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/common/metatileentities/multi/heat/MetaTileEntityHeatEvaporationPond.java)、[热力熔岩炉](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/common/metatileentities/multi/heat/MetaTileEntityHeatLavaFurnace.java) 和热力熔岩炉的合成前置蒸汽熔岩炉。没有启用默认电路替换，也不修改 GTM。
+本批继续固定同一 1.9 源码基线，移植 [热力蒸发池](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/common/metatileentities/multi/heat/MetaTileEntityHeatEvaporationPond.java)、[热力熔岩炉](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/common/metatileentities/multi/heat/MetaTileEntityHeatLavaFurnace.java) 和热力熔岩炉的合成前置蒸汽熔岩炉。没有修改 GTM（本批当时未启用默认电路替换）。
 
 | 配方表 / 配方 | 每份输入 | 每份输出 | 基础耗时 | HU/t | 温度 |
 | --- | --- | --- | --- | --- | --- |
@@ -241,7 +243,7 @@
 
 流体钻机保留 15×16×15 原结构，恰好一个热输入仓，使用 GTM 原生基岩流体矿脉和耗尽存档。每个工作 tick 要求库存严格大于 32 HU，消耗 32 HU，20 个工作 tick 完成一次抽取；不按温度超频。出口先模拟完整本次产量，装不下时不扣 HU、不推进、不耗尽矿脉。读档后须等原生异步结构扫描重新接上实际热仓才运行，避免把尚未挂接的空热池误作缺热并回退已保存进度；真实热仓缺热时仍按原规则回退。普通煤热源从上方输出，可放在结构允许的空位中，热仓位于其正上方并朝下；仍须先预热后接仓。
 
-电子处理器保留 6×3×3 原结构和默认单并行，使用自己的原生 HU 配方表。原声明 HU、温度和耗时不通过 EU 反推；温差加速沿用现有热力加工规则。蓝图放两只 LV 输入总线以容纳五种不同原料。八条电子配方涵盖真空管组件、铜/退火铜真空管、LV/MV 电路及煤/木炭/碳电阻；另加热力化学反应釜的基板配方与两条密封木板涂胶工作台入口，复用现有密封木材料和浸渍链。默认电路删除/替换和两条冲突的组件装配机配方仍关闭。
+电子处理器保留 6×3×3 原结构和默认单并行，使用自己的原生 HU 配方表。原声明 HU、温度和耗时不通过 EU 反推；温差加速沿用现有热力加工规则。蓝图放两只 LV 输入总线以容纳五种不同原料。当前常驻六条电子配方：真空管组件、LV/MV 电路及煤/木炭/碳电阻；两条成品真空管热转换由青铜压力线接管，不再注册。另加热力化学反应釜的基板配方与两条密封木板涂胶工作台入口，复用现有密封木材料和浸渍链。电路替换与两条组件装配机配方现已常驻。
 
 电子处理器采用固定 1.9 配方。锅炉、散热器、钻机、蛇形管和热仓的工作台入口由本移植补齐，见[生存配方的来源](#生存配方的来源)。
 
@@ -251,7 +253,7 @@
 
 以 `fbf2938` 对照 SteamTech 1.9 总注册表并展开材质循环，118 个机器及部件 ID 中有 109 个现代功能对应项。本轮补齐的六种热源都在上游 `multi/generator`。大型青铜、钢、钛、钨钢燃烧室各有工作台合成，均以前一级已实现的高压固体及流体燃烧室为材料。另两种是燃油燃烧室和极限燃油燃烧室，已核对的公开资料中未找到控制器合成。其余三个 ID 属于已豁免的高级压力测试机。[上游注册](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/common/metatileentities/GTSteamMetaTileEntities.java#L243-L263) · [四档大型燃烧室配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/MachineRecipes.java#L175-L205)
 
-上述六种补齐后，118 个旧注册项中有 115 个现代对应项，另外 3 个是已豁免的压力测试机。基线缺制造入口的 24 项及两种燃油燃烧室现有工作台配方。默认电路替换、GTQT 核心与其余附属独立安排。
+上述六种补齐后，118 个旧注册项中有 115 个现代对应项，另外 3 个是已豁免的压力测试机。基线缺制造入口的 24 项及两种燃油燃烧室现有工作台配方。GTQT 核心与其余附属独立安排；默认电路替换和青铜压力线现已常驻。
 
 热仓过温和热锅炉干烧按审核稿第 2 页的 A、B 执行。基线 `fbf2938` 的 LV 热仓实收 873 K 时同 tick 触发强度 2 的方块爆炸，热力锅炉干烧仅在主控处引爆。现行规则分别为热仓的温差档位爆炸，以及锅炉的多部件干烧预警。启动水、排汽、计量结转和读档后首次运行缺水继续按前述规则验收。[已确认的验收标准](../README.md#已确认的验收标准) · [旧热仓](https://github.com/GTQT/GregTech/blob/0ebe16af83a59d95c013c70dc3299b6f69b891b8/src/main/java/gregtech/api/capability/impl/HeatContainerHandler.java#L306-L315) · [旧爆炸预警](https://github.com/GTQT/GregTech/blob/0ebe16af83a59d95c013c70dc3299b6f69b891b8/src/main/java/gregtech/api/metatileentity/MetaTileEntity.java#L1790-L1807)
 
@@ -346,7 +348,7 @@ DrTech 题为「1.9」的提交将模组构建号从 1.8.8 改为 1.8.9。其配
 - 构建和重混淆打包通过；最终 JAR 为 473,697 字节，包含生产热力炉蓝图，不包含 GameTest/专服/客户端测试类、测试空间蓝图或 GTM 类。
 - 灰烬概率直接委托 GTM 原生实现；不通过修改全局随机源或概率性断言验证掉落。
 
-后续继续移植其他热力机器与原生热力配方表；更高热仓的电压超频、热力材料链和默认电路替换不包含在首批中。
+后续继续移植其他热力机器与原生热力配方表；更高热仓的电压超频和热力材料链不包含在首批中。默认电路替换与青铜压力线已另行常驻。
 
 ## 第二批验收记录（2026-11-08）
 

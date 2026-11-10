@@ -40,7 +40,8 @@ import java.util.List;
  *
  * <p>One heat electronic processor and one heat chemical reactor stand inside x=2..27 / z=25..34 with
  * ULV item/fluid parts and exactly one upgraded LV item input (four slots). Both LV heat hatches are
- * crafted from hand vacuum tubes and installed after their dense lead lava combustors reach 673 K.
+ * crafted from the vacuum tubes CampaignPressure physically produced and installed after their dense
+ * lead lava combustors reach 673 K.
  * The MV hatch uses one earned LV circuit and is installed above a naturally cooled Invar coal
  * combustor while the source is within the safe 773 to 873 K operating window.</p>
  *
@@ -72,6 +73,17 @@ public final class CampaignHeat {
         c.waitFor("the lead sources preheat to 673 K", rig::leadSourcesHot);
         c.exec(rig::installLvHatches);
         c.waitFor("the processor and reactor form and pool 673 K", rig::machinesHot);
+        // The ULV machine crafts above also spend vacuum tubes through the circuits/ulv tag
+        // (heat processor: two slots plus four robot arms; heat reactor: four slots). Only now,
+        // with those paid, can the 48 circuit batches prove the bank still covers 96 tubes.
+        c.exec(() -> {
+            String tube = rig.id(GTItems.VACUUM_TUBE.get());
+            int left = s.count(tube);
+            rig.h.assertTrue(left >= TARGET * 2, "The " + TARGET + " LV circuit batches need "
+                    + (TARGET * 2) + " earned vacuum tubes after the heat processor and reactor, found "
+                    + left + "; CampaignPressure must bank the tubes for the ULV-circuit machine "
+                    + "crafts as well as the 48 circuits");
+        });
         for (int i = 0; i < TARGET; i++) {
             rig.batch(c, BOARD, true, false, "one 498 K basic circuit board",
                     GTItems.BASIC_CIRCUIT_BOARD.get(), 1, rig::loadBoard);
@@ -111,17 +123,20 @@ public final class CampaignHeat {
         private ItemStack processorHatch, reactorHatch, mvHatch;
         private int lvAtMvHatch;
         private Rig(CampaignStock s) { this.s = s; this.h = s.h; }
-        /** The first LV hatch is the lower-tier gate: one hand vacuum tube, never an LV circuit. */
+        /** The first LV hatch is the lower-tier gate: one earned vacuum tube, never an LV circuit. */
         private void craftLvHatches() {
             String tube = id(GTItems.VACUUM_TUBE.get());
-            if (s.count(tube) < 2) s.put(s.make(tube, 2));
             int tubes = s.count(tube);
+            h.assertTrue(tubes >= 2, "CampaignPressure must bank at least two earned vacuum tubes"
+                    + " before the LV heat hatches, found " + tubes);
             h.assertTrue(s.count(lvCircuit()) == 0, "No LV circuit may exist at the LV hatch craft");
             processorHatch = craft(ThermalMachines.HEAT_INPUT_HATCH[LV].asStack(), "LV heat input hatch");
             h.assertTrue(s.count(tube) == tubes - 1 && s.count(lvCircuit()) == 0, "The LV hatch craft must spend one"
-                    + " hand vacuum tube and no LV circuit, tubes " + tubes + " -> " + s.count(tube)
+                    + " earned vacuum tube and no LV circuit, tubes " + tubes + " -> " + s.count(tube)
                     + ", LV=" + s.count(lvCircuit()));
             reactorHatch = craft(ThermalMachines.HEAT_INPUT_HATCH[LV].asStack(), "LV heat input hatch");
+            h.assertTrue(s.count(tube) == tubes - 2, "Both LV heat hatches must spend exactly one earned"
+                    + " vacuum tube each, tubes " + tubes + " -> " + s.count(tube));
         }
         /** The MV hatch is the next gate: exactly one earned LV circuit and no MV circuit. */
         private void craftMvHatch() {
@@ -244,20 +259,35 @@ public final class CampaignHeat {
                             && store(reactor, machine.get(), mv) >= need,
                     "Waiting for the hatch+source store to cover " + label + "; " + diag()));
             c.exec(load);
-            c.waitFor(label, () -> h.assertTrue(
-                    HeatTestRig.count(out.get().getInventory(), output) == count && !machine.get().getRecipeLogic().isWorking(),
-                    "Waiting for " + label + "; " + diag()));
+            c.waitFor(label, () -> {
+                // The processor or reactor is the real machine behind this batch: only while its
+                // recipe logic is actually working may this GameTestServer tick skip the test-only
+                // wall pause. The clock keeps the ordinary profile at the production 20 TPS
+                // interval and only the isolated lab launches take the request.
+                boolean working = machine.get().getRecipeLogic().isWorking();
+                if (working) {
+                    GameTestServerClock.allowFastCurrentTick(h.getLevel().getServer());
+                }
+                h.assertTrue(HeatTestRig.count(out.get().getInventory(), output) == count && !working,
+                        "Waiting for " + label + "; " + diag());
+            });
             c.exec(() -> {
                 ItemStack stack = HeatTestRig.takeOutput(out.get().getInventory(), output, count);
                 h.assertTrue(stack.getCount() == count, "The machine did not release " + count + " x " + label);
                 s.put(stack);
-                inputsEmpty();
+                inputsEmpty(reactor, label);
             });
         }
-        private void inputsEmpty() {
-            for (ItemBusPartMachine bus : List.of(processorInLv(), processorInUlv(), reactorIn(), reactorIn2())) {
-                h.assertTrue(HeatTestRig.totalCount(bus.getInventory()) == 0,
-                        "An input bus was not consumed; " + diag());
+        private void inputsEmpty(boolean reactor, String label) {
+            for (ItemBusPartMachine bus : reactor ? reactorInputs() : processorInputs()) {
+                var inventory = bus.getInventory();
+                for (int slot = 0; slot < inventory.getSlots(); slot++) {
+                    ItemStack stack = inventory.getStackInSlot(slot);
+                    h.assertTrue(stack.isEmpty(),
+                            "The " + label + " batch left " + stack.getCount() + " x " + stack
+                                    + " in the input bus at " + bus.getPos() + " slot " + slot
+                                    + "; " + diag());
+                }
             }
         }
         private long store(boolean reactor, WorkableMultiblockMachine machine, boolean mv) {
@@ -284,7 +314,7 @@ public final class CampaignHeat {
             List<ItemBusPartMachine> buses = processorInputs();
             load(buses, obtain(new ItemStack(GTItems.BASIC_CIRCUIT_BOARD.get()), "basic circuit board"));
             load(buses, obtain(ChemicalHelper.get(TagPrefix.plate, GTMaterials.Steel, 1), "circuit steel plate"));
-            load(buses, obtain(new ItemStack(GTItems.VACUUM_TUBE.get(), 2), "proven hand vacuum tubes"));
+            load(buses, take(GTItems.VACUUM_TUBE.get(), 2, "earned vacuum tubes"));
             load(buses, obtain(new ItemStack(GTItems.RESISTOR.get(), 2), "coal resistors"));
             load(buses, obtain(ChemicalHelper.get(TagPrefix.cableGtSingle, GTMaterials.RedAlloy, 3), "red alloy cables"));
         }
@@ -367,6 +397,14 @@ public final class CampaignHeat {
             ItemStack stack = s.count(id) >= count ? s.take(id, count) : s.make(id, count);
             h.assertTrue(stack != null && stack.getCount() == count && stack.is(wanted.getItem()),
                     "Cannot obtain " + count + " x " + label + " (" + id + "), got " + stack);
+            return stack;
+        }
+        /** Withdraws a required earned product; this stage never manufactures vacuum tubes. */
+        private ItemStack take(Item item, int count, String label) {
+            String stackId = id(item);
+            ItemStack stack = s.take(stackId, count);
+            h.assertTrue(stack != null && stack.getCount() == count && stack.is(item),
+                    "The bank must hold " + count + " x " + label + " (" + stackId + "), got " + stack);
             return stack;
         }
         private void place(BlockPos pos, ItemStack stack, Direction facing) {

@@ -65,6 +65,13 @@ public final class SteamItems {
             .item("vacuum_tube_component", Item::new)
             .lang("Vacuum Tube Component")
             .register();
+    // Intermediary of the opt-in phenolic board chain. It is always registered for client/server
+    // registry symmetry; only the phenolic-trial recipes that produce and use it are gated. The
+    // item model reuses GTM's phenolic circuit-board texture.
+    public static final ItemEntry<Item> IMPREGNATED_SUBSTRATE = GTSteamModern.REGISTRATE
+            .item("impregnated_substrate", Item::new)
+            .lang("Impregnated Substrate")
+            .register();
 
     private SteamItems() {}
 

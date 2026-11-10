@@ -13,20 +13,27 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Opt-in trial for the GTSteam 1.9 electronic circuit replacement.
+ * The permanent GTSteam 1.9 electronic circuit replacement.
  *
- * <p>When {@code stellar_quantum_steam.circuitReplacement} is {@code true},
- * {@link GTSteamAddon#addRecipes} adds the two component assembler recipes and five bootstrap
- * workbench crafts, and {@link GTSteamAddon#removeRecipes} removes the thirteen native routes they
- * replace. The four ULV bootstrap crafts are the GTQT-Core {@code 7ab5b236}
- * {@code MetaTileEntityLoader.java:222-240} handcrafts; the fifth is a port-designed, trial-only
- * LV input-bus upgrade. The default recipe set and port tiers stay untouched.</p>
+ * <p>The replacement is part of the shipped progression instead of an opt-in trial. Every server
+ * adds the two component assembler recipes and five bootstrap workbench crafts through
+ * {@link GTSteamAddon#addRecipes} and removes the thirteen native routes they supersede through
+ * {@link GTSteamAddon#removeRecipes}. No JVM switch can turn it off: the former
+ * {@code stellar_quantum_steam.circuitReplacement} flag is retired and {@link #enabled()} always
+ * returns {@code true}.</p>
+ *
+ * <p>The four ULV bootstrap crafts are the GTQT-Core {@code 7ab5b236}
+ * {@code MetaTileEntityLoader.java:222-240} handcrafts; the fifth is a port-designed LV input-bus
+ * upgrade. The default recipe set and port tiers stay untouched outside the replacement epoch.</p>
+ *
+ * <p>The Gradle selectors {@code -PcircuitTrial=true} and {@code -PbronzePressureTrial=true} are
+ * still accepted, but only to create the isolated GameTest namespace, world and wall-clock budget
+ * used by the historical trial suites. They select a test launch, not the production recipes, and
+ * they set no JVM product property.</p>
  */
 public final class CircuitReplacementTrial {
 
-    private static final String PROPERTY = "stellar_quantum_steam.circuitReplacement";
-
-    /** The eleven native workbench routes and two red-alloy assembler routes the trial replaces. */
+    /** The eleven native workbench routes and two red-alloy assembler routes the replacement supersedes. */
     public static final List<ResourceLocation> REPLACED_NATIVE_RECIPES = List.of(
             gtceu("shaped/coated_board"),
             gtceu("shapeless/coated_board_1x"),
@@ -44,15 +51,18 @@ public final class CircuitReplacementTrial {
 
     private CircuitReplacementTrial() {}
 
-    /** {@code true} only when the trial property is set to {@code true} on the JVM. */
+    /**
+     * The permanent replacement epoch is always active. Retained as a stable query for callers;
+     * there is no property or configuration value that can make it return {@code false}.
+     */
     public static boolean enabled() {
-        return Boolean.getBoolean(PROPERTY);
+        return true;
     }
 
     /**
      * Registers the five bootstrap workbench crafts: four GTQT-Core {@code 7ab5b236}
-     * {@code MetaTileEntityLoader.java:222-240} handcrafts and one port-designed, trial-only LV
-     * input-bus upgrade.
+     * {@code MetaTileEntityLoader.java:222-240} handcrafts and one port-designed LV input-bus
+     * upgrade.
      *
      * @param provider the recipe data provider
      */

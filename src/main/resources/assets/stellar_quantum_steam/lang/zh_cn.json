@@ -420,5 +420,7 @@
   "stellar_quantum_steam.pressure.insufficient": "压力 %s Pa 与 %s Pa 不匹配",
   "stellar_quantum_steam.pressure.output_blocked": "输出堵塞，压力已保持",
   "stellar_quantum_steam.pressure.completion_blocked": "压力变化将超出安全范围",
-  "stellar_quantum_steam.pressure.emi": "压力：%s Pa"
+  "stellar_quantum_steam.pressure.emi": "压力：%s Pa",
+  "item.stellar_quantum_steam.impregnated_substrate": "浸渍基板",
+  "material.stellar_quantum_steam.phenolic_resin": "酚醛树脂"
 }

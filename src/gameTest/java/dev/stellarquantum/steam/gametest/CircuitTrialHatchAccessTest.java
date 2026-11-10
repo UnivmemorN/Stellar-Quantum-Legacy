@@ -6,7 +6,6 @@ import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
 import com.gregtechceu.gtceu.common.data.GTItems;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.data.recipe.CustomTags;
-import dev.stellarquantum.steam.CircuitReplacementTrial;
 import dev.stellarquantum.steam.GTSteamModern;
 import dev.stellarquantum.steam.ThermalMachines;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -26,31 +25,26 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Circuit tier of the two heat input hatches per profile: the full PCP/PGP/wPP pattern, plates,
- * casing and crafting wrench stay identical, G is the tier circuit tag, and that tag carries the
- * named example item the hatch must accept. The trial moves the LV hatch to ULV and the MV hatch to
- * LV; the default keeps LV/MV.
+ * Circuit tier of the two heat input hatches under the permanent replacement epoch: the full
+ * PCP/PGP/wPP pattern, plates, casing and crafting wrench stay identical, G is the tier circuit tag,
+ * and that tag carries the named example item the hatch must accept. The permanent replacement moves
+ * the LV hatch to ULV and the MV hatch to LV; every server and every legacy test namespace uses that
+ * same recipe.
  */
 final class CircuitTrialHatchAccessTest {
 
     private CircuitTrialHatchAccessTest() {}
 
-    static void assertHatches(GameTestHelper helper, boolean trial) {
-        helper.assertTrue(CircuitReplacementTrial.enabled() == trial,
-                "assertHatches(" + trial + ") must run in the " + (trial ? "trial" : "default")
-                        + " circuit profile, found " + CircuitReplacementTrial.enabled());
-
+    static void assertHatches(GameTestHelper helper) {
         Item steelPlate = ChemicalHelper.get(TagPrefix.plate, GTMaterials.Steel).getItem();
         Item aluminiumPlate = ChemicalHelper.get(TagPrefix.plate, GTMaterials.Aluminium).getItem();
 
         assertHatch(helper, "lv", ThermalMachines.LV_HEAT_INPUT_HATCH.asStack().getItem(),
                 steelPlate, id("gtceu", "lv_machine_casing"),
-                trial ? CustomTags.ULV_CIRCUITS : CustomTags.LV_CIRCUITS,
-                trial ? GTItems.VACUUM_TUBE.get() : GTItems.ELECTRONIC_CIRCUIT_LV.get());
+                CustomTags.ULV_CIRCUITS, GTItems.VACUUM_TUBE.get());
         assertHatch(helper, "mv", ThermalMachines.HEAT_INPUT_HATCH[GTValues.MV].asStack().getItem(),
                 aluminiumPlate, id("gtceu", "mv_machine_casing"),
-                trial ? CustomTags.LV_CIRCUITS : CustomTags.MV_CIRCUITS,
-                trial ? GTItems.ELECTRONIC_CIRCUIT_LV.get() : GTItems.ELECTRONIC_CIRCUIT_MV.get());
+                CustomTags.LV_CIRCUITS, GTItems.ELECTRONIC_CIRCUIT_LV.get());
         singleShaped(helper, "crafting/lv_heat_output_hatch",
                 ThermalMachines.HEAT_OUTPUT_HATCH[GTValues.LV].asStack().getItem());
     }

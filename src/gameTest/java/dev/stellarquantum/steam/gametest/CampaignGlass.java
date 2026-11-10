@@ -175,6 +175,13 @@ public final class CampaignGlass {
 
         private void tick() {
             if (done) return;
+            // The smelter is an already placed single block, so once its real recipe logic is
+            // working there is no asynchronous multiblock formation to starve: this GameTestServer
+            // tick may skip the test-only wall pause. The clock keeps the ordinary profile at the
+            // production 20 TPS interval and only the isolated lab launches take the request.
+            if (smelter.getRecipeLogic().isWorking()) {
+                GameTestServerClock.allowFastCurrentTick(h.getLevel().getServer());
+            }
             h.assertTrue(++ticks <= DEADLINE_TICKS,
                     "The glass stage exceeded " + DEADLINE_TICKS + " ticks: tubes=" + made
                             + ", steam=" + smelter.steamTank.getFluidInTank(0)

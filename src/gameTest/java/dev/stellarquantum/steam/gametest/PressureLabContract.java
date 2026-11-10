@@ -13,6 +13,7 @@ import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
 import com.gregtechceu.gtceu.data.recipe.CustomTags;
 import dev.stellarquantum.steam.BronzePressureRecipes;
+import dev.stellarquantum.steam.CircuitReplacementTrial;
 import dev.stellarquantum.steam.ElectronicHeatRecipes;
 import dev.stellarquantum.steam.GTSteamModern;
 import dev.stellarquantum.steam.SteamItems;
@@ -33,25 +34,23 @@ import java.util.List;
 import static com.gregtechceu.gtceu.api.data.tag.TagPrefix.rodLong;
 
 /**
- * The bronze pressure trial's zero-circuit starting contract and recipe epoch.
+ * The bronze pressure line's zero-circuit starting contract and permanent recipe epoch.
  *
- * <p>The trial runs with {@code stellar_quantum_steam.bronzePressureTrial} and
- * {@code stellar_quantum_steam.circuitReplacement} both enabled. Its machines are
- * {@code BronzePressureMachines.BRONZE_STEAM_EJECTOR}, {@code BRONZE_VACUUM_CHAMBER} and
- * {@code BRONZE_PRESSURE_PIPE}; the canonical recipes are the vacuum chamber's {@code glue} and
- * {@code vacuum_tube} entries plus the assembler's {@code vacuum_tube_batch_copper},
- * {@code vacuum_tube_batch_annealed_copper} and {@code vacuum_tube_core_lead} entries.</p>
+ * <p>The pressure line is active on every server; the legacy
+ * {@code -PbronzePressureTrial=true} selector only chooses this isolated GameTest namespace, world
+ * and pacing. Its machines are {@code BronzePressureMachines.BRONZE_STEAM_EJECTOR},
+ * {@code BRONZE_VACUUM_CHAMBER} and {@code BRONZE_PRESSURE_PIPE}; the canonical recipes are the
+ * vacuum chamber's {@code glue} and {@code vacuum_tube} entries plus the assembler's
+ * {@code vacuum_tube_batch_copper}, {@code vacuum_tube_batch_annealed_copper} and
+ * {@code vacuum_tube_core_lead} entries.</p>
  *
- * <p>The trial removes GTCEu's hand vacuum tube and the four direct lower-tier finished-tube
- * entries (two heat-processor conversions and the two red-alloy assemblers), but it keeps GTCEu's
- * native {@code assembler/vacuum_tube_plain} and every vacuum-tube core route. The finished tube
- * therefore has no workbench route at all, while the core stays craftable by the heat processor,
- * the assembler and the workbench.</p>
+ * <p>The permanent epoch removes GTCEu's hand vacuum tube and the four direct lower-tier
+ * finished-tube entries (two heat-processor conversions and the two red-alloy assemblers), but it
+ * keeps GTCEu's native {@code assembler/vacuum_tube_plain} and every vacuum-tube core route. The
+ * finished tube therefore has no workbench route at all, while the core stays craftable by the heat
+ * processor, the assembler and the workbench.</p>
  */
 final class PressureLabContract {
-
-    static final String PRESSURE_TRIAL_PROPERTY = BronzePressureRecipes.PRESSURE_TRIAL_PROPERTY;
-    static final String CIRCUIT_REPLACEMENT_PROPERTY = "stellar_quantum_steam.circuitReplacement";
 
     static final String MOD_ID = GTSteamModern.MOD_ID;
     static final String PUMP_ID = MOD_ID + ":bronze_steam_ejector";
@@ -93,11 +92,18 @@ final class PressureLabContract {
 
     private PressureLabContract() {}
 
+    /**
+     * The permanent epoch must be active, and the actual receipts must already be in the loaded
+     * manager. This no longer reads the retired trial properties: a {@code false} command-line value
+     * cannot disable the pressure line.
+     */
     static void assertEnabled(GameTestHelper h) {
-        h.assertTrue(Boolean.getBoolean(PRESSURE_TRIAL_PROPERTY),
-                "The pressure lab must run with -D" + PRESSURE_TRIAL_PROPERTY + "=true");
-        h.assertTrue(Boolean.getBoolean(CIRCUIT_REPLACEMENT_PROPERTY),
-                "The pressure lab must run with -D" + CIRCUIT_REPLACEMENT_PROPERTY + "=true");
+        h.assertTrue(BronzePressureRecipes.enabled(),
+                "The permanent bronze pressure epoch must report enabled");
+        h.assertTrue(CircuitReplacementTrial.enabled(),
+                "The permanent circuit replacement epoch must report enabled");
+        requiredGt(h, GLUE_RECIPE, BronzePressureRecipes.VACUUM_CHAMBER_RECIPES);
+        requiredGt(h, TUBE_RECIPE, BronzePressureRecipes.VACUUM_CHAMBER_RECIPES);
     }
 
     /**

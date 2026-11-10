@@ -7,7 +7,9 @@ import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.api.machine.SimpleGeneratorMachine;
 import com.gregtechceu.gtceu.api.machine.SimpleTieredMachine;
 import com.gregtechceu.gtceu.api.machine.trait.NotifiableFluidTank;
+import com.gregtechceu.gtceu.common.data.GTItems;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
+import dev.stellarquantum.steam.PhenolicTrial;
 import dev.stellarquantum.steam.SteamBasicMaterials;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -39,23 +41,37 @@ final class CampaignIndustry {
 
     private static final int ULV_EU = 8;
 
-    // Each heat-processed board needs one sealed wood plate.
-    private static final int SEALED_WOOD_PLATES = 48;
+    // Each heat-processed board needs one sealed wood plate. The legacy campaign spends exactly 48
+    // plates on the 48 LV circuit boards. The phenolic trial adds one exact bath batch (16 plates)
+    // so its industrial substrate can be coated from genuinely earned sealed wood, without
+    // preseeding a finished coated board.
+    private static final int LEGACY_SEALED_WOOD_PLATES = 48;
+    private static final int PHENOLIC_SEALED_WOOD_PLATES = 64;
     private static final int WOOD_PLATES_PER_BATCH = 16;
     private static final int OIL_PER_PLATE = 120;
     private static final int OIL_PER_SEED = 10;
     private static final int SEEDS_PER_CHARGE = 32;
-    private static final int SEED_CHARGES = SEALED_WOOD_PLATES * OIL_PER_PLATE
-            / (OIL_PER_SEED * SEEDS_PER_CHARGE);
+
+    /** The sealed-wood target of this run: the whole leg keeps 48, only the phenolic trial grows. */
+    private static int sealedWoodPlates() {
+        return PhenolicTrial.enabled() ? PHENOLIC_SEALED_WOOD_PLATES : LEGACY_SEALED_WOOD_PLATES;
+    }
+
+    /** Wheat-seed charges needed for that target's seed oil (32 seeds extract 320 mB). */
+    private static int seedCharges(int plates) {
+        return plates * OIL_PER_PLATE / (OIL_PER_SEED * SEEDS_PER_CHARGE);
+    }
 
 
     private CampaignIndustry() {}
 
     /** Extracts seed oil and consumes it in the ULV chemical bath. */
     static void appendSealedWood(GameTestSequence q, CampaignStock s) {
+        int plates = sealedWoodPlates();
+        int charges = seedCharges(plates);
         WoodStage[] stage = new WoodStage[1];
-        q.thenExecute(() -> stage[0] = WoodStage.build(s));
-        for (int charge = 0; charge < SEED_CHARGES; charge++) {
+        q.thenExecute(() -> stage[0] = WoodStage.build(s, plates));
+        for (int charge = 0; charge < charges; charge++) {
             final int index = charge;
             q.thenWaitUntil(() -> {
                 stage[0].tick();
@@ -64,7 +80,7 @@ final class CampaignIndustry {
             q.thenExecute(() -> stage[0].drainOilAndLoadNext());
         }
         q.thenExecute(() -> stage[0].startSealing());
-        for (int batch = 1; batch < SEALED_WOOD_PLATES / WOOD_PLATES_PER_BATCH; batch++) {
+        for (int batch = 1; batch < plates / WOOD_PLATES_PER_BATCH; batch++) {
             final int sealed = batch * WOOD_PLATES_PER_BATCH;
             q.thenWaitUntil(() -> {
                 stage[0].tick();
@@ -74,9 +90,12 @@ final class CampaignIndustry {
         }
         q.thenWaitUntil(() -> {
             stage[0].tick();
-            stage[0].assertSealedWood(SEALED_WOOD_PLATES);
+            stage[0].assertSealedWood(plates);
         });
         q.thenExecute(() -> stage[0].finish());
+        if (PhenolicTrial.enabled()) {
+            q.thenExecute(() -> stage[0].earnExtraCoatedBoard());
+        }
     }
 
     static void appendMvComponents(GameTestSequence q, CampaignStock s) {
@@ -95,6 +114,8 @@ final class CampaignIndustry {
         private final String sealedWoodId;
         private final int seedOilBaseline;
         private final int seedBaseline;
+        private final int sealedWoodTarget;
+        private final int seedCharges;
 
         private int charge;
         private int platesLoaded;
@@ -104,7 +125,7 @@ final class CampaignIndustry {
         private WoodStage(CampaignStock s, SimpleGeneratorMachine turbine,
                 SimpleTieredMachine extractor, SimpleTieredMachine bath, String seedId,
                 String seedOilId, String woodPlateId, String sealedWoodId, int seedOilBaseline,
-                int seedBaseline) {
+                int seedBaseline, int sealedWoodTarget) {
             this.s = s;
             this.turbine = turbine;
             this.extractor = extractor;
@@ -115,9 +136,11 @@ final class CampaignIndustry {
             this.sealedWoodId = sealedWoodId;
             this.seedOilBaseline = seedOilBaseline;
             this.seedBaseline = seedBaseline;
+            this.sealedWoodTarget = sealedWoodTarget;
+            this.seedCharges = seedCharges(sealedWoodTarget);
         }
 
-        private static WoodStage build(CampaignStock s) {
+        private static WoodStage build(CampaignStock s, int sealedWoodTarget) {
             String seedOilId = fluidId(GTMaterials.SeedOil.getFluid(1).getFluid());
             String sealedWoodId = itemId(
                     ChemicalHelper.get(TagPrefix.plate, SteamBasicMaterials.SEALED_WOOD));
@@ -133,7 +156,8 @@ final class CampaignIndustry {
             SimpleTieredMachine bath = placeProcessor(s, ULV_BATH, ULV_BATH_ID);
 
             WoodStage stage = new WoodStage(s, turbine, extractor, bath, seedId, seedOilId,
-                    woodPlateId, sealedWoodId, s.fluidCount(seedOilId), s.count(seedId));
+                    woodPlateId, sealedWoodId, s.fluidCount(seedOilId), s.count(seedId),
+                    sealedWoodTarget);
             aim(s, turbine, extractor, Direction.NORTH, "ULV", ULV_EU);
             stage.loadSeeds();
             return stage;
@@ -148,13 +172,20 @@ final class CampaignIndustry {
             observedOil |= oil != null && oil.id.getPath().equals("extractor/seed_oil_from_wheat_seeds");
             observedBath |= processing != null && processing.id.getPath().endsWith("sealed_wood_plate");
             if (done) return;
+            // The extractor and bath are already placed single blocks, so while either real recipe
+            // is working there is no asynchronous multiblock formation to starve: this GameTestServer
+            // tick may skip the test-only wall pause. The clock keeps the ordinary profile at the
+            // production 20 TPS interval and only the isolated lab launches take the request.
+            if (extractor.getRecipeLogic().isWorking() || bath.getRecipeLogic().isWorking()) {
+                GameTestServerClock.allowFastCurrentTick(s.h.getLevel().getServer());
+            }
             refill(s, turbine);
             if (sealing) fillBathOil();
         }
 
         private void loadSeeds() {
-            s.h.assertTrue(charge < SEED_CHARGES,
-                    "The sealed-wood stage cannot load more than " + SEED_CHARGES
+            s.h.assertTrue(charge < seedCharges,
+                    "The sealed-wood stage cannot load more than " + seedCharges
                             + " seed charges, already loaded " + charge);
             ItemStack seeds = s.take(seedId, SEEDS_PER_CHARGE);
             s.h.assertTrue(seeds != null && seeds.getCount() == SEEDS_PER_CHARGE
@@ -187,7 +218,7 @@ final class CampaignIndustry {
             s.h.assertTrue(s.fluidCount(seedOilId) - seedOilBaseline == target,
                     "The extracted seed oil must be banked exactly, expected " + target
                             + " mB, found " + (s.fluidCount(seedOilId) - seedOilBaseline));
-            if (charge < SEED_CHARGES) loadSeeds();
+            if (charge < seedCharges) loadSeeds();
         }
 
         private void startSealing() {
@@ -199,7 +230,7 @@ final class CampaignIndustry {
 
         /** Loads the next batch of wood plates into the real bath input slot. */
         private void loadPlates() {
-            int amount = Math.min(WOOD_PLATES_PER_BATCH, SEALED_WOOD_PLATES - platesLoaded);
+            int amount = Math.min(WOOD_PLATES_PER_BATCH, sealedWoodTarget - platesLoaded);
             if (amount <= 0) return;
             ItemStack plates = obtain(s, woodPlateId, amount);
             s.h.assertTrue(plates.getCount() == amount,
@@ -214,14 +245,15 @@ final class CampaignIndustry {
         }
 
         private void loadNextPlates() {
-            if (platesLoaded >= SEALED_WOOD_PLATES) return;
+            if (platesLoaded >= sealedWoodTarget) return;
             loadPlates();
             fillBathOil();
         }
 
         /**
          * Tops the real bath tank up from the bank up to its actual capacity. If that capacity is
-         * below the whole 3840 mB requirement, the oil is fed gradually as the bath consumes it.
+         * below the whole seed-oil requirement of the current target, the oil is fed gradually as
+         * the bath consumes it.
          */
         private void fillBathOil() {
             int capacity = 0;
@@ -248,10 +280,10 @@ final class CampaignIndustry {
         }
 
         private void finish() {
-            collect(s, bath, sealedWoodId, SEALED_WOOD_PLATES);
+            collect(s, bath, sealedWoodId, sealedWoodTarget);
             s.h.assertTrue(observedOil && observedBath, "The extractor and chemical bath must run the expected recipes");
-            s.h.assertTrue(s.count(sealedWoodId) == SEALED_WOOD_PLATES,
-                    "The bank must hold exactly " + SEALED_WOOD_PLATES
+            s.h.assertTrue(s.count(sealedWoodId) == sealedWoodTarget,
+                    "The bank must hold exactly " + sealedWoodTarget
                             + " sealed wood plates, found " + s.count(sealedWoodId));
             s.h.assertTrue(bath.importItems.getStackInSlot(0).isEmpty(),
                     "Every wood plate must be sealed, found "
@@ -265,13 +297,44 @@ final class CampaignIndustry {
             s.h.assertTrue(s.fluidCount(seedOilId) == seedOilBaseline,
                     "The seed-oil ledger must close, start " + seedOilBaseline + " end "
                             + s.fluidCount(seedOilId));
-            s.h.assertTrue(seedBaseline - s.count(seedId) == SEED_CHARGES * SEEDS_PER_CHARGE,
+            s.h.assertTrue(seedBaseline - s.count(seedId) == seedCharges * SEEDS_PER_CHARGE,
                     "The seed ledger must close, used "
                             + (seedBaseline - s.count(seedId)) + " of "
-                            + (SEED_CHARGES * SEEDS_PER_CHARGE) + " wheat seeds");
+                            + (seedCharges * SEEDS_PER_CHARGE) + " wheat seeds");
             done = true;
             GTCEu.LOGGER.info("CampaignIndustry sealed {} wood plates with {} mB of real seed oil",
-                    SEALED_WOOD_PLATES, SEALED_WOOD_PLATES * OIL_PER_PLATE);
+                    sealedWoodTarget, sealedWoodTarget * OIL_PER_PLATE);
+        }
+
+        /**
+         * Phenolic mode physically earns one coating beyond the 48 early-LV boards: the industrial
+         * substrate of the phenolic chain needs a real coated board. The loaded sealed-wood shaped
+         * recipe is the only board route left (GTM's native coated-board craft is removed), so this
+         * proves the extra bath batch becomes a real board; any spare boards stay in the finite bank.
+         */
+        private void earnExtraCoatedBoard() {
+            Item coatedBoard = GTItems.COATED_BOARD.get();
+            String coatedBoardId = itemId(coatedBoard);
+            int platesBefore = s.count(sealedWoodId);
+            s.h.assertTrue(s.count(coatedBoardId) == 0,
+                    "The phenolic coating step needs an empty coated-board ledger, found "
+                            + s.count(coatedBoardId));
+            ItemStack board = s.make(coatedBoardId, 1);
+            s.h.assertTrue(board.getCount() == 1 && board.is(coatedBoard),
+                    "The phenolic substrate must be physically coated from sealed wood, got "
+                            + board);
+            s.put(board);
+            int platesSpent = platesBefore - s.count(sealedWoodId);
+            s.h.assertTrue(platesSpent > 0 && platesSpent <= platesBefore,
+                    "The phenolic coating step must spend earned sealed wood, " + platesBefore
+                            + " -> " + s.count(sealedWoodId));
+            s.h.assertTrue(s.count(coatedBoardId) >= 1,
+                    "The bank must hold the earned coated board, found "
+                            + s.count(coatedBoardId));
+            GTCEu.LOGGER.info("CampaignIndustry earned {} coated board(s) from {} sealed wood "
+                            + "plate(s) for the phenolic industrial substrate; {} sealed wood "
+                            + "plate(s) remain banked", s.count(coatedBoardId), platesSpent,
+                    s.count(sealedWoodId));
         }
     }
 

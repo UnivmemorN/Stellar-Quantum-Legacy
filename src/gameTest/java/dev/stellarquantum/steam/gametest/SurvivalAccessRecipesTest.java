@@ -292,8 +292,9 @@ public final class SurvivalAccessRecipesTest {
             helper.assertFalse(acceptsWholeTag(helper, recipe, CustomTags.CRAFTING_WRENCHES),
                     path + " must not use the crafting wrench tag of the input port");
         } else {
-            helper.assertTrue(acceptsWholeTag(helper, recipe, CustomTags.CIRCUITS_ARRAY[tier]),
-                    path + " must consume the tier circuit tag " + CustomTags.CIRCUITS_ARRAY[tier].location());
+            var circuitTag = inputCircuitTag(tier);
+            helper.assertTrue(acceptsWholeTag(helper, recipe, circuitTag),
+                    path + " must consume the permanent input circuit tag " + circuitTag.location());
             helper.assertFalse(hasSingleCable(recipe),
                     path + " must not use a single cable; the cable belongs to the output port");
             helper.assertTrue(acceptsWholeTag(helper, recipe, CustomTags.CRAFTING_WRENCHES),
@@ -301,6 +302,15 @@ public final class SurvivalAccessRecipesTest {
             helper.assertFalse(acceptsWholeTag(helper, recipe, CustomTags.CRAFTING_HAMMERS),
                     path + " must not use the crafting hammer tag of the output port");
         }
+    }
+
+    /**
+     * The permanent replacement moves the LV input hatch to ULV circuits and the MV input hatch to
+     * LV circuits; ULV and HV+ keep their own tier tag.
+     */
+    private static net.minecraft.tags.TagKey<Item> inputCircuitTag(int tier) {
+        int circuitTier = (tier == 1 || tier == 2) ? tier - 1 : tier;
+        return CustomTags.CIRCUITS_ARRAY[circuitTier];
     }
 
     private static boolean acceptsWholeTag(GameTestHelper helper, CraftingRecipe recipe,

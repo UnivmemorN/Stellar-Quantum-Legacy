@@ -62,13 +62,13 @@ public final class HeatFurnaceTest {
      * below the resulting hole. With no hatch above it, the combustor stores the burn heat in its
      * own 2048 HU store (the survival "preheat" step). Only once the real source itself reaches
      * the 473 K recipe temperature is a fresh LV heat input hatch installed. That replacement is
-     * crafted through the live vanilla recipe manager from independent literal early-LV
-     * ingredients (stock steel plates, a steel wrench, a real GTM LV circuit and the native GTM LV
-     * machine casing, itself crafted first from steel plates), and the block placed into the hole
-     * is the block of the assembled item. The cached {@link HeatTestRig.FurnaceRig} still
-     * references the removed hatch, so the rig is re-resolved after the install and every
-     * post-install HU/T assertion reads the fresh hatch. The only inputs are one coal and one
-     * cobblestone; no fixture writes HU or temperature here.</p>
+     * crafted through the live vanilla recipe manager from independent literal early-tier
+     * ingredients (stock steel plates, a steel wrench, a real GTM ULV circuit (a vacuum tube), and
+     * the native GTM LV machine casing, itself crafted first from steel plates), and the block
+     * placed into the hole is the block of the assembled item. The cached
+     * {@link HeatTestRig.FurnaceRig} still references the removed hatch, so the rig is re-resolved
+     * after the install and every post-install HU/T assertion reads the fresh hatch. The only
+     * inputs are one coal and one cobblestone; no fixture writes HU or temperature here.</p>
      */
     @GameTest(template = HeatTestRig.TEMPLATE, timeoutTicks = 2000)
     public static void naturalCoalPreheatThenInstallHatchFormsAndSmeltsOneCobblestone(GameTestHelper helper) {
@@ -675,17 +675,18 @@ public final class HeatFurnaceTest {
 
     /**
      * Crafts the LV heat input hatch through the live vanilla recipe manager from independent
-     * literal early-LV ingredients: the native GTM LV machine casing is crafted first from eight
+     * literal early-tier ingredients: the native GTM LV machine casing is crafted first from eight
      * stock {@code gtceu:steel_plate}s around a real {@code gtceu:steel_wrench} (GTM's own
      * casing_lv layout), then the production hatch recipe uses that exact crafted casing plus six
-     * more stock steel plates, one real {@code gtceu:basic_electronic_circuit} (the LV circuit tag
-     * item) and the steel wrench. Nothing is read back from the recipe under test.
+     * more stock steel plates, one real {@code gtceu:vacuum_tube} (the ULV circuit tag item the
+     * shipped recipe permanently requires) and the steel wrench. Nothing is read back from the
+     * recipe under test.
      */
     private static ItemStack craftLvHeatInputHatch(GameTestHelper helper) {
         var plate = item(helper, "gtceu:steel_plate");
         var wrench = item(helper, "gtceu:steel_wrench");
         var casing = item(helper, "gtceu:lv_machine_casing");
-        var circuit = item(helper, "gtceu:basic_electronic_circuit");
+        var circuit = item(helper, "gtceu:vacuum_tube");
         var hatch = item(helper, "stellar_quantum_steam:lv_heat_input_hatch");
 
         var craftedCasing = craftShaped(helper, "The native LV machine casing", wrench, 4, casing,

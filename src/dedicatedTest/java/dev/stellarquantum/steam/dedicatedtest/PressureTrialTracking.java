@@ -19,69 +19,57 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Dedicated handshake observation of the isolated bronze pressure trial. Both JVMs read their own
- * effective {@link RecipeManager}; the server publishes one authoritative {@code pressure-recipes}
- * map, and the server writes PASS only when the stock client's independently observed map is equal.
+ * Dedicated handshake observation of the bronze pressure profile, which is installed permanently
+ * in the shipped product and needs no JVM property.
  *
- * <p>The expectation signal is {@code sq.test.pressureTracking} on both sides. It never reads the
- * server-only {@code stellar_quantum_steam.bronzePressureTrial} property to decide what the client
- * should accept. The production switch itself is asserted separately: it must be {@code true} on
- * the pressure server and {@code false} on the stock client in every mode.</p>
+ * <p>Both JVMs read their own effective {@link RecipeManager}; the server publishes one
+ * authoritative {@code pressure-recipes} map, and the server writes PASS only when the unflagged
+ * client's independently observed map is equal. The old
+ * {@code stellar_quantum_steam.bronzePressureTrial} switch must not be present on either process:
+ * the profile is verified as an always-on product feature, not as a trial mode.</p>
  *
  * <p>Pressure mode removes the native hand vacuum-tube page and the two old heat-tube fallbacks,
  * adds the three machine pages plus the vacuum-tube core page, and adds the vacuum-chamber and
- * assembler LV routes listed in {@link PressureTrialCatalog}. All other modes assert the exact
- * opposite for those pressure-only ids while leaving the unrelated stock and circuit assertions
- * untouched.</p>
+ * assembler LV routes listed in {@link PressureTrialCatalog}. The client must observe exactly that
+ * installed set after the normal recipe sync.</p>
  */
 final class PressureTrialTracking {
 
-    private static final String TRACKING_PROPERTY = "sq.test.pressureTracking";
     private static final String PRESSURE_PROPERTY = "stellar_quantum_steam.bronzePressureTrial";
-    /** A wrong mode must fail with its failed conditions instead of waiting for the suite timeout. */
+    /** A wrong state must fail with its failed conditions instead of waiting for the suite timeout. */
     private static final int MAX_READINESS_CHECKS = 6_000;
     private static int readinessChecks;
 
     /**
-     * Client readiness: true only when every pressure expectation is present/absent as required.
-     * {@code checks} is the number of conditions evaluated and {@code failed} the number that did
-     * not hold on this attempt; both are reported in the diagnostic and the failure message.
+     * Client readiness: true only when every installed pressure expectation is present/absent as
+     * required. {@code checks} is the number of conditions evaluated and {@code failed} the number
+     * that did not hold on this attempt; both are reported in the diagnostic and failure message.
      */
     record Readiness(boolean ready, String diagnostic, int checks, int failed) {}
 
     private PressureTrialTracking() {}
 
-    /** The test expectation, deliberately independent of the production toggle. */
-    static boolean expected() {
-        return Boolean.getBoolean(TRACKING_PROPERTY);
-    }
-
-    /** The production switch as seen by this JVM. */
+    /** The retired production switch as seen by this JVM; it must stay unset everywhere. */
     static boolean localPressureEnabled() {
-        return Boolean.getBoolean(PRESSURE_PROPERTY);
-    }
-
-    /** The circuit replacement is part of the pressure trial, so it is expected active there too. */
-    static boolean circuitTrialExpected() {
-        return CircuitReplacementTracking.trackingExpected() || expected();
+        return "true".equals(System.getProperty(PRESSURE_PROPERTY));
     }
 
     /**
-     * The server owns the production switch; the stock client must leave it unset. The expectation
-     * signal is separate from the production switch and is set on both sides of the pressure suite.
+     * The installed profile needs no switch. Both the dedicated server and the tracking client
+     * must prove that this launch did not rely on the retired property.
      */
-    static void requireLocalMode(boolean expectedProduction, String side) {
-        boolean actual = localPressureEnabled();
-        require(actual == expectedProduction, side + " production bronzePressureTrial is " + actual
-                + " but the " + (expectedProduction ? "pressure trial" : "stock") + " scenario expects "
-                + expectedProduction + " (sq.test.pressureTracking is the separate expectation signal)");
+    static void requireLocalMode(String side) {
+        require(System.getProperty(PRESSURE_PROPERTY) == null, side
+                + " must not set the retired production switch -D" + PRESSURE_PROPERTY
+                + "; the bronze pressure profile is permanently installed. Found '"
+                + System.getProperty(PRESSURE_PROPERTY) + "'");
     }
 
     /**
      * Client readiness probe: false only while the synced manager still holds a mixed state. Every
-     * expectation is asserted strictly afterwards, so a wrong mode is a failure, never a retry.
+     * expectation is asserted strictly afterwards, so a wrong state is a failure, never a retry.
      */
-    static Readiness readiness(Level level, boolean pressure) {
+    static Readiness readiness(Level level) {
         RecipeManager manager = level.getRecipeManager();
         int checks = PressureTrialCatalog.CRAFTING_PAGES.size()
                 + PressureTrialCatalog.RECIPES.size() + 1
@@ -89,36 +77,32 @@ final class PressureTrialTracking {
         List<String> waiting = new ArrayList<>();
         for (PressureTrialCatalog.CraftingPage page : PressureTrialCatalog.CRAFTING_PAGES) {
             ResourceLocation id = PressureTrialCatalog.id(page.path());
-            if (manager.byKey(id).isPresent() != pressure) {
-                waiting.add(id + (pressure ? " missing" : " unexpectedly present"));
+            if (manager.byKey(id).isEmpty()) {
+                waiting.add(id + " missing");
             }
         }
         for (PressureTrialCatalog.GtRecipe spec : PressureTrialCatalog.RECIPES) {
             ResourceLocation id = PressureTrialCatalog.id(spec.path());
-            if (manager.byKey(id).isPresent() != pressure) {
-                waiting.add(id + (pressure ? " missing" : " unexpectedly present"));
+            if (manager.byKey(id).isEmpty()) {
+                waiting.add(id + " missing");
             }
         }
-        boolean handPresent = manager.byKey(PressureTrialCatalog.HAND_TUBE).isPresent();
-        if (handPresent == pressure) {
-            waiting.add(PressureTrialCatalog.HAND_TUBE
-                    + (pressure ? " unexpectedly present" : " missing"));
+        if (manager.byKey(PressureTrialCatalog.HAND_TUBE).isPresent()) {
+            waiting.add(PressureTrialCatalog.HAND_TUBE + " unexpectedly present");
         }
         for (ResourceLocation id : ElectronicRecipeSync.pressureRemovedIds()) {
-            if (manager.byKey(id).isPresent() == pressure) {
-                waiting.add(id + (pressure ? " unexpectedly present" : " missing"));
+            if (manager.byKey(id).isPresent()) {
+                waiting.add(id + " unexpectedly present");
             }
         }
         if (waiting.isEmpty()) {
             readinessChecks = 0;
-            return new Readiness(true, (pressure ? "pressure recipe set ready"
-                    : "stock recipe set ready"), checks, 0);
+            return new Readiness(true, "installed pressure recipe set ready", checks, 0);
         }
         if (++readinessChecks > MAX_READINESS_CHECKS) {
-            throw new AssertionError("The " + (pressure ? "pressure" : "stock")
-                    + " client recipe manager did not settle after " + MAX_READINESS_CHECKS
-                    + " checks (" + waiting.size() + " of " + checks
-                    + " failed conditions): " + waiting);
+            throw new AssertionError("The client recipe manager did not settle on the installed "
+                    + "pressure recipe set after " + MAX_READINESS_CHECKS + " checks ("
+                    + waiting.size() + " of " + checks + " failed conditions): " + waiting);
         }
         return new Readiness(false, "waiting on " + waiting + " (" + waiting.size() + " of "
                 + checks + " failed conditions, checks=" + readinessChecks + ")", checks,
@@ -126,15 +110,15 @@ final class PressureTrialTracking {
     }
 
     /**
-     * Strict canonical observation of this process's effective managers. Every expectation is
-     * asserted here. The returned map is the single synchronized evidence contract used for the
-     * handshake's PASS decision.
+     * Strict canonical observation of this process's effective managers. Every installed
+     * expectation is asserted here. The returned map is the single synchronized evidence contract
+     * used for the handshake's PASS decision.
      */
-    static Map<String, String> observe(Level level, boolean pressure, String side) {
+    static Map<String, String> observe(Level level, String side) {
         RecipeManager manager = level.getRecipeManager();
         RegistryAccess registries = level.registryAccess();
         Map<String, String> values = new LinkedHashMap<>();
-        values.put("mode", pressure ? "pressure" : "stock");
+        values.put("mode", "installed");
         // Explicit counters so a reduced catalogue cannot pass by observing nothing.
         values.put("count.crafting", Integer.toString(PressureTrialCatalog.CRAFTING_PAGES.size()));
         values.put("count.machinePages",
@@ -143,33 +127,17 @@ final class PressureTrialTracking {
         values.put("count.removed", Integer.toString(ElectronicRecipeSync.removedCount()));
 
         // The two old heat vacuum-tube fallbacks are an explicit failed condition, not only a
-        // filtered expectation list: both JVMs assert their wire-visible presence/absence.
-        ElectronicRecipeSync.requirePressureRemovalVisible(manager, pressure, side);
-        values.put("removed.heatTubes", pressure ? "absent" : "present");
+        // filtered expectation list: both JVMs assert their wire-visible absence.
+        ElectronicRecipeSync.requirePressureRemovalVisible(manager, side);
+        values.put("removed.heatTubes", "absent");
 
-        if (pressure) {
-            require(manager.byKey(PressureTrialCatalog.HAND_TUBE).isEmpty(),
-                    side + " pressure trial still contains the native hand route "
-                            + PressureTrialCatalog.HAND_TUBE);
-            values.put("hand-tube", "absent");
-        } else {
-            CraftingRecipe hand = crafting(manager, PressureTrialCatalog.HAND_TUBE, side);
-            ItemStack result = hand.getResultItem(registries);
-            Item tube = PressureTrialCatalog.item("gtceu:vacuum_tube");
-            require(result.is(tube) && result.getCount() == 1,
-                    side + " " + PressureTrialCatalog.HAND_TUBE
-                            + " must retain one native vacuum tube, found " + result);
-            values.put("hand-tube", SurvivalRecipeSync.fingerprint(hand, registries));
-        }
+        require(manager.byKey(PressureTrialCatalog.HAND_TUBE).isEmpty(),
+                side + " installed pressure profile still contains the native hand route "
+                        + PressureTrialCatalog.HAND_TUBE);
+        values.put("hand-tube", "absent");
 
         for (PressureTrialCatalog.CraftingPage page : PressureTrialCatalog.CRAFTING_PAGES) {
             ResourceLocation id = PressureTrialCatalog.id(page.path());
-            if (!pressure) {
-                require(manager.byKey(id).isEmpty(), side + " stock manager unexpectedly contains "
-                        + id);
-                values.put("craft." + page.path(), "absent");
-                continue;
-            }
             var loaded = manager.byKey(id);
             require(loaded.isPresent() && loaded.get() instanceof ShapedRecipe,
                     side + " effective crafting manager is missing shaped " + id);
@@ -185,12 +153,6 @@ final class PressureTrialTracking {
 
         for (PressureTrialCatalog.GtRecipe spec : PressureTrialCatalog.RECIPES) {
             ResourceLocation id = PressureTrialCatalog.id(spec.path());
-            if (!pressure) {
-                require(manager.byKey(id).isEmpty(), side + " stock manager unexpectedly contains "
-                        + id);
-                values.put("recipe." + spec.path(), "absent");
-                continue;
-            }
             GTRecipe recipe = requireGt(manager, id, side);
             requireMatches(recipe, spec, side);
             values.put("recipe." + spec.path(), fingerprint(recipe));
@@ -200,7 +162,7 @@ final class PressureTrialTracking {
 
     /** The client and server compare the one authoritative evidence map key by key. */
     static void requireMatches(Map<String, String> server, Map<String, String> client) {
-        SurvivalRecipeSync.requireMatches("the bronze pressure trial recipes", server, client);
+        SurvivalRecipeSync.requireMatches("the installed bronze pressure recipes", server, client);
     }
 
     /**
@@ -308,13 +270,6 @@ final class PressureTrialTracking {
                 recipe.getOutputContents(ItemRecipeCapability.CAP))
                 + "|fluidOutputs=" + ElectronicRecipeSync.fluidContentSignatures(
                 recipe.getOutputContents(FluidRecipeCapability.CAP));
-    }
-
-    private static CraftingRecipe crafting(RecipeManager manager, ResourceLocation id, String side) {
-        var loaded = manager.byKey(id);
-        require(loaded.isPresent() && loaded.get() instanceof CraftingRecipe,
-                side + " effective crafting manager is missing " + id);
-        return (CraftingRecipe) loaded.get();
     }
 
     private static GTRecipe requireGt(RecipeManager manager, ResourceLocation id, String side) {

@@ -27,16 +27,20 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Dedicated handshake observation of the isolated GTSteam 1.9 circuit replacement trial. Both JVMs
- * read their own effective {@link RecipeManager}; the server publishes one authoritative
- * {@code circuit-recipes} map, and the server writes PASS only when the client's independently
- * observed map is equal. Each side asserts baseline/trial visibility, the legal 2/4 component
- * outputs, retained hand/plain vacuum tubes, LV/MV hatch tiers plus a named tag item, and native HU
- * LV/MV. Precise golden ingredient amounts live in the GameTest contract.
+ * Dedicated handshake observation of the GTSteam 1.9 circuit replacement, which is installed
+ * permanently in the shipped product and needs no JVM property.
+ *
+ * <p>Both JVMs read their own effective {@link RecipeManager}; the server publishes one
+ * authoritative {@code circuit-recipes} map, and the server writes PASS only when the unflagged
+ * client's independently observed map is equal. Each side asserts the installed visibility (the
+ * thirteen replaced native routes are absent, the two component assembler routes are present, the
+ * plain assembler tube is retained, the native hand tube is replaced by the pressure line, and the
+ * native HU LV/MV routes plus the ULV/LV hatch tiers are active). Precise golden ingredient amounts
+ * live in the GameTest contract. The retired {@code stellar_quantum_steam.circuitReplacement}
+ * switch must not be set on either process.</p>
  */
 final class CircuitReplacementTracking {
 
-    private static final String TRACKING_PROPERTY = "sq.test.circuitTracking";
     private static final String REPLACEMENT_PROPERTY = "stellar_quantum_steam.circuitReplacement";
 
     private static final List<ResourceLocation> REPLACED_WORKBENCH = List.of(
@@ -51,8 +55,8 @@ final class CircuitReplacementTracking {
     private static final String NATIVE_HU_LV = "heat_electronic_processor/electronic_circuit_lv";
     private static final String NATIVE_HU_MV = "heat_electronic_processor/electronic_circuit_mv";
 
-    /** One assembler route and the exact output its manager copy must carry when visible. */
-    private record Assembly(ResourceLocation id, Item result, int count, boolean trialOnly) {}
+    /** One assembler route and the exact output its manager copy must carry when installed. */
+    private record Assembly(ResourceLocation id, Item result, int count, boolean installedOnly) {}
 
     private static final Item TUBE = GTItems.VACUUM_TUBE.asStack().getItem();
     private static final Item COMPONENTS = SteamItems.VACUUM_TUBE_COMPONENTS.asStack().getItem();
@@ -64,76 +68,55 @@ final class CircuitReplacementTracking {
 
     private CircuitReplacementTracking() {}
 
-    /** The test expectation, deliberately independent of the production toggle. */
-    static boolean trackingExpected() {
-        return Boolean.getBoolean(TRACKING_PROPERTY);
-    }
-
-    /** The production switch as seen by this JVM. */
+    /** The retired production switch as seen by this JVM; it must stay unset everywhere. */
     static boolean localReplacementEnabled() {
-        return Boolean.getBoolean(REPLACEMENT_PROPERTY);
+        return "true".equals(System.getProperty(REPLACEMENT_PROPERTY));
     }
 
     /**
-     * The server owns the trial switch; the client must never set it, even though the trial recipe
-     * set reaches it through the normal server recipe sync.
+     * The installed profile needs no switch. Both the dedicated server and the tracking client
+     * must prove that this launch did not rely on the retired property.
      */
-    static void requireLocalMode(boolean expected, String side) {
-        boolean actual = localReplacementEnabled();
-        require(actual == expected, side + " production circuitReplacement is " + actual
-                + " but the " + (expected ? "trial" : "baseline") + " scenario expects "
-                + expected + " (sq.test.circuitTracking is the separate expectation signal)");
+    static void requireLocalMode(String side) {
+        require(System.getProperty(REPLACEMENT_PROPERTY) == null, side
+                + " must not set the retired production switch -D" + REPLACEMENT_PROPERTY
+                + "; the circuit replacement is permanently installed. Found '"
+                + System.getProperty(REPLACEMENT_PROPERTY) + "'");
     }
 
     /** Client readiness probe: false only while the synced manager is still incomplete. */
-    static boolean isReady(Level level, boolean expectedTrial, boolean pressureTrial) {
+    static boolean isReady(Level level) {
         RecipeManager manager = level.getRecipeManager();
-        return REPLACED_WORKBENCH.stream()
-                .noneMatch(recipe -> manager.byKey(recipe).isPresent() == expectedTrial)
-                && ASSEMBLERS.stream().noneMatch(route -> manager.byKey(route.id()).isPresent()
-                != (expectedTrial == route.trialOnly()))
-                && manager.byKey(HAND_TUBE).isPresent() == !pressureTrial
+        return REPLACED_WORKBENCH.stream().allMatch(recipe -> manager.byKey(recipe).isEmpty())
+                && ASSEMBLERS.stream().allMatch(route -> manager.byKey(route.id()).isPresent()
+                == route.installedOnly())
+                && manager.byKey(HAND_TUBE).isEmpty()
                 && manager.byKey(PLAIN_TUBE).isPresent()
                 && manager.byKey(id(NATIVE_HU_LV)).isPresent()
                 && manager.byKey(id(NATIVE_HU_MV)).isPresent();
     }
 
     /**
-     * Strict canonical observation of this process's effective managers. Every expectation is
-     * asserted here, so a wrong mode is a failure, never a retry. The returned map is the single
-     * synchronized evidence contract used for the handshake's PASS decision. The pressure trial
-     * alone removes the native hand tube; the plain assembler tube stays retained everywhere.
+     * Strict canonical observation of this process's effective managers. Every installed
+     * expectation is asserted here, so a wrong state is a failure, never a retry. The returned map
+     * is the single synchronized evidence contract used for the handshake's PASS decision.
      */
-    static Map<String, String> observe(Level level, boolean trial, boolean pressureTrial,
-                                       String side) {
+    static Map<String, String> observe(Level level, String side) {
         RecipeManager manager = level.getRecipeManager();
         RegistryAccess registries = level.registryAccess();
         Map<String, String> values = new LinkedHashMap<>();
-        values.put("mode", trial ? "trial" : "baseline");
+        values.put("mode", "installed");
 
         for (ResourceLocation recipe : REPLACED_WORKBENCH) {
-            if (trial) {
-                require(manager.byKey(recipe).isEmpty(),
-                        side + " trial still contains the replaced route " + recipe);
-                values.put("workbench." + recipe, "absent");
-            } else {
-                values.put("workbench." + recipe, SurvivalRecipeSync.fingerprint(
-                        crafting(manager, recipe, side), registries));
-            }
+            require(manager.byKey(recipe).isEmpty(), side
+                    + " installed circuit replacement still contains the replaced route " + recipe);
+            values.put("workbench." + recipe, "absent");
         }
-        for (Assembly route : ASSEMBLERS) observeAssembly(values, manager, route, trial, side);
+        for (Assembly route : ASSEMBLERS) observeAssembly(values, manager, route, side);
 
-        if (pressureTrial) {
-            require(manager.byKey(HAND_TUBE).isEmpty(),
-                    side + " pressure trial still contains the native hand tube " + HAND_TUBE);
-            values.put("retained." + HAND_TUBE, "absent");
-        } else {
-            CraftingRecipe hand = crafting(manager, HAND_TUBE, side);
-            ItemStack handResult = hand.getResultItem(registries);
-            require(handResult.is(TUBE) && handResult.getCount() == 1,
-                    side + " " + HAND_TUBE + " must retain one native vacuum tube, found " + handResult);
-            values.put("retained." + HAND_TUBE, SurvivalRecipeSync.fingerprint(hand, registries));
-        }
+        require(manager.byKey(HAND_TUBE).isEmpty(), side
+                + " installed pressure profile still contains the native hand tube " + HAND_TUBE);
+        values.put("retained." + HAND_TUBE, "absent");
 
         GTRecipe plain = requireGt(manager, PLAIN_TUBE, side);
         requireOutput(plain, TUBE, 2, side);
@@ -144,13 +127,10 @@ final class CircuitReplacementTracking {
 
         values.put("heat-input.lv", hatch(manager, registries, "lv",
                 ThermalMachines.LV_HEAT_INPUT_HATCH.asStack().getItem(),
-                trial ? CustomTags.ULV_CIRCUITS : CustomTags.LV_CIRCUITS,
-                trial ? GTItems.VACUUM_TUBE.get() : GTItems.ELECTRONIC_CIRCUIT_LV.get(), side));
+                CustomTags.ULV_CIRCUITS, GTItems.VACUUM_TUBE.get(), side));
         values.put("heat-input.mv", hatch(manager, registries, "mv",
                 ThermalMachines.HEAT_INPUT_HATCH[GTValues.MV].asStack().getItem(),
-                trial ? CustomTags.LV_CIRCUITS : CustomTags.MV_CIRCUITS,
-                trial ? GTItems.ELECTRONIC_CIRCUIT_LV.get() : GTItems.ELECTRONIC_CIRCUIT_MV.get(),
-                side));
+                CustomTags.LV_CIRCUITS, GTItems.ELECTRONIC_CIRCUIT_LV.get(), side));
         return values;
     }
 
@@ -160,11 +140,10 @@ final class CircuitReplacementTracking {
     }
 
     private static void observeAssembly(Map<String, String> values, RecipeManager manager,
-                                        Assembly route, boolean trial, String side) {
-        boolean visible = trial == route.trialOnly();
-        if (!visible) {
+                                        Assembly route, String side) {
+        if (!route.installedOnly()) {
             require(manager.byKey(route.id()).isEmpty(), side + " " + route.id()
-                    + " must be absent in the " + (trial ? "trial" : "baseline") + " profile");
+                    + " is a replaced route and must be absent from the installed profile");
             values.put("assembler." + route.id(), "absent");
             return;
         }
@@ -220,7 +199,7 @@ final class CircuitReplacementTracking {
 
     /**
      * Fingerprints one heat input hatch craft and proves its center accepts a named item from the
-     * expected tier tag. The default keeps LV/MV; the trial moves the hatches to ULV/LV.
+     * expected tier tag. The installed profile moves the hatches to ULV/LV circuits.
      */
     private static String hatch(RecipeManager manager, RegistryAccess registries, String tier,
                                 Item hatch, TagKey<Item> tag, Item known, String side) {

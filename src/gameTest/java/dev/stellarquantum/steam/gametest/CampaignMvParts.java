@@ -8,12 +8,14 @@ import com.gregtechceu.gtceu.api.machine.MachineDefinition;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.api.machine.SimpleGeneratorMachine;
 import com.gregtechceu.gtceu.api.machine.SimpleTieredMachine;
+import com.gregtechceu.gtceu.api.machine.WorkableTieredMachine;
 import com.gregtechceu.gtceu.api.machine.trait.NotifiableFluidTank;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gregtechceu.gtceu.common.data.GTItems;
 import com.gregtechceu.gtceu.common.data.GTMachines;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.item.IntCircuitBehaviour;
+import dev.stellarquantum.steam.PhenolicTrial;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestAssertException;
@@ -27,6 +29,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
+import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.registries.ForgeRegistries;
 
 /**
@@ -34,14 +37,34 @@ import net.minecraftforge.registries.ForgeRegistries;
  * circuit board.
  *
  * <p>This stage owns only the post-ore LV work. It first appends {@link CampaignOres} so the bank
- * holds exactly one earned gallium and one earned arsenic dust, then places a real LV extractor, a
- * real LV assembler and a real LV mixer around one crafted, shared LV steam turbine. The turbine is
+ * holds exactly one earned gallium and one earned arsenic dust, then brings a real LV extractor, a
+ * real LV assembler and a real LV mixer together around one shared LV steam turbine. The turbine is
  * physically rotated (its real front face) toward whichever processor is active; it is refilled
  * only from inside the bounded {@code thenWaitUntil} callback of that active processor, never from a
  * persistent per-tick hook. Every output is drained from a placed machine's real export handler, and
- * the only hand-crafted goods are the machine blocks, the small GaAs dust and the good circuit
- * board, all through the real loaded workbench recipes in {@link CampaignStock#make(String, int)}.
- * No machine, energy, time or output is mutated or injected.</p>
+ * the only hand-crafted goods are the machine parts this stage actually crafts, the small GaAs dust
+ * and the good circuit board, all through the real loaded workbench recipes in
+ * {@link CampaignStock#make(String, int)}. No machine is re-created and no energy, time or output is
+ * fabricated; a relocated block's stored EU is exhausted and logged rather than carried as phantom
+ * watts.</p>
+ *
+ * <p>Ordinary mode crafts all four machines, which spend the legacy nine banked LV circuits. With
+ * {@code stellar_quantum_steam.phenolicTrial} the three already-paid phenolic parts are reused
+ * instead: the real LV mixer at {@code (3,3,40)} from {@link CampaignMethanol}, the real LV
+ * assembler at {@code (58,3,56)} and the real LV steam turbine at {@code (58,3,55)} from
+ * {@code CampaignPhenolicChemistry} are physically salvaged, drained and moved to this stage's rig.
+ * Their origins become air, so rebuilding them would double-craft and spend seven extra LV circuits
+ * that the 48-earned-circuit stock needs for the first MV upgrade. Only the extractor is crafted, and
+ * it still pays its real workbench cost; the reused assembler and turbine stay at
+ * {@code (56,3,49)} and {@code (56,3,48)} for the unlocked MV recipe.</p>
+ *
+ * <p>In phenolic mode the quick GTM {@code assembler/phenolic_board} substage is skipped because
+ * that route is superseded: the stage starts from the exactly one phenolic board
+ * {@code CampaignPhenolicChemistry} earned and proceeds from the extracted glass directly to mixing
+ * and the unchanged diode batch. The legacy mode still runs the real LV assembler recipe and proves
+ * its wood-dust and glue ledger. A standalone probe of
+ * {@code CampaignIndustry.appendMvComponents} must therefore run with the phenolic flag off, or run
+ * the phenolic chemistry stage first so exactly one earned board is banked.</p>
  */
 public final class CampaignMvParts {
 
@@ -52,6 +75,12 @@ public final class CampaignMvParts {
     private static final BlockPos LV_EXTRACTOR = new BlockPos(56, 3, 47);
     private static final BlockPos LV_ASSEMBLER = new BlockPos(56, 3, 49);
     private static final BlockPos LV_MIXER = new BlockPos(55, 3, 48);
+
+    // Physical origins of the three parts the phenolic epoch already paid for. The mixer belongs to
+    // CampaignMethanol's rig; the assembler and turbine are CampaignPhenolicChemistry's rig.
+    private static final BlockPos PAID_MIXER = new BlockPos(3, 3, 40);
+    private static final BlockPos PAID_ASSEMBLER = new BlockPos(58, 3, 56);
+    private static final BlockPos PAID_TURBINE = new BlockPos(58, 3, 55);
 
     private static final int DIODES = 2;
     private static final int GLASS_DUST = 2;
@@ -76,12 +105,13 @@ public final class CampaignMvParts {
     public static void append(GameTestSequence q, CampaignStock s) {
         CampaignOres.append(q, s);
 
+        boolean phenolic = PhenolicTrial.enabled();
         Stage[] stage = new Stage[1];
         // One-shot setup: surface the first useful cause instead of letting the framework replace it
         // with a null dereference in the following stage.
-        q.thenExecute(() -> {
+        GameTestSequence chain = q.thenExecute(() -> {
             try {
-                stage[0] = Stage.build(s);
+                stage[0] = Stage.build(s, phenolic);
             } catch (RuntimeException failure) {
                 GTCEu.LOGGER.error("CampaignMvParts could not build LV processors", failure);
                 throw new IllegalStateException(
@@ -89,10 +119,12 @@ public final class CampaignMvParts {
             }
         })
                 .thenWaitUntil(() -> stage[0].waitGlass())
-                .thenExecute(() -> stage[0].finishGlass())
-                .thenWaitUntil(() -> stage[0].waitPhenolicBoard())
-                .thenExecute(() -> stage[0].finishPhenolicBoard())
-                .thenWaitUntil(() -> stage[0].waitGalliumArsenide())
+                .thenExecute(() -> stage[0].finishGlass());
+        if (!phenolic) {
+            chain = chain.thenWaitUntil(() -> stage[0].waitPhenolicBoard())
+                    .thenExecute(() -> stage[0].finishPhenolicBoard());
+        }
+        chain.thenWaitUntil(() -> stage[0].waitGalliumArsenide())
                 .thenExecute(() -> stage[0].finishGalliumArsenide())
                 .thenWaitUntil(() -> stage[0].waitDiodes())
                 .thenExecute(() -> stage[0].finish());
@@ -102,6 +134,7 @@ public final class CampaignMvParts {
 
         private final CampaignStock s;
         private final GameTestHelper h;
+        private final boolean phenolic;
         private final SimpleGeneratorMachine turbine;
         private final SimpleTieredMachine extractor;
         private final SimpleTieredMachine assembler;
@@ -132,7 +165,7 @@ public final class CampaignMvParts {
         private int phaseTicks;
         private int steamDrawn;
 
-        private Stage(CampaignStock s, SimpleGeneratorMachine turbine,
+        private Stage(CampaignStock s, boolean phenolic, SimpleGeneratorMachine turbine,
                 SimpleTieredMachine extractor, SimpleTieredMachine assembler,
                 SimpleTieredMachine mixer, String glassDustId, String glassFluidId,
                 String woodDustId, String glueFluidId, String phenolicId, String galliumId,
@@ -140,6 +173,7 @@ public final class CampaignMvParts {
                 String diodeId, String silverWireId, String goodBoardId) {
             this.s = s;
             this.h = s.h;
+            this.phenolic = phenolic;
             this.turbine = turbine;
             this.extractor = extractor;
             this.assembler = assembler;
@@ -167,7 +201,7 @@ public final class CampaignMvParts {
             this.steamBefore = s.fluidCount(STEAM_ID);
         }
 
-        private static Stage build(CampaignStock s) {
+        private static Stage build(CampaignStock s, boolean phenolic) {
             GameTestHelper h = s.h;
 
             String glassDustId = itemId(ChemicalHelper.get(TagPrefix.dust, GTMaterials.Glass));
@@ -193,23 +227,28 @@ public final class CampaignMvParts {
             h.assertTrue(s.count(goodBoardId) == 0,
                     "The LV industry stage must start with zero good circuit boards, found "
                             + s.count(goodBoardId));
-            h.assertTrue(s.count(phenolicId) == 0,
-                    "The LV industry stage must start with zero phenolic boards, found "
-                            + s.count(phenolicId));
+            h.assertTrue(s.count(phenolicId) == (phenolic ? 1 : 0),
+                    phenolic
+                            ? "CampaignPhenolicChemistry must bank exactly one earned phenolic board "
+                                    + "before the good-board craft, found " + s.count(phenolicId)
+                            : "The LV industry stage must start with zero phenolic boards, found "
+                                    + s.count(phenolicId));
             h.assertTrue(s.count(gaasId) == 0 && s.count(smallGaasId) == 0,
                     "The LV industry stage must start with zero gallium arsenide, found "
                             + s.count(gaasId) + " dust and " + s.count(smallGaasId) + " small dust");
             h.assertTrue(s.count(galliumId) >= 1 && s.count(arsenicId) >= 1,
                     "CampaignOres must bank gallium and arsenic before the mixer, found "
                             + s.count(galliumId) + " gallium and " + s.count(arsenicId) + " arsenic");
-            h.assertTrue(s.fluidCount(glueFluidId) >= PHENOLIC_GLUE,
-                    "An earlier stage must earn " + PHENOLIC_GLUE + " mB of glue, found "
-                            + s.fluidCount(glueFluidId) + " mB");
+            if (!phenolic) {
+                h.assertTrue(s.fluidCount(glueFluidId) >= PHENOLIC_GLUE,
+                        "An earlier stage must earn " + PHENOLIC_GLUE + " mB of glue, found "
+                                + s.fluidCount(glueFluidId) + " mB");
+                h.assertTrue(s.count(woodDustId) >= 1,
+                        "The bank must hold at least one wood dust, found " + s.count(woodDustId));
+            }
             h.assertTrue(s.count(glassDustId) >= GLASS_DUST,
                     "The bank must hold at least " + GLASS_DUST + " glass dust, found "
                             + s.count(glassDustId));
-            h.assertTrue(s.count(woodDustId) >= 1,
-                    "The bank must hold at least one wood dust, found " + s.count(woodDustId));
             h.assertTrue(s.count(copperFineWireId) >= COPPER_FINE_WIRES,
                     "The bank must hold " + COPPER_FINE_WIRES + " fine copper wire, found "
                             + s.count(copperFineWireId));
@@ -218,20 +257,65 @@ public final class CampaignMvParts {
                             + s.count(silverWireId));
 
             assertRecipeLoaded(h, "extractor/extract_glass_dust");
-            assertRecipeLoaded(h, "assembler/phenolic_board");
+            if (phenolic) {
+                // The trial permanently removes the wood-dust/glue route; this stage must never
+                // schedule or assert it, and the one earned board already sits in the bank.
+                h.assertTrue(h.getLevel().getRecipeManager()
+                                .byKey(GTCEu.id("assembler/phenolic_board")).isEmpty(),
+                        "The phenolic trial must remove gtceu:assembler/phenolic_board");
+            } else {
+                assertRecipeLoaded(h, "assembler/phenolic_board");
+            }
             assertRecipeLoaded(h, "mixer/gallium_arsenide");
             assertRecipeLoaded(h, "assembler/diode_glass");
             assertRecipeLoaded(h, "shaped/small_dust_disassembling_gallium_arsenide");
             assertRecipeLoaded(h, "shaped/good_circuit_board");
 
-            SimpleGeneratorMachine turbine = placeGenerator(s, LV_TURBINE,
-                    machineId(GTMachines.STEAM_TURBINE[GTValues.LV]));
-            SimpleTieredMachine extractor = placeProcessor(s, LV_EXTRACTOR,
-                    machineId(GTMachines.EXTRACTOR[GTValues.LV]));
-            SimpleTieredMachine assembler = placeProcessor(s, LV_ASSEMBLER,
-                    machineId(GTMachines.ASSEMBLER[GTValues.LV]));
-            SimpleTieredMachine mixer = placeProcessor(s, LV_MIXER,
-                    machineId(GTMachines.MIXER[GTValues.LV]));
+            String lvCircuitId = itemId(GTItems.ELECTRONIC_CIRCUIT_LV.asStack());
+            SimpleGeneratorMachine turbine;
+            SimpleTieredMachine extractor;
+            SimpleTieredMachine assembler;
+            SimpleTieredMachine mixer;
+            if (phenolic) {
+                // The 48-earned-circuit stock has just enough for the first MV upgrade: crafting the
+                // three machines the phenolic epoch already placed would spend seven extra LV
+                // circuits and strand it. Move the paid blocks instead; only the extractor is paid.
+                int lvBefore = s.count(lvCircuitId);
+                mixer = salvage(s, PAID_MIXER, LV_MIXER,
+                        machineId(GTMachines.MIXER[GTValues.LV]), SimpleTieredMachine.class,
+                        "paid LV mixer");
+                assembler = salvage(s, PAID_ASSEMBLER, LV_ASSEMBLER,
+                        machineId(GTMachines.ASSEMBLER[GTValues.LV]), SimpleTieredMachine.class,
+                        "paid LV assembler");
+                turbine = salvage(s, PAID_TURBINE, LV_TURBINE,
+                        machineId(GTMachines.STEAM_TURBINE[GTValues.LV]),
+                        SimpleGeneratorMachine.class, "paid LV steam turbine");
+                h.assertTrue(s.count(lvCircuitId) == lvBefore,
+                        "Reusing the three paid phenolic LV parts must keep the banked LV circuit "
+                                + "count unchanged: " + lvBefore + " -> " + s.count(lvCircuitId));
+                int extractorCircuits = s.count(lvCircuitId);
+                extractor = placeProcessor(s, LV_EXTRACTOR,
+                        machineId(GTMachines.EXTRACTOR[GTValues.LV]));
+                int extractorCost = extractorCircuits - s.count(lvCircuitId);
+                h.assertTrue(extractorCost > 0,
+                        "The new LV extractor must still pay its real LV-circuit cost, spent "
+                                + extractorCost);
+                GTCEu.LOGGER.info("CampaignMvParts reused the paid phenolic LV parts: mixer {} -> "
+                                + "{}, assembler {} -> {}, steam turbine {} -> {}; banked LV "
+                                + "circuits {} -> {} (three salvaged parts spent none, extractor "
+                                + "paid {})", PAID_MIXER, LV_MIXER, PAID_ASSEMBLER, LV_ASSEMBLER,
+                        PAID_TURBINE, LV_TURBINE, lvBefore, s.count(lvCircuitId), extractorCost);
+            } else {
+                // Ordinary mode keeps the original four real workbench crafts.
+                turbine = placeGenerator(s, LV_TURBINE,
+                        machineId(GTMachines.STEAM_TURBINE[GTValues.LV]));
+                extractor = placeProcessor(s, LV_EXTRACTOR,
+                        machineId(GTMachines.EXTRACTOR[GTValues.LV]));
+                assembler = placeProcessor(s, LV_ASSEMBLER,
+                        machineId(GTMachines.ASSEMBLER[GTValues.LV]));
+                mixer = placeProcessor(s, LV_MIXER,
+                        machineId(GTMachines.MIXER[GTValues.LV]));
+            }
 
             h.assertTrue(extractor.energyContainer.getInputVoltage() == 32
                             && assembler.energyContainer.getInputVoltage() == 32
@@ -243,7 +327,7 @@ public final class CampaignMvParts {
                             + mixer.energyContainer.getInputVoltage() + ", turbine="
                             + turbine.energyContainer.getOutputVoltage());
 
-            Stage stage = new Stage(s, turbine, extractor, assembler, mixer, glassDustId,
+            Stage stage = new Stage(s, phenolic, turbine, extractor, assembler, mixer, glassDustId,
                     glassFluidId, woodDustId, glueFluidId, phenolicId, galliumId, arsenicId,
                     gaasId, smallGaasId, copperFineWireId, diodeId, silverWireId, goodBoardId);
 
@@ -255,8 +339,13 @@ public final class CampaignMvParts {
                     "The bank must supply " + GLASS_DUST + " glass dust, found " + glassDust);
             h.assertTrue(extractor.importItems.insertItem(0, glassDust, false).isEmpty(),
                     "The LV extractor rejected the glass dust");
-            GTCEu.LOGGER.info("CampaignMvParts placed a real LV extractor, assembler and mixer "
-                    + "sharing one crafted LV steam turbine; starting from real ore products");
+            GTCEu.LOGGER.info(phenolic
+                    ? "CampaignMvParts placed a real LV extractor and moved the paid LV assembler, "
+                            + "mixer and steam turbine into the final rig; starting from real ore "
+                            + "products and the earned phenolic board"
+                    : "CampaignMvParts placed a real LV extractor, assembler and mixer sharing one "
+                            + "crafted LV steam turbine; starting from real ore products and the "
+                            + "banked wood dust and glue");
             return stage;
         }
 
@@ -332,6 +421,16 @@ public final class CampaignMvParts {
             GTCEu.LOGGER.info("CampaignMvParts extracted {} mB of real molten glass from {} glass "
                     + "dust at 30 EU/t", GLASS_NEEDED, GLASS_DUST);
 
+            if (phenolic) {
+                // The superseded quick route is skipped in phenolic mode: the one earned board is
+                // already banked, so continue with the unchanged GaAs and diode work.
+                beginGalliumArsenide();
+                return;
+            }
+            beginPhenolicBoard();
+        }
+
+        private void beginPhenolicBoard() {
             beginPhase("phenolic board assembly");
             faceTurbine(Direction.SOUTH, assembler, "LV assembler");
             assembler.getCircuitInventory().setStackInSlot(0, IntCircuitBehaviour.stack(1));
@@ -366,6 +465,10 @@ public final class CampaignMvParts {
             GTCEu.LOGGER.info("CampaignMvParts assembled one real phenolic board from one wood "
                     + "dust and {} mB of earned glue at 30 EU/t", PHENOLIC_GLUE);
 
+            beginGalliumArsenide();
+        }
+
+        private void beginGalliumArsenide() {
             beginPhase("gallium arsenide mixing");
             faceTurbine(Direction.WEST, mixer, "LV mixer");
             mixer.getCircuitInventory().setStackInSlot(0, IntCircuitBehaviour.stack(1));
@@ -489,9 +592,11 @@ public final class CampaignMvParts {
             h.assertTrue(s.count(glassDustId) == glassDustBefore - GLASS_DUST,
                     "The glass-dust ledger must close: " + glassDustBefore + " -> "
                             + s.count(glassDustId));
-            h.assertTrue(s.count(woodDustId) == woodDustBefore - 1,
-                    "The wood-dust ledger must close: " + woodDustBefore + " -> "
-                            + s.count(woodDustId));
+            if (!phenolic) {
+                h.assertTrue(s.count(woodDustId) == woodDustBefore - 1,
+                        "The wood-dust ledger must close: " + woodDustBefore + " -> "
+                                + s.count(woodDustId));
+            }
             h.assertTrue(s.count(copperFineWireId) == copperWireBefore - COPPER_FINE_WIRES,
                     "The fine copper wire ledger must close: " + copperWireBefore + " -> "
                             + s.count(copperFineWireId));
@@ -501,9 +606,11 @@ public final class CampaignMvParts {
             h.assertTrue(s.count(arsenicId) == arsenicBefore - 1,
                     "The arsenic ledger must close: " + arsenicBefore + " -> "
                             + s.count(arsenicId));
-            h.assertTrue(s.fluidCount(glueFluidId) == glueBefore - PHENOLIC_GLUE,
-                    "The glue ledger must close: " + glueBefore + " -> "
-                            + s.fluidCount(glueFluidId));
+            if (!phenolic) {
+                h.assertTrue(s.fluidCount(glueFluidId) == glueBefore - PHENOLIC_GLUE,
+                        "The glue ledger must close: " + glueBefore + " -> "
+                                + s.fluidCount(glueFluidId));
+            }
             h.assertTrue(s.fluidCount(glassFluidId) == 0,
                     "The glass ledger must close, found " + s.fluidCount(glassFluidId) + " mB");
             h.assertTrue(s.count(phenolicId) == 0,
@@ -518,6 +625,21 @@ public final class CampaignMvParts {
             h.assertTrue(steamDrawn > 0 && steamBefore - s.fluidCount(STEAM_ID) == steamDrawn,
                     "The steam ledger must close: " + steamBefore + " -> "
                             + s.fluidCount(STEAM_ID) + " with " + steamDrawn + " mB drawn");
+
+            // The stage must leave its own two real blocks in place for the unlocked MV recipe.
+            h.assertTrue(MetaMachine.getMachine(h.getLevel(), h.absolutePos(LV_ASSEMBLER))
+                            instanceof SimpleTieredMachine,
+                    "The real LV assembler must stay at " + LV_ASSEMBLER + " for the MV upgrade");
+            h.assertTrue(MetaMachine.getMachine(h.getLevel(), h.absolutePos(LV_TURBINE))
+                            instanceof SimpleGeneratorMachine,
+                    "The real LV steam turbine must stay at " + LV_TURBINE + " for the MV upgrade");
+            if (phenolic) {
+                h.assertTrue(h.getBlockState(PAID_MIXER).isAir()
+                                && h.getBlockState(PAID_ASSEMBLER).isAir()
+                                && h.getBlockState(PAID_TURBINE).isAir(),
+                        "The salvaged phenolic origins " + PAID_MIXER + " / " + PAID_ASSEMBLER
+                                + " / " + PAID_TURBINE + " must stay air");
+            }
 
             GTCEu.LOGGER.info("CampaignMvParts banked {} real diodes and one real good circuit "
                             + "board from {} mB of glass and {} mB of steam",
@@ -655,6 +777,111 @@ public final class CampaignMvParts {
         Block block = Block.byItem(crafted.getItem());
         s.h.assertTrue(block != Blocks.AIR, "Crafted " + id + " has no placeable block form");
         s.h.setBlock(pos, block);
+    }
+
+    /**
+     * Physically moves one already-paid machine block from its real origin to {@code to}. Contents
+     * held by the machine (items, fluids, program circuits) are drained into the shared bank first;
+     * the block is removed, the origin is proven air with no registered machine, and the same
+     * registry item is placed at the destination. Nothing is crafted, spawned or credited, so reuse
+     * spends no banked input.
+     */
+    private static <T extends WorkableTieredMachine> T salvage(CampaignStock s,
+            BlockPos from, BlockPos to, String expectedId, Class<T> type, String label) {
+        GameTestHelper h = s.h;
+        MetaMachine found = MetaMachine.getMachine(h.getLevel(), h.absolutePos(from));
+        h.assertTrue(found != null, "The paid " + label + " must still exist at " + from);
+        h.assertTrue(type.isInstance(found), "The paid " + label + " at " + from + " must be a "
+                + type.getSimpleName() + ", found " + found);
+        T source = type.cast(found);
+        String actualId = itemId(source.getDefinition().asStack());
+        h.assertTrue(expectedId.equals(actualId), "The paid " + label + " at " + from
+                + " must be the real registry machine " + expectedId + ", found " + actualId);
+        h.assertTrue(!source.getRecipeLogic().isWorking(), "The paid " + label + " at " + from
+                + " must be idle before salvage, found " + source.getRecipeLogic().getStatus());
+
+        Direction facing = source.getFrontFacing();
+        // Stored EU was really earned, but a dismantled block cannot carry it; exhaust it honestly
+        // and prove the relocated block does not inherit a phantom buffer.
+        long exhaustedEu = source.energyContainer.getEnergyStored();
+        int items = bankItems(s, source.importItems) + bankItems(s, source.exportItems);
+        int fluids = bankFluids(s, source.importFluids) + bankFluids(s, source.exportFluids);
+        int programs = source instanceof SimpleTieredMachine processor
+                ? bankItems(s, processor.getCircuitInventory()) : 0;
+
+        Block block = h.getBlockState(from).getBlock();
+        h.assertTrue(block != Blocks.AIR, "The paid " + label + " at " + from
+                + " must be a real placed block, found " + block);
+        ItemStack moved = new ItemStack(block.asItem());
+        h.assertTrue(expectedId.equals(itemId(moved.getItem())), "The paid " + label + " at " + from
+                + " must be the real registry item " + expectedId + ", found " + moved);
+
+        h.setBlock(from, Blocks.AIR.defaultBlockState());
+        h.assertTrue(h.getBlockState(from).isAir(), "The salvaged origin " + from + " must become "
+                + "air, found " + h.getBlockState(from));
+        h.assertTrue(MetaMachine.getMachine(h.getLevel(), h.absolutePos(from)) == null,
+                "No machine may stay registered at the salvaged origin " + from);
+
+        place(s, to, moved, label);
+        h.assertTrue(expectedId.equals(itemId(h.getBlockState(to).getBlock().asItem())),
+                "The relocated " + label + " at " + to + " must still be the real registry item "
+                        + expectedId + ", found " + h.getBlockState(to).getBlock());
+        MetaMachine placed = MetaMachine.getMachine(h.getLevel(), h.absolutePos(to));
+        h.assertTrue(type.isInstance(placed), "The relocated " + label + " at " + to + " must be a "
+                + type.getSimpleName() + ", found " + placed);
+        T result = type.cast(placed);
+        result.setFrontFacing(facing);
+        h.assertTrue(result.getFrontFacing() == facing, "The relocated " + label
+                + " must keep its real front face " + facing + ", found " + result.getFrontFacing());
+        h.assertTrue(!result.getRecipeLogic().isWorking(), "The relocated " + label
+                + " must start idle, found " + result.getRecipeLogic().getStatus());
+        h.assertTrue(result.energyContainer.getEnergyStored() == 0,
+                "The relocated " + label + " must not carry phantom EU, found "
+                        + result.energyContainer.getEnergyStored() + " EU");
+        GTCEu.LOGGER.info("CampaignMvParts salvaged the {}: origin {} -> {}, real {}; banked {} "
+                        + "item(s), {} mB of fluid and {} program circuit(s); exhausted {} EU with "
+                        + "the dismantled block", label, from, to, expectedId, items, fluids,
+                programs, exhaustedEu);
+        return result;
+    }
+
+    /** Moves every real item held by {@code handler} into the shared bank. */
+    private static int bankItems(CampaignStock s, IItemHandler handler) {
+        int total = 0;
+        for (int slot = 0; slot < handler.getSlots(); slot++) {
+            ItemStack stack = handler.getStackInSlot(slot);
+            if (stack.isEmpty()) continue;
+            ItemStack extracted = handler.extractItem(slot, stack.getCount(), false);
+            if (!extracted.isEmpty()) {
+                total += extracted.getCount();
+                s.put(extracted);
+            }
+        }
+        return total;
+    }
+
+    /** Moves every real fluid held by {@code tank} into the shared bank. */
+    private static int bankFluids(CampaignStock s, NotifiableFluidTank tank) {
+        int total = 0;
+        for (int index = 0; index < tank.getTanks(); index++) {
+            // getFluidInTank hands back the live internal stack; drainInternal shrinks that same
+            // stack in place, so the expectation is copied before the drain and never read again
+            // afterwards.
+            FluidStack stored = tank.getFluidInTank(index).copy();
+            if (stored.isEmpty()) continue;
+            String expectedId = fluidId(stored.getFluid());
+            int expectedMb = stored.getAmount();
+            FluidStack drained = tank.drainInternal(stored, FluidAction.EXECUTE);
+            require(drained.getAmount() == expectedMb
+                            && drained.getFluid() == stored.getFluid(),
+                    "Tank " + index + " of the salvaged machine must drain exactly the "
+                            + expectedId + " x " + expectedMb
+                            + " mB sampled before the drain, paid " + drained.getAmount()
+                            + " mB");
+            total += drained.getAmount();
+            s.putFluid(drained);
+        }
+        return total;
     }
 
     private static ItemStack craft(CampaignStock s, String id, int count) {

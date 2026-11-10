@@ -102,17 +102,26 @@ public final class ThermalChemistryCraftingTest {
     }
 
     @GameTest(template = PrimitiveThermalRig.TEMPLATE)
-    public static void defaultLvCircuitsTubesResistorsAndAssemblersRemainAvailable(GameTestHelper helper) {
+    public static void permanentLvCircuitsComponentsResistorsAndAssemblersRemainAvailable(
+            GameTestHelper helper) {
         helper.assertTrue(Ingredient.of(CustomTags.LV_CIRCUITS).getItems().length > 0,
-                "The default LV circuit tag must still resolve");
+                "The LV circuit tag must still resolve");
         helper.assertTrue(Ingredient.of(CustomTags.ULV_CIRCUITS).getItems().length > 0,
-                "The default ULV circuit tag must still resolve");
+                "The ULV circuit tag must still resolve");
         helper.assertFalse(helper.getLevel().getRecipeManager()
                         .getAllRecipesFor(GTRecipeTypes.CIRCUIT_ASSEMBLER_RECIPES).isEmpty(),
-                "The default circuit assembler recipes must stay registered");
+                "The circuit assembler recipes must stay registered");
+        // The permanent replacement swaps the two native red-alloy tube routes for the addon
+        // component routes; the old finals must be absent and the components present.
         helper.assertTrue(helper.getLevel().getRecipeManager()
-                        .byKey(GTCEu.id("assembler/vacuum_tube_red_alloy")).isPresent(),
-                "The default vacuum-tube assembler recipe must stay registered");
+                        .byKey(GTCEu.id("assembler/vacuum_tube_red_alloy")).isEmpty(),
+                "The replaced red-alloy vacuum-tube assembler recipe must be absent");
+        helper.assertTrue(helper.getLevel().getRecipeManager()
+                        .byKey(ResourceLocation.fromNamespaceAndPath(
+                                dev.stellarquantum.steam.GTSteamModern.MOD_ID,
+                                "assembler/vacuum_tube_components_copper"))
+                        .isPresent(),
+                "The permanent component assembler recipe must be present");
         // GTM 7.5.3 registers its default resistor assembler entries as resistor_coal /
         // resistor_charcoal / resistor_carbon (plus _annealed variants), not a red-alloy id.
         helper.assertTrue(helper.getLevel().getRecipeManager()

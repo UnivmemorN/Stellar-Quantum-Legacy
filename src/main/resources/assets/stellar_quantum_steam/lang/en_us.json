@@ -420,5 +420,7 @@
   "stellar_quantum_steam.pressure.insufficient": "Pressure %s Pa does not match %s Pa",
   "stellar_quantum_steam.pressure.output_blocked": "Output blocked; pressure held",
   "stellar_quantum_steam.pressure.completion_blocked": "Pressure change would leave the safe range",
-  "stellar_quantum_steam.pressure.emi": "Pressure: %s Pa"
+  "stellar_quantum_steam.pressure.emi": "Pressure: %s Pa",
+  "item.stellar_quantum_steam.impregnated_substrate": "Impregnated Substrate",
+  "material.stellar_quantum_steam.phenolic_resin": "Phenolic Resin"
 }

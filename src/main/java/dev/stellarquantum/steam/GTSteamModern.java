@@ -42,8 +42,8 @@ public final class GTSteamModern {
         bus.addGenericListener(GTRecipeType.class, this::registerRecipeTypes);
         bus.addGenericListener(RecipeConditionType.class, this::registerHeatConditions);
         bus.addListener(HeatCapability::registerCapabilities);
-        // The circuit trial condition must join Forge's condition map during the recipe-serializer
-        // registration pass, before any datapack recipe is parsed.
+        // The retired trial condition is kept as an always-true compatibility serializer for old
+        // datapacks; it must join Forge's condition map during the recipe-serializer pass.
         bus.addListener(CircuitReplacementTrialCondition::register);
         MinecraftForge.EVENT_BUS.addGenericListener(BlockEntity.class, HeatCapability::attachCapabilities);
         bus.addGenericListener(MachineDefinition.class, this::registerMachines);
@@ -64,8 +64,7 @@ public final class GTSteamModern {
         LatexCollectorMachines.init();
         VulcanizingPresses.init();
         ThermalMachines.init();
-        // The bronze pressure machines are always registered: their definitions and creative tab
-        // entries are stable, only the recipes they use are gated by the pressure trial flags.
+        // The bronze pressure machines are part of the permanent progression on every server.
         BronzePressureMachines.init();
     }
 
@@ -83,7 +82,7 @@ public final class GTSteamModern {
         // The electronic processor map must exist before ThermalMachines references it.
         ElectronicHeatRecipes.init();
         // The bronze pressure chamber map must likewise exist before the machine definitions are
-        // built, on both sides and independently of the trial flags.
+        // built, on both sides, because the pressure line is a permanent part of the progression.
         BronzePressureRecipes.init();
     }
 
@@ -119,6 +118,7 @@ public final class GTSteamModern {
             event.accept(SteamItems.ULV_SENSOR.asStack());
             event.accept(SteamItems.ULV_FIELD_GENERATOR.asStack());
             event.accept(SteamItems.VACUUM_TUBE_COMPONENTS.asStack());
+            event.accept(SteamItems.IMPREGNATED_SUBSTRATE.asStack());
             event.accept(SteamCeramics.UNBURNED_CERAMIC_TILES.asStack());
             event.accept(SteamCeramics.BURNED_CERAMIC_TILES.asStack());
             event.accept(SteamCeramics.GALVANIZED_CERAMIC_TILE.asStack());

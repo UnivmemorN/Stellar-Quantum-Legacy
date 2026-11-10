@@ -5,14 +5,18 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
-/** The isolated opt-in circuit replacement trial loaded under its own namespace. */
+/**
+ * The legacy isolated circuit-lab namespace selected by {@code -PcircuitTrial=true}. The selector
+ * only changes the run directory, world, namespace and pacing: the loaded recipe epoch is the same
+ * permanent one as the default namespace.
+ */
 @GameTestHolder("stellar_quantum_circuit_lab")
 @PrefixGameTestTemplate(false)
 public final class CircuitReplacementTrialTest {
 
     @GameTest(template = "empty")
-    public static void trialEpochReplacesHistoricalCircuitRoutes(GameTestHelper helper) {
-        CircuitReplacementContract.assertTrial(helper);
+    public static void trialNamespaceSeesThePermanentEpoch(GameTestHelper helper) {
+        CircuitReplacementContract.assertPermanent(helper);
         helper.succeed();
     }
 }

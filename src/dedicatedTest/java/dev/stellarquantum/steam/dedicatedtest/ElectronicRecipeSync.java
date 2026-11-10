@@ -61,9 +61,8 @@ import static com.gregtechceu.gtceu.api.data.tag.TagPrefix.wireGtSingle;
  * recipe id (no extra {@code electronic/} builder segment), the owning recipe type, duration,
  * HU/t, temperature, EU absence and the complete raw item/fluid input and output lists. Both the
  * dedicated server and the tracking client assert against this single independently declared
- * fixture: {@link #EXPECTED_COUNT} recipes in stock and old circuit modes, and
- * {@link #expectedCount()} in the pressure trial, where the two old heat vacuum-tube fallbacks
- * are filtered out by the shared expectation signal. The server additionally publishes a
+ * fixture: {@link #EXPECTED_COUNT} recipes minus the two old heat vacuum-tube fallbacks removed by
+ * the permanently installed bronze pressure profile. The server additionally publishes a
  * canonical fingerprint of its own raw manager copy so the client can prove that it compares the
  * same recipe contents that were synced over the network.</p>
  *
@@ -83,9 +82,8 @@ final class ElectronicRecipeSync {
     static final int CHEMICAL_COUNT = 1;
 
     /**
-     * The two native heat vacuum-tube fallbacks the bronze pressure trial removes. Stock and old
-     * circuit modes keep both, so this list is filtered only when the shared pressure expectation
-     * signal is set; the server-only production property is never consulted here.
+     * The two native heat vacuum-tube fallbacks removed by the permanently installed bronze
+     * pressure profile. No switch gates this removal any more.
      */
     private static final List<ResourceLocation> PRESSURE_REMOVED = List.of(
             recipeId("heat_electronic_processor/vacuum_tube_copper"),
@@ -114,57 +112,49 @@ final class ElectronicRecipeSync {
 
     /**
      * Builds the exact source expectations. Called only at acceptance runtime, after the recipe
-     * types, materials and registry entries exist. The pressure trial removes the two old heat
-     * vacuum-tube fallbacks; every other mode keeps them.
+     * types, materials and registry entries exist. The permanently installed pressure profile
+     * removes the two old heat vacuum-tube fallbacks in every launch.
      */
     static List<Spec> specs() {
-        List<Spec> specs = allSpecs();
-        if (PressureTrialTracking.expected()) {
-            specs = new ArrayList<>(specs);
-            specs.removeIf(spec -> PRESSURE_REMOVED.contains(id(spec)));
-        }
+        List<Spec> specs = new ArrayList<>(allSpecs());
+        specs.removeIf(spec -> PRESSURE_REMOVED.contains(id(spec)));
         return specs;
     }
 
-    /** The two old heat vacuum-tube fallbacks removed only by the pressure trial. */
+    /** The two old heat vacuum-tube fallbacks removed by the installed pressure profile. */
     static List<ResourceLocation> pressureRemovedIds() {
         return PRESSURE_REMOVED;
     }
 
-    /** Number of old heat vacuum-tube fallbacks filtered out by the pressure trial. */
+    /** Number of old heat vacuum-tube fallbacks filtered out by the installed pressure profile. */
     static int removedCount() {
         return PRESSURE_REMOVED.size();
     }
 
     /**
-     * Asserts the missing failed condition for the two old heat vacuum-tube fallbacks: they must
-     * be absent exactly when the shared pressure expectation is set and present in the stock and
-     * old circuit modes. Both JVMs call this on their own effective recipe manager, so the
-     * unmodified client independently proves the wire-visible removal instead of trusting the
-     * server response. The server-only production property is never read here.
+     * Asserts the failed condition of the two old heat vacuum-tube fallbacks: they must be absent
+     * from every effective manager. Both JVMs call this on their own effective recipe manager, so
+     * the unflagged client independently proves the wire-visible removal instead of trusting the
+     * server response. No production switch is read here.
      */
-    static int requirePressureRemovalVisible(RecipeManager manager, boolean pressure, String side) {
+    static int requirePressureRemovalVisible(RecipeManager manager, String side) {
         for (ResourceLocation id : PRESSURE_REMOVED) {
             boolean present = manager.byKey(id).isPresent();
-            require(present != pressure, side + " " + (pressure ? "pressure" : "stock")
-                    + " mode " + (pressure ? "must not load" : "must load")
-                    + " the old heat vacuum-tube fallback " + id + ", but the effective recipe "
-                    + "manager " + (present ? "contains" : "lacks") + " it (removed ids="
-                    + PRESSURE_REMOVED.size() + ", expectation=" + pressure + ")");
+            require(!present, side + " installed pressure profile must not load the old heat "
+                    + "vacuum-tube fallback " + id + ", but the effective recipe manager contains "
+                    + "it (removed ids=" + PRESSURE_REMOVED.size() + ")");
         }
         return PRESSURE_REMOVED.size();
     }
 
-    /** Effective expected recipe count for this JVM's shared pressure expectation. */
+    /** Effective expected recipe count of the installed profile. */
     static int expectedCount() {
-        return PressureTrialTracking.expected() ? EXPECTED_COUNT - PRESSURE_REMOVED.size()
-                : EXPECTED_COUNT;
+        return EXPECTED_COUNT - PRESSURE_REMOVED.size();
     }
 
-    /** Effective processor recipe count for this JVM's shared pressure expectation. */
+    /** Effective processor recipe count of the installed profile. */
     static int processorCount() {
-        return PressureTrialTracking.expected() ? PROCESSOR_COUNT - PRESSURE_REMOVED.size()
-                : PROCESSOR_COUNT;
+        return PROCESSOR_COUNT - PRESSURE_REMOVED.size();
     }
 
     private static List<Spec> allSpecs() {
