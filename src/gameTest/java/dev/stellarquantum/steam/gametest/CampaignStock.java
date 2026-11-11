@@ -66,9 +66,9 @@ final class CampaignStock extends CampaignFluids {
     /** Finite deliberate steam budget for the entire campaign (all stages draw from this). */
     private static final int STEAM_MB = 40_000_000;
     /**
-     * Water and lava available at the start of the campaign. The base budget is measured against
-     * the two primary ordinary lead lava sources of the LV heat stage receive
-     * LAVA_MB, and the real bronze vacuum-chamber glue batches of CampaignPressure spend exactly
+     * Natural resources paid at the start of the campaign. The two primary ordinary lead lava
+     * sources of the LV heat stage receive LAVA_MB, and the real bronze vacuum-chamber glue
+     * batches of CampaignPressure spend exactly
      * WATER_MB (one 1000 mB water charge per glue batch against the same number of tube batches).
      */
     private static final int WATER_MB = 64_000;
@@ -446,8 +446,7 @@ final class CampaignStock extends CampaignFluids {
         h.assertTrue(fluidCount("gtceu:steam") == STEAM_MB,
                 "The finite steam credit must be exactly " + STEAM_MB + " mB, found "
                         + fluidCount("gtceu:steam"));
-        // The actual initialization decides the floor: the legacy profile keeps 64000/16000, the
-        // phenolic profile adds exactly its own natural water/lava budget on top.
+        // Verify the whole finite allocation, including the phenolic route and its paired sources.
         h.assertTrue(fluidCount("minecraft:water") == waterMb
                         && fluidCount("minecraft:lava") == lavaMb,
                 "The finite raw-earth water/lava credit changed: water="

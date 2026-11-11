@@ -41,8 +41,8 @@ import java.util.List;
  *
  * <p>One heat electronic processor and one heat chemical reactor stand inside x=2..27 / z=25..34 with
  * ULV item/fluid parts and exactly one upgraded LV item input (four slots). Both LV heat hatches are
- * crafted from the vacuum tubes CampaignPressure physically produced and installed after their dense
- * lead lava combustors reach 673 K.
+ * crafted from the vacuum tubes CampaignPressure physically produced. Each is installed after
+ * its pair of ordinary lead lava combustors reaches 673 K.
  * The MV hatch uses one earned LV circuit and is installed above a naturally cooled Invar coal
  * combustor while the source is within the safe 773 to 873 K operating window.</p>
  *

@@ -1045,7 +1045,7 @@ final class CampaignMethanol {
                 HeatHatchMachine hatch, LavaCombustorMachine source) {
             var sourceHeat = source.getHeatContainer();
             var hatchHeat = hatch.getHeatContainer();
-            GTCEu.LOGGER.info("CampaignMethanol {} {}: paid source={} (structure {}, above={}) "
+            GTCEu.LOGGER.info("CampaignMethanol {} {}: paid source={} (structure {}, expected hatch={}) "
                             + "T={}K HU={}/{} fuel={} mB, LV hatch={} T={}K HU={}/{}, finite bank "
                             + "lava={} mB", phase, label, source.getPos(), sourcePos,
                     source.getPos().above(2), sourceHeat.getTemperature(),

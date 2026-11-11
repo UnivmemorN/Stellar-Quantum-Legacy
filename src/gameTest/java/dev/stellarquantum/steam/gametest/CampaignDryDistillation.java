@@ -58,9 +58,9 @@ import java.util.List;
  * stages, so the bank is not empty here: this stage captures the real pre-donor balance and proves
  * its own 1000 mB as a delta. It first crafts and runs a real steam lava furnace (one cobblestone
  * plus the exact 7200 mB steam its converted 1800-tick recipe consumes) to add that 1000 mB of real
- * lava. A crafted ordinary lead lava combustor is then fuelled from the bank, preheated to at least
- * 573 K on its own burn, and only afterwards is the crafted LV heat input hatch installed in the
- * tower's bottom centre. That is the same preheat-before-connect order {@link CampaignHeat}
+ * lava. That fuel starts the first of two crafted ordinary lead lava combustors. The other uses a
+ * separate charge from the bank. Both preheat to at least 573 K before the crafted LV heat input
+ * hatch is installed on their copper pipes. That is the same order {@link CampaignHeat}
  * documents and proves.</p>
  *
  * <p><b>Stock, not fixtures.</b> The tower controller is the real workbench craft: it spends
