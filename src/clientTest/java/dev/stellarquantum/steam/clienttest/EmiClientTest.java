@@ -121,7 +121,8 @@ public final class EmiClientTest {
             "gtceu:assembler/vacuum_tube_red_alloy_annealed",
             "gtceu:shaped/coated_board",
             "gtceu:shapeless/coated_board_1x",
-            "gtceu:assembler/phenolic_board");
+            "gtceu:assembler/phenolic_board",
+            "stellar_quantum_steam:assembler/phenolic/board_from_wood");
     /** The two finished-tube heat conversions the permanent pressure line replaces. */
     private static final List<String> REPLACED_ELECTRONIC_HEAT_PAGES = List.of(
             "heat_electronic_processor/vacuum_tube_copper",
@@ -799,45 +800,13 @@ public final class EmiClientTest {
     }
 
     private static void checkPhenolic(Minecraft minecraft, StringBuilder diagnostics) {
-        checkPages(minecraft, diagnostics, "gtceu:assembler", "assembler/phenolic/board_from_wood");
-        ResourceLocation shortcutId = id("assembler/phenolic/board_from_wood");
-        if (loadedGtRecipe(minecraft, shortcutId).duration != 60) {
-            throw new AssertionError(shortcutId + " must take 60 ticks");
-        }
-        assertOutputIndex(EmiStack.of(GTItems.PHENOLIC_BOARD.asStack()),
-                id("heat_chemical/phenolic/board"), shortcutId);
+        assertOutputIndex(EmiStack.of(GTItems.PHENOLIC_BOARD.asStack()), id("heat_chemical/phenolic/board"));
         assertOutputIndex(EmiStack.of(CoalChemistryMaterials.RAW_COAL_TAR.getFluid()),
                 id("heat_distillation/coal_dry_distillation"), id("heat_distillation/lignite_dry_distillation"));
         assertOutputIndex(EmiStack.of(PhenolicTrial.PHENOLIC_RESIN.getFluid()),
                 id("heat_chemical/phenolic/resin"));
 
-        EmiRecipe page = EmiApi.getRecipeManager().getRecipe(shortcutId);
-        var catalysts = page.getCatalysts();
-        if (catalysts.size() != 1 || catalysts.get(0).getAmount() != 1L) {
-            throw new AssertionError(shortcutId + " must display one non-consumed MV circuit, found " + catalysts);
-        }
-        var variants = catalysts.get(0).getEmiStacks();
-        var expectedCircuits = Set.of("gtceu:good_electronic_circuit", "gtceu:good_integrated_circuit",
-                "gtceu:micro_processor");
-        var circuitIds = variants.stream().map(stack -> stack.getId().toString()).toList();
-        if (variants.size() != expectedCircuits.size() || !new HashSet<>(circuitIds).equals(expectedCircuits)
-                || variants.stream().anyMatch(stack -> stack.getAmount() != 1L)) {
-            throw new AssertionError("Unexpected MV circuit alternatives in " + shortcutId + ": " + variants);
-        }
-
-        var inputs = page.getInputs();
-        Map<String, Long> actual = new TreeMap<>();
-        for (var input : inputs) {
-            var stacks = input.getEmiStacks();
-            if (stacks.size() != 1) {
-                throw new AssertionError(shortcutId + " has unexpected consumable variants: " + stacks);
-            }
-            actual.put(stacks.get(0).getId().toString(), input.getAmount());
-        }
-        if (inputs.size() != 2 || !actual.equals(Map.of("gtceu:wood_dust", 1L, "gtceu:glue", 50L))) {
-            throw new AssertionError(shortcutId + " has unexpected consumables: " + actual);
-        }
-        diagnostics.append("Phenolic board, tar and resin output indexes and MV catalyst verified\n");
+        diagnostics.append("Thermal curing is the only phenolic board output page; tar and resin sources verified\n");
     }
 
     private static void assertOutputIndex(EmiStack output, ResourceLocation... expected) {

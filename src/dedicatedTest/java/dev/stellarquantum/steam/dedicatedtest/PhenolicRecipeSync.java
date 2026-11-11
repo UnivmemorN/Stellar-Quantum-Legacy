@@ -1,7 +1,6 @@
 package dev.stellarquantum.steam.dedicatedtest;
 
 import com.gregtechceu.gtceu.api.capability.recipe.EURecipeCapability;
-import com.gregtechceu.gtceu.api.capability.recipe.FluidRecipeCapability;
 import com.gregtechceu.gtceu.api.capability.recipe.ItemRecipeCapability;
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
@@ -9,10 +8,8 @@ import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gregtechceu.gtceu.api.recipe.RecipeCondition;
 import com.gregtechceu.gtceu.api.recipe.content.Content;
 import com.gregtechceu.gtceu.api.recipe.ingredient.SizedIngredient;
-import com.gregtechceu.gtceu.common.data.GTItems;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
-import com.gregtechceu.gtceu.data.recipe.CustomTags;
 
 import dev.stellarquantum.steam.NativeHeatRecipes;
 import dev.stellarquantum.steam.heat.HeatRecipeCapability;
@@ -48,15 +45,11 @@ final class PhenolicRecipeSync {
 
     /** The formaldehyde catalyst: 16 silver dust the route requires but never consumes. */
     private static final int FORMALDEHYDE_SILVER_DUST = 16;
-    /** The post-first-MV shortcut consumes one wood dust and 50 mB glue per board. */
-    private static final int SHORTCUT_WOOD_DUST = 1;
-    private static final int SHORTCUT_GLUE_MB = 50;
-
     /** Limit retries while waiting for initial client recipe synchronization. */
     private static final int MAX_READINESS_CHECKS = 6_000;
     private static int readinessChecks;
 
-    /** GTM 7.5.3 wood dust and glue shortcut superseded by the gated recipe. */
+    /** Former GTM wood and glue shortcut. */
     static final ResourceLocation STOCK_WOOD_GLUE = gtceu("assembler/phenolic_board");
 
     static final ResourceLocation SUBSTRATE_RECIPE = addon("assembler/phenolic/impregnated_substrate");
@@ -68,13 +61,12 @@ final class PhenolicRecipeSync {
     static final ResourceLocation BOARD_RECIPE = addon("heat_chemical/phenolic/board");
 
     /**
-     * The five fixed phenolic recipes: the impregnating assembly, the post-first-MV wood shortcut, and
+     * The four fixed phenolic recipes: the impregnating assembly and
      * the three native heat chemical pages. The registered phenolic family must equal exactly this
      * set; a missing or extra page is a failure, never a silent skip.
      */
     static final List<ResourceLocation> RECIPES = List.of(
             SUBSTRATE_RECIPE,
-            BOARD_FROM_WOOD_RECIPE,
             FORMALDEHYDE_RECIPE,
             RESIN_RECIPE,
             BOARD_RECIPE);
@@ -91,8 +83,7 @@ final class PhenolicRecipeSync {
             new HeatExpectation(BOARD_RECIPE, 200, 30L, 648));
 
     private static final List<ElectricExpectation> ELECTRIC_EXPECTATIONS = List.of(
-            new ElectricExpectation(SUBSTRATE_RECIPE, 100, 30L),
-            new ElectricExpectation(BOARD_FROM_WOOD_RECIPE, 60, 30L));
+            new ElectricExpectation(SUBSTRATE_RECIPE, 100, 30L));
 
     private PhenolicRecipeSync() {}
 
@@ -109,11 +100,10 @@ final class PhenolicRecipeSync {
                 waiting.add(id + " missing");
             }
         }
-        boolean stockPresent = manager.byKey(STOCK_WOOD_GLUE).isPresent();
-        if (stockPresent) {
-            waiting.add(STOCK_WOOD_GLUE + " unexpectedly present");
+        for (ResourceLocation removed : List.of(STOCK_WOOD_GLUE, BOARD_FROM_WOOD_RECIPE)) {
+            if (manager.byKey(removed).isPresent()) waiting.add(removed + " unexpectedly present");
         }
-        int checks = RECIPES.size() + 1;
+        int checks = RECIPES.size() + 2;
         if (waiting.isEmpty()) {
             readinessChecks = 0;
             return new PressureTrialTracking.Readiness(true, "phenolic recipe set ready", checks, 0);
@@ -141,10 +131,10 @@ final class PhenolicRecipeSync {
         RecipeManager manager = level.getRecipeManager();
         Map<String, String> values = new LinkedHashMap<>();
         values.put("mode", "phenolic");
-        boolean stockPresent = manager.byKey(STOCK_WOOD_GLUE).isPresent();
-        require(!stockPresent, side + " still loads the stock wood+glue route "
-                + STOCK_WOOD_GLUE + "; the permanent phenolic contract owns its replacement");
-        values.put("stock." + STOCK_WOOD_GLUE, "absent");
+        for (ResourceLocation removed : List.of(STOCK_WOOD_GLUE, BOARD_FROM_WOOD_RECIPE)) {
+            require(manager.byKey(removed).isEmpty(), side + " still loads the wood/glue route " + removed);
+            values.put("stock." + removed, "absent");
+        }
 
         Set<ResourceLocation> family = new TreeSet<ResourceLocation>(
                 Comparator.comparing(ResourceLocation::toString));
@@ -157,14 +147,14 @@ final class PhenolicRecipeSync {
         Set<ResourceLocation> actual = new LinkedHashSet<>(family);
         values.put("count.recipes", Integer.toString(family.size()));
         values.put("count.contract", Integer.toString(RECIPES.size()));
-        values.put("count.removed", "1");
+        values.put("count.removed", "2");
 
         List<ResourceLocation> missing = new ArrayList<>(expected);
         missing.removeAll(actual);
         List<ResourceLocation> extra = new ArrayList<>(actual);
         extra.removeAll(expected);
         require(missing.isEmpty() && extra.isEmpty(), side
-                + " phenolic recipe family must equal exactly the fixed five "
+                + " phenolic recipe family must equal exactly the fixed four "
                 + expected + ", but loaded=" + actual + " missing=" + missing
                 + " unexpected=" + extra);
         for (ResourceLocation id : RECIPES) {
@@ -194,9 +184,6 @@ final class PhenolicRecipeSync {
         }
         if (recipe.id.equals(FORMALDEHYDE_RECIPE)) {
             requireSilverCatalyst(recipe, context);
-        }
-        if (recipe.id.equals(BOARD_FROM_WOOD_RECIPE)) {
-            requireMvCircuitShortcut(recipe, context);
         }
     }
 
@@ -266,50 +253,6 @@ final class PhenolicRecipeSync {
                 + FORMALDEHYDE_SILVER_DUST + "; raw item inputs=" + signatures);
     }
 
-    /**
-     * The post-first-MV shortcut must consume exactly one wood dust and 50 mB glue and declare
-     * exactly one non-consumed circuit gate: an ingredient that accepts every registered
-     * {@link CustomTags#MV_CIRCUITS} member and rejects an LV electronic circuit.
-     */
-    private static void requireMvCircuitShortcut(GTRecipe recipe, String context) {
-        Item woodDust = ChemicalHelper.get(TagPrefix.dust, GTMaterials.Wood).getItem();
-        int wood = PressureTrialCatalog.inputItemAmount(recipe, woodDust);
-        require(wood == SHORTCUT_WOOD_DUST, context + " consumes " + wood + "x "
-                + itemName(woodDust) + ", expected exactly " + SHORTCUT_WOOD_DUST);
-        int glue = PressureTrialCatalog.fluidAmount(
-                recipe.getInputContents(FluidRecipeCapability.CAP), GTMaterials.Glue.getFluid());
-        require(glue == SHORTCUT_GLUE_MB, context + " consumes " + glue
-                + " mB glue, expected exactly " + SHORTCUT_GLUE_MB);
-
-        List<Content> inputs = recipe.getInputContents(ItemRecipeCapability.CAP);
-        List<String> signatures = ElectronicRecipeSync.itemContentSignatures(inputs);
-        List<Ingredient> catalysts = new ArrayList<>();
-        for (Content content : inputs) {
-            if (content == null || content.getContent() == null || content.chance != 0) continue;
-            Ingredient ingredient = ItemRecipeCapability.CAP.of(content.getContent());
-            if (ingredient != null) catalysts.add(ingredient);
-        }
-        require(catalysts.size() == 1, context + " must declare exactly one non-consumed circuit "
-                + "catalyst, found " + catalysts.size() + " (chance 0 item contents); raw item "
-                + "inputs=" + signatures);
-        Ingredient catalyst = catalysts.get(0);
-
-        ItemStack[] members = Ingredient.of(CustomTags.MV_CIRCUITS).getItems();
-        require(members.length > 0, context + " gate tag " + CustomTags.MV_CIRCUITS.location()
-                + " resolves to no registered item, so its MV circuit membership cannot be proven");
-        for (ItemStack member : members) {
-            require(catalyst.test(member), context + " non-consumed catalyst rejects the registered "
-                    + "MV circuit " + itemName(member.getItem()) + " of "
-                    + CustomTags.MV_CIRCUITS.location() + "; raw item inputs=" + signatures);
-        }
-        ItemStack lvCircuit = GTItems.ELECTRONIC_CIRCUIT_LV.asStack();
-        require(!catalyst.test(lvCircuit), context + " non-consumed catalyst accepts the LV circuit "
-                + itemName(lvCircuit.getItem())
-                + ", but the shortcut gate must reject LV electronic circuits; raw item inputs="
-                + signatures);
-    }
-
-    /** Every addon recipe whose path names the phenolic chain belongs to the permanent contract. */
     private static boolean isPhenolic(ResourceLocation id) {
         return MOD_NAMESPACE.equals(id.getNamespace())
                 && id.getPath().toLowerCase(Locale.ROOT).contains("phenolic");

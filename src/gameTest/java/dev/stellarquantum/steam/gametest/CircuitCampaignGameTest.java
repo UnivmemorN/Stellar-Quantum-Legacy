@@ -146,7 +146,7 @@ public final class CircuitCampaignGameTest {
         CampaignIndustry.appendMvComponents(q, s);
         CampaignHeat.appendMv(q, s);
         q.thenExecute(() -> assertExactlyOneFirstMv(s));
-        CampaignMvUpgrade.append(q, s);
+        CampaignMvUpgrade.assertAssemblerStillRejectsWood(q, s);
         q.thenSucceed();
     }
 

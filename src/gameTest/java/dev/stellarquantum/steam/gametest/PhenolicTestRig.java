@@ -258,6 +258,12 @@ final class PhenolicTestRig {
             }
         }
 
+        void loadWoodAndGlue() {
+            insertFirstFree(PhenolicContract.woodDust().copy());
+            int filled = machine.importFluids.fill(new FluidStack(PhenolicContract.glue(), 50), FluidAction.EXECUTE);
+            h.assertTrue(filled == 50, "LV assembler rejected the control batch of glue");
+        }
+
         void insertMvToken() {
             ItemStack token = com.gregtechceu.gtceu.common.data.GTItems.ELECTRONIC_CIRCUIT_MV.asStack();
             h.assertTrue(token.is(CustomTags.MV_CIRCUITS),

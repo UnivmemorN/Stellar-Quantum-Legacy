@@ -24,7 +24,7 @@ import java.util.Set;
  * route and the adjacent valid higher-tier routes. The second test proves from the live recipe
  * manager that the ladder cannot be bypassed: raw coal tar is only a dry-distillation-tower
  * output, resin only comes from the 623 K heat route, the only board routes are the heat cure and
- * the MV-circuit-token shortcut, every MV empty-board substitute consumes a phenolic board, and
+ * thermal curing, every MV empty-board substitute consumes a phenolic board, and
  * every MV circuit output consumes an MV empty board.</p>
  */
 @GameTestHolder("stellar_quantum_phenolic_lab")
@@ -93,22 +93,8 @@ public final class PhenolicRecipeGameTest {
                         PhenolicContract.substrate().getItem()) == 2,
                 "the substrate route must output exactly two impregnated substrates");
 
-        var boardFromWood = PhenolicContract.requiredAssembler(h, PhenolicContract.BOARD_FROM_WOOD_RECIPE);
-        PhenolicContract.assertEuLaw(h, boardFromWood,
-                "assembler/phenolic/board_from_wood", 60, 30L);
-        h.assertTrue(PhenolicContract.itemInputAmount(boardFromWood,
-                        stack -> stack.is(PhenolicContract.woodDust().getItem())) == 1,
-                "the wood board route must consume exactly one wood dust");
-        h.assertTrue(PhenolicContract.fluidInput(boardFromWood, PhenolicContract.glue()) == 50,
-                "the wood board route must consume 50 mB glue");
-        h.assertTrue(PhenolicContract.itemOutput(boardFromWood, GTItems.PHENOLIC_BOARD.get()) == 1,
-                "the wood board route must output exactly one phenolic board");
-        h.assertTrue(PhenolicContract.hasNonConsumedTag(boardFromWood, CustomTags.MV_CIRCUITS),
-                "the wood board route must carry a non-consumed MV circuit tag input");
-        h.assertTrue(PhenolicContract.hasNonConsumed(boardFromWood,
-                        stack -> stack.is(CustomTags.MV_CIRCUITS)),
-                "the MV circuit tag input must be non-consumed, not a consumed ingredient");
-
+        h.assertTrue(PhenolicContract.absent(h, PhenolicContract.BOARD_FROM_WOOD_RECIPE),
+                "The old MV-gated wood and glue assembler recipe must be absent");
         h.assertTrue(PhenolicContract.absent(h, PhenolicContract.NATIVE_WOOD_BOARD_RECIPE),
                 "the superseded gtceu:assembler/phenolic_board must be removed in the phenolic epoch");
 
@@ -170,13 +156,12 @@ public final class PhenolicRecipeGameTest {
                 "Phenolic resin must have exactly one route, " + PhenolicContract.RESIN_RECIPE +
                         ", found " + PhenolicContract.describe(resin));
 
-        // 3. Phenolic boards: the 648 K cure and the token-gated wood shortcut only.
+        // 3. Phenolic boards: only the 648 K thermal cure.
         List<PhenolicContract.Route> boards = PhenolicContract.producers(h,
                 recipe -> PhenolicContract.outputsItem(recipe, GTItems.PHENOLIC_BOARD.get()));
         h.assertTrue(new HashSet<>(PhenolicContract.ids(boards)).equals(Set.of(
-                        PhenolicContract.BOARD_RECIPE.toString(),
-                        PhenolicContract.BOARD_FROM_WOOD_RECIPE.toString())),
-                "The only phenolic-board routes must be the heat cure and the MV-token wood route, found " +
+                        PhenolicContract.BOARD_RECIPE.toString())),
+                "Thermal curing must be the sole blank-board recipe, found " +
                         PhenolicContract.describe(boards));
         h.assertTrue(PhenolicContract.absent(h, PhenolicContract.NATIVE_WOOD_BOARD_RECIPE),
                 "The ungated gtceu:assembler/phenolic_board shortcut must not remain loaded");
@@ -283,17 +268,12 @@ public final class PhenolicRecipeGameTest {
                             "board, but " + shaped.getId() + " does not");
         }
 
-        // 6. The only MV token gate is the wood board route; it is not obtainable before the board.
-        var woodBoard = PhenolicContract.requiredAssembler(h, PhenolicContract.BOARD_FROM_WOOD_RECIPE);
-        h.assertTrue(PhenolicContract.hasNonConsumedTag(woodBoard, CustomTags.MV_CIRCUITS),
-                "The wood board route must carry the non-consumed MV mint token");
-
         GTCEu.LOGGER.info("Phenolic audit: raw tar={} resin={} boards={} " +
                         "emptyBoardSubstitutes={} mvCircuitOutputs={} goodBoardMv={} " +
-                        "plasticBoardMv={} tokenGate={}", PhenolicContract.describe(tar),
+                        "plasticBoardMv={}", PhenolicContract.describe(tar),
                 PhenolicContract.describe(resin), PhenolicContract.describe(boards),
                 PhenolicContract.describe(goodBoards), PhenolicContract.describe(mvCircuits),
-                goodBoardMv, plasticBoardMv, PhenolicContract.BOARD_FROM_WOOD_RECIPE);
+                goodBoardMv, plasticBoardMv);
         h.succeed();
     }
 }

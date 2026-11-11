@@ -93,10 +93,9 @@ public final class PhenolicCircuitAuditTest {
     // ---------------------------------------------------------------------------------------------
 
     @GameTest(template = "phenolic_workshop")
-    public static void onlyTheCureAndTheMvShortcutProduceBlankBoards(GameTestHelper h) {
+    public static void onlyThermalCuringProducesBlankBoards(GameTestHelper h) {
         Set<String> producers = new TreeSet<>(producerIds(h, GTItems.PHENOLIC_BOARD.get()));
-        Set<String> expected = Set.of(PhenolicContract.BOARD_RECIPE.toString(),
-                PhenolicContract.BOARD_FROM_WOOD_RECIPE.toString());
+        Set<String> expected = Set.of(PhenolicContract.BOARD_RECIPE.toString());
         h.assertTrue(producers.equals(expected),
                 "Expected blank-board producers " + expected + ", found " + producers);
         h.succeed();

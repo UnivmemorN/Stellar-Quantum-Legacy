@@ -32,7 +32,7 @@ import java.util.List;
  * <p>The replacement is active on every server: exactly the eleven workbench and two red-alloy
  * assembler routes are absent, the two component assembler recipes and the five ordinary bootstrap
  * crafts are present, and the bronze pressure line replaces the native hand vacuum tube. The
- * heat-cured board and MV shortcut replace the native wood-and-glue board recipe.</p>
+ * heat cure is the sole phenolic board route.</p>
  */
 final class CircuitReplacementContract {
 
@@ -159,7 +159,7 @@ final class CircuitReplacementContract {
     private static void assertPhenolicRoute(GameTestHelper helper) {
         assertAbsent(helper, PHENOLIC_ASSEMBLER);
         PhenolicContract.requiredHeat(helper, PhenolicContract.BOARD_RECIPE);
-        PhenolicContract.requiredAssembler(helper, PhenolicContract.BOARD_FROM_WOOD_RECIPE);
+        assertAbsent(helper, PhenolicContract.BOARD_FROM_WOOD_RECIPE);
     }
 
     /**
