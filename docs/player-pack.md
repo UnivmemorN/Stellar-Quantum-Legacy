@@ -1,14 +1,27 @@
-# GTSteam Modern 玩家包 R9
+# GTSteam Modern 玩家包 R10
 
-使用 Java 17、Minecraft 1.20.1 和 Forge 47.4.18。下载后，在 HMCL 或 Prism Launcher 中导入文件。多人游戏请使用同一版包。[下载玩家包 R9](../pack/GTSteam-Modern-1.20.1-thermal-models-r9.mrpack)
+使用 Java 17、Minecraft 1.20.1 和 Forge 47.4.18。下载后，在 HMCL 或 Prism Launcher 中导入文件。多人游戏请使用同一版包。[下载玩家包 R10](../pack/GTSteam-Modern-1.20.1-phenolic-r10.mrpack)
 
-R9 固定使用 GTM 7.5.3，默认启用电路替换和青铜压力线。酚醛试验默认关闭。已有 R7 或 R8 实例可将客户端和服务端 `mods` 中的旧 GTSteam Modern JAR 替换为 R9。仓库是私有的，可以直接把下载的玩家包文件发给朋友。[历史玩家包 R8](../pack/GTSteam-Modern-1.20.1-pressure-tips-r8.mrpack) · [R7](../pack/GTSteam-Modern-1.20.1-thermal-diagnostics-r7.mrpack) · [R6](../pack/GTSteam-Modern-1.20.1-electric-r6.mrpack) · [R5](../pack/GTSteam-Modern-1.20.1-electric-r5.mrpack) · [R4](../pack/GTSteam-Modern-1.20.1-copper-r4.mrpack) · [R3](../pack/GTSteam-Modern-1.20.1-e891981-r3.mrpack) · [R2](../pack/GTSteam-Modern-1.20.1-a916fe7-r2.mrpack)
+R10 使用 GTM 7.5.3，默认启用电路替换、青铜压力线和酚醛制板。已有 R9 实例可将客户端和服务端 `mods` 中的旧 GTSteam Modern JAR 替换为 R10。仓库是私有的，可以直接把下载的玩家包文件发给朋友。[历史玩家包 R9](../pack/GTSteam-Modern-1.20.1-thermal-models-r9.mrpack) · [R8](../pack/GTSteam-Modern-1.20.1-pressure-tips-r8.mrpack) · [R7](../pack/GTSteam-Modern-1.20.1-thermal-diagnostics-r7.mrpack) · [R6](../pack/GTSteam-Modern-1.20.1-electric-r6.mrpack) · [R5](../pack/GTSteam-Modern-1.20.1-electric-r5.mrpack) · [R4](../pack/GTSteam-Modern-1.20.1-copper-r4.mrpack) · [R3](../pack/GTSteam-Modern-1.20.1-e891981-r3.mrpack) · [R2](../pack/GTSteam-Modern-1.20.1-a916fe7-r2.mrpack)
+
+新开局先用热力蒸馏塔干馏煤或褐煤，再用热力化学反应釜制树脂、固化首张空白酚醛板。取得一枚 MV 电路后，把它放入装配机，即可用 1 木粉和 50 mB 胶水生产一张板，电路会保留。热力蒸汽锅炉可按需建造。[各步用料与温度](../README.md#首张空白酚醛板与-mv-后的简化配方)
 
 对准热源或热仓，用 Jade 查看温度、存热、额定吞吐和上一组 20 个游戏刻的实际收支。多人游戏要读到服务器的热量，客户端和服务端都要安装对应版本的附属和 Jade。已有 R6 玩家实例可以只替换 `mods` 中的附属 JAR。[用 Jade 检查热路](thermal-system.md#用-jade-检查热路)
 
 R6 的 ULV–UV 九档电加热器均可在工作台制作。LV、MV、HV、EV、IV 沿用有旧版出处的五条配方。ULV、LuV、ZPM、UV 使用相同布局和对应档位的材料，四台的物品提示均注明“移植补方”。[各档用料与接法](thermal-system.md#电加热器)
 
 R4 新增五种管径的普通铜导热管和对应的隔热管。青铜研磨机现在每研磨 1 个生橡胶沉淀锭就产出 3 份生橡胶粉。真空管组件每批产量为手工 1 个、热电子加工台 4 个、铜线装配 2 个、退火铜线装配 4 个。单人与多人使用同一套配方。[管网额定流量与损耗](thermal-system.md#铜导热管网)
+
+### R10 校验
+
+- 清单版本 `0.1.0-dev-phenolic-r10`
+- 玩家包 SHA-256 `cf2af0aeb97051fe8e9717c897f586c7ebf6041c786a3254335ad7ebd62191f5`
+- 内嵌附属 SHA-256 `df66c752f0c20c414511dbd32ab6a2e5f8ddb1eebabfcd408b99fe5dfc6abd50`
+- 清单 SHA-256 `e8ffd70c2217d5f5a62a25ca3157ad9f31545bb3d74072bdfdef90ec359886cc`
+
+R10 实机从预备原料、工具、蒸汽和结构方块起步，电路、热仓、控制器与板材均为零。默认 GameTest 通过 460 项，酚醛及电路专项通过 16 项，青铜压力专项通过 10 项。热釜在 647 K 无法固化，升到 648 K 后可加工。中途断热再恢复只出一张板。五种印刷酚醛基板入口均消耗空白板，最低档电路组装机本身需要两枚 MV 电路。
+
+独立专服和客户端的配方检查逐项一致。实机在干馏进度 20/900 tick、固化进度 15/180 tick 时分别关服，两次重启均按原进度完工。正式玩家包的中文 EMI 只列出热釜固化和持有 MV 电路的装配机简化两种直接制板配方。
 
 ### R9 校验
 
@@ -35,11 +48,11 @@ R4 新增五种管径的普通铜导热管和对应的隔热管。青铜研磨�
 
 ## 服务端
 
-使用能识别 .mrpack 的服务端安装器导入，或手动把 modrinth.index.json 中 env.server 为 required 的条目和内嵌附属安装到 Forge 47.4.18 专用服务器。原版 Forge 启动脚本不会解析 .mrpack 清单。无头专服不会安装着色器或 EMI。普通专服无需额外的模组开关。只有确实需要酚醛试验时，才在服务端设置 -Dstellar_quantum_steam.phenolicTrial=true。
+使用能识别 .mrpack 的服务端安装器导入，或手动把 modrinth.index.json 中 env.server 为 required 的条目和内嵌附属安装到 Forge 47.4.18 专用服务器。原版 Forge 启动脚本不会解析 .mrpack 清单。无头专服不会安装着色器或 EMI。普通专服无需额外的模组开关。
 
 ## 辅助模组
 
-| 用途 | R9 安装内容 | 安装位置 |
+| 用途 | R10 安装内容 | 安装位置 |
 | --- | --- | --- |
 | 连锁采集 | Ore Excavation 1.13.170。默认按住 R 采掘，可在控制设置中搜索 Excavate 改键。 | 客户端和服务端 |
 | 渲染和光影 | Embeddium 0.3.31、Oculus 1.8.0。要使用着色器，可把自选光影包放入实例的 `shaderpacks`。 | 仅客户端 |
@@ -79,10 +92,17 @@ R4 新增五种管径的普通铜导热管和对应的隔热管。青铜研磨�
 | --- | --- |
 | 基础／优质电子电路，LV／MV 成品 | 两条原生工作台配方被移除。热力电子处理器可制作两档成品。GTM 电路组装机仍可分别用熔锡、焊锡合金生产，合计四条。 |
 | 覆膜印刷电路基板，LV 成品的原料 | 原生手工基础板配方被移除。热力化学反应釜和普通装配机 `gtceu:assembler/basic_circuit_board` 均可生产。 |
-| 酚醛树脂印刷电路基板，MV 成品的原料 | 默认保留 GTM 银线工作台配方 `gtceu:shaped/good_circuit_board`，以及过硫酸盐和氯化铁两种化学蚀刻；酚醛模式会移除 GTM 的 `gtceu:assembler/phenolic_board` 并由本模组的酚醛链供板。 |
+| 空白酚醛板 | 首张板由热力化学反应釜将 1 张浸渍基板和 250 mB 酚醛树脂在 648 K 固化。树脂需用热力蒸馏塔干馏所得的粗煤焦油。持有 MV 电路后可在装配机中用 1 木粉 + 50 mB 胶水制作，每批 60 tick，电路保留。 |
+| 酚醛树脂印刷电路基板，MV 成品的原料 | 在工作台上用银线布线，或用过硫酸盐、氯化铁蚀刻。每种入口都要先取得空白板。 |
 | 成品真空管 | 原生手工真空管被移除；青铜真空腔在 20,000 Pa 下制管，进入 LV 后由装配机批量制管。GTM 的普通装配机真空管路线保留。 |
 
-SteamTech 1.9.0 替换的是 LV／MV 成品的手工入口；同一代 GregTech 自己注册了电路组装机路线。若设计目标改为热力独占成品，需要额外移除 `gtceu:circuit_assembler/electronic_circuit_lv`、`gtceu:circuit_assembler/electronic_circuit_mv` 及各自的 `_soldering_alloy` 变体。酚醛模式现已提供热制 MV 基板的配方并移除 `gtceu:assembler/phenolic_board`；默认仍保留 GTM 基板路线，因此首枚 MV 电路不依赖该可选模式。以上对照以可核实的 SteamTech 和 GregTech 1.9.0 源码为限。[SteamTech 原配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/chain/ULVCircuitChain.java#L45-L68) · [旧版电路组装机](https://github.com/GTQT/GregTech/blob/1d6dcad959021ec1530238620211f55aef471daf/src/main/java/gregtech/loaders/recipe/CircuitRecipes.java#L1023-L1056) · [GTM 基板配方](https://github.com/GregTechCEu/GregTech-Modern/blob/91a79b8a7a2b62ec6277423e6c0ded4af89a831e/src/main/java/com/gregtechceu/gtceu/data/recipe/misc/CircuitRecipes.java#L778-L820)
+SteamTech 1.9.0 将 LV／MV 成品手工入口移到热力电子加工台。当前首枚 MV 可在热力电子处理器制作。以后建成电路组装机，可以选择它的熔锡或焊锡合金配方。[SteamTech 原配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/chain/ULVCircuitChain.java#L45-L68) · [旧版电路组装机](https://github.com/GTQT/GregTech/blob/1d6dcad959021ec1530238620211f55aef471daf/src/main/java/gregtech/loaders/recipe/CircuitRecipes.java#L1023-L1056) · [GTM 基板配方](https://github.com/GregTechCEu/GregTech-Modern/blob/91a79b8a7a2b62ec6277423e6c0ded4af89a831e/src/main/java/com/gregtechceu/gtceu/data/recipe/misc/CircuitRecipes.java#L778-L820)
+
+### 砷化镓和机械部件的版本差异
+
+R10 沿用 GTM 的 LV 搅拌机制作砷化镓粉，二极管在普通装配机制作。GTQT 1.8.7 分发的 GTQT-Core 移除了搅拌配方，并注册了电力高炉配方。各投入 1 份镓粉、砷粉，设定电路 2，1700 K、120 EU/t 加工 45 秒，得到 2 份砷化镓粉。1.9 的 GregTech 分支也将这两种粉送入高炉，源码参数为 1511 K、120 EU/t、60 秒。[1.8.7 实际使用的核心 JAR](https://www.curseforge.com/api/v1/mods/1076580/files/6995562/download) · [1.9 高炉配方](https://github.com/GTQT/GregTech/blob/0ebe16af83a59d95c013c70dc3299b6f69b891b8/src/main/java/gregtech/loaders/recipe/CircuitRecipes.java#L31-L39)
+
+1.8.7 的 GTQT-Core 有专用部件组装配方表，用于电动马达等机械部件。1.9 的 GregTech 分支注册了单方块部件组装机，部分低压部件也有手工入口。二极管在该分支仍有普通装配机配方。后续移植 GTQT-Core 时可统一安排砷化镓和机械部件的替换，并用核心与 GTSteam 一同安装的首枚 MV 流程验收。[1.9 部件组装机](https://github.com/GTQT/GregTech/blob/0ebe16af83a59d95c013c70dc3299b6f69b891b8/src/main/java/gregtech/common/metatileentities/registration/MachineRegistration.java#L330-L332) · [低压马达配方与载入条件](https://github.com/GTQT/GregTech/blob/0ebe16af83a59d95c013c70dc3299b6f69b891b8/src/main/java/gregtech/loaders/recipe/ComponentRecipes.java#L26-L65) · [二极管配方](https://github.com/GTQT/GregTech/blob/0ebe16af83a59d95c013c70dc3299b6f69b891b8/src/main/java/gregtech/loaders/recipe/CircuitRecipes.java#L464-L471)
 
 ## 对照「蒸汽＋ULV 时代」设计图
 

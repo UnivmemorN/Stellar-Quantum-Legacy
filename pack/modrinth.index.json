@@ -1,9 +1,9 @@
 {
   "formatVersion": 1,
   "game": "minecraft",
-  "versionId": "0.1.0-dev-thermal-models-r9",
+  "versionId": "0.1.0-dev-phenolic-r10",
   "name": "GTSteam Modern",
-  "summary": "Reworked copper heat pipes, material-specific combustors, tiered heat ports and formed multiblock casings.",
+  "summary": "First phenolic boards require thermal distillation and curing. An MV circuit unlocks the wood dust and glue recipe.",
   "files": [
     {
       "path": "mods/gtceu-1.20.1-7.5.3.jar",
