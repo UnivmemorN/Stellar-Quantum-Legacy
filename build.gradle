@@ -14,10 +14,7 @@ version = mod_version
 base.archivesName = 'gtsteam-modern'
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
-// Trial profiles. The bronze pressure and circuit replacement features are installed in the
-// shipped product without JVM switches, so -PbronzePressureTrial and -PcircuitTrial only select an
-// isolated GameTest suite now; they never set a product property. The phenolic trial is the one
-// remaining opt-in product feature.
+// These Gradle properties select isolated GameTest suites. The player recipes are always enabled.
 def trialSwitch = { String name ->
     if (!project.hasProperty(name)) {
         return false
@@ -32,8 +29,7 @@ def circuitTrial = trialSwitch('circuitTrial')
 def bronzePressureTrial = trialSwitch('bronzePressureTrial')
 def phenolicTrial = trialSwitch('phenolicTrial')
 if (phenolicTrial && (circuitTrial || bronzePressureTrial)) {
-    // The phenolic trial already selects the updated circuit campaign under the new product
-    // switch, so it keeps one unambiguous run directory, world and namespace list.
+    // The phenolic suite already includes the circuit campaign and uses its own world.
     throw new GradleException('phenolicTrial runs the updated circuit campaign in its own ' +
             'isolated world; do not combine it with circuitTrial or bronzePressureTrial')
 }
@@ -96,11 +92,6 @@ minecraft {
         gameTestServer {
             workingDirectory gameTestServerDirectory
             property 'forge.enabledGameTestNamespaces', gameTestNamespaceList
-            if (phenolicTrial) {
-                // The only product property any launch sets: the phenolic trial is still opt-in.
-                // The permanently installed circuit/pressure features need no property at all.
-                property 'stellar_quantum_steam.phenolicTrial', 'true'
-            }
             mods {
                 "${mod_id}" { source sourceSets.gameTest }
             }

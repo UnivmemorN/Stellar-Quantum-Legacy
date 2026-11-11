@@ -21,17 +21,16 @@ import static com.gregtechceu.gtceu.api.data.tag.TagPrefix.foil;
 import static com.gregtechceu.gtceu.api.data.tag.TagPrefix.ingot;
 
 /**
- * Opt-in phenolic trial. The JVM property {@code stellar_quantum_steam.phenolicTrial} gates three heat
- * routes, two assembler routes and exact-id removal of GTM's native wood/glue board
- * ({@code gtceu:assembler/phenolic_board}); the item and fluid material stay registered on both sides
- * so multiplayer registries remain symmetric. Original CPULine: 1000 mB methanol -> 100 mB
- * formaldehyde + 200 mB hydrogen with 16 non-consumed silver dust, 100t/30 EU/t. The 573 K/20 HU/t
- * form, coal-tar resin, substrate, native heat cure and MV shortcut are port designs.
+ * The first phenolic board uses raw coal tar from the heat distillation tower and resin cured in
+ * the heat chemical reactor. An owned MV circuit unlocks the assembler's wood-and-glue shortcut.
+ * The methanol reaction comes from GTQT-Core's CPULine. Its HU parameters, the tar-to-resin
+ * reaction, substrate assembly, thermal cure and MV shortcut are adaptations for this port.
  */
 @Mod.EventBusSubscriber(modid = GTSteamModern.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class PhenolicTrial {
 
-    /** Server-side JVM switch of the phenolic trial. */
+    /** @deprecated Retained for callers that refer to the former JVM switch. */
+    @Deprecated
     public static final String PROPERTY = "stellar_quantum_steam.phenolicTrial";
 
     /**
@@ -41,19 +40,15 @@ public final class PhenolicTrial {
     private static final ResourceLocation GTCEU_PHENOLIC_BOARD_ASSEMBLER =
             ResourceLocation.fromNamespaceAndPath("gtceu", "assembler/phenolic_board");
 
-    /**
-     * The addon's phenolic resin, fluid only. Registered unconditionally for client/server registry
-     * symmetry; only the recipes that produce it are gated by {@link #enabled()}. No dust form and
-     * {@link MaterialFlags#DISABLE_DECOMPOSITION} keep GTM's generated decomposition and
-     * recycling pages away from it.
-     */
+    /** Fluid-only resin for thermal board curing. */
     public static Material PHENOLIC_RESIN;
 
     private PhenolicTrial() {}
 
-    /** {@code true} only when the phenolic trial property is set to {@code true} on this JVM. */
+    /** @deprecated The phenolic chain is part of the standard recipe set. */
+    @Deprecated
     public static boolean enabled() {
-        return Boolean.getBoolean(PROPERTY);
+        return true;
     }
 
     @SubscribeEvent
@@ -64,14 +59,7 @@ public final class PhenolicTrial {
                 .buildAndRegister();
     }
 
-    /**
-     * Registers every phenolic-trial recipe. Nothing is added unless {@link #enabled()} is true.
-     * Each entry is written to exactly one recipe map.
-     *
-     * @param provider the recipe data provider
-     */
     public static void addRecipes(Consumer<FinishedRecipe> provider) {
-        if (!enabled()) return;
         addHeatRecipes(provider);
         addAssemblerRecipes(provider);
     }
@@ -135,14 +123,7 @@ public final class PhenolicTrial {
                 .save(provider);
     }
 
-    /**
-     * Removes the exact native routes the trial supersedes. Nothing is removed unless
-     * {@link #enabled()} is true.
-     *
-     * @param consumer the exact recipe id consumer
-     */
     public static void removeRecipes(Consumer<ResourceLocation> consumer) {
-        if (!enabled()) return;
         consumer.accept(GTCEU_PHENOLIC_BOARD_ASSEMBLER);
     }
 
