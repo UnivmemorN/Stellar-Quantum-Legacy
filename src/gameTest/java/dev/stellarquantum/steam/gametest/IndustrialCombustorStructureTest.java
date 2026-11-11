@@ -1,14 +1,20 @@
 package dev.stellarquantum.steam.gametest;
 
+import com.gregtechceu.gtceu.api.machine.feature.multiblock.IMultiPart;
 import com.gregtechceu.gtceu.common.data.GTBlocks;
 import dev.stellarquantum.steam.IndustrialCombustorMachine;
 import dev.stellarquantum.steam.IndustrialCombustorProfile;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -39,6 +45,9 @@ public final class IndustrialCombustorStructureTest {
     private static final BlockPos[] COMBUSTION_CONTROLLERS = {
             new BlockPos(10, 3, 10), new BlockPos(24, 3, 10)
     };
+    /** Casing-only wall cells broken and repaired on every shell. */
+    private static final BlockPos LARGE_BREAK = new BlockPos(3, 0, 2);
+    private static final BlockPos COMBUSTION_BREAK = new BlockPos(1, 0, 2);
 
     @GameTest(template = IndustrialCombustorTestRig.TEMPLATE, timeoutTicks = 400)
     public static void allSixRealStructuresFormWithTheirProfileBlocks(GameTestHelper helper) {
@@ -52,9 +61,11 @@ public final class IndustrialCombustorStructureTest {
                     COMBUSTION_CONTROLLERS[index]);
         }
 
+        List<List<IMultiPart>> attached = new ArrayList<>();
+        BlockState[] shells = new BlockState[rigs.length];
+
         helper.startSequence().thenWaitUntil(() -> {
-            for (int index = 0; index < rigs.length; index++) {
-                var rig = rigs[index];
+            for (var rig : rigs) {
                 helper.assertTrue(rig.machine().isFormed(),
                         "Waiting for the real " + rig.profile() + " structure; " + rig.describe());
                 helper.assertTrue(rig.machine().checkPatternWithLock(),
@@ -69,7 +80,94 @@ public final class IndustrialCombustorStructureTest {
                 assertCombustion(helper, rigs[4 + index], COMBUSTION[index],
                         COMBUSTION_CONTROLLERS[index]);
             }
+        }).thenExecute(() -> {
+            for (int index = 0; index < rigs.length; index++) {
+                var rig = rigs[index];
+                BlockPos wall = rig.controller().offset(breakOffset(rig.profile()));
+                BlockState shell = helper.getBlockState(wall);
+                helper.assertTrue(shell.is(literalCasing(rig.profile())),
+                        "The " + rig.profile() + " wall cell must use its literal casing; " +
+                                rig.describe());
+                shells[index] = shell;
+                attached.add(List.copyOf(rig.machine().getParts()));
+                helper.assertTrue(!attached.get(index).isEmpty(),
+                        "A formed " + rig.profile() + " controller must have attached parts; " +
+                                rig.describe());
+                assertAppearance(helper, attached.get(index), shells[index].getBlock(), true);
+            }
+        }).thenExecute(() -> {
+            for (int index = 0; index < rigs.length; index++) {
+                helper.setBlock(rigs[index].controller().offset(breakOffset(rigs[index].profile())),
+                        Blocks.AIR.defaultBlockState());
+            }
+        }).thenWaitUntil(() -> {
+            for (var rig : rigs) {
+                helper.assertFalse(rig.machine().isFormed(),
+                        "Breaking a real wall cell must invalidate " + rig.profile() + "; " +
+                                rig.describe());
+            }
+            for (int index = 0; index < rigs.length; index++) {
+                assertAppearance(helper, attached.get(index), shells[index].getBlock(), false);
+            }
+        }).thenExecute(() -> {
+            for (int index = 0; index < rigs.length; index++) {
+                helper.setBlock(rigs[index].controller().offset(breakOffset(rigs[index].profile())),
+                        shells[index]);
+            }
+        }).thenWaitUntil(() -> {
+            for (var rig : rigs) {
+                helper.assertTrue(rig.machine().isFormed(),
+                        "Restoring the wall cell must reform " + rig.profile() + "; " +
+                                rig.describe());
+            }
+            for (int index = 0; index < rigs.length; index++) {
+                assertAppearance(helper, attached.get(index), shells[index].getBlock(), true);
+            }
+        }).thenExecute(() -> {
+            for (var rig : rigs) {
+                helper.assertTrue(rig.machine().checkPatternWithLock(),
+                        "The repaired " + rig.profile() + " shell must keep a valid pattern; " +
+                                rig.describe());
+            }
         }).thenSucceed();
+    }
+
+    private static BlockPos breakOffset(IndustrialCombustorProfile profile) {
+        return profile.fuelEngine() ? COMBUSTION_BREAK : LARGE_BREAK;
+    }
+
+    private static Block literalCasing(IndustrialCombustorProfile profile) {
+        return switch (profile) {
+            case BRONZE -> GTBlocks.CASING_BRONZE_BRICKS.get();
+            case STEEL -> GTBlocks.CASING_STEEL_SOLID.get();
+            case TITANIUM, COMBUSTION -> GTBlocks.CASING_TITANIUM_STABLE.get();
+            case TUNGSTENSTEEL, EXTREME_COMBUSTION -> GTBlocks.CASING_TUNGSTENSTEEL_ROBUST.get();
+        };
+    }
+
+    private static void assertAppearance(GameTestHelper helper, List<IMultiPart> parts,
+                                         Block casing, boolean formed) {
+        for (IMultiPart part : parts) {
+            for (Direction side : Direction.values()) {
+                BlockState appearance = part.getFormedAppearance(
+                        part.self().getBlockState(), part.self().getPos(), side);
+                if (formed) {
+                    helper.assertTrue(part.isFormed(),
+                            "Every attached part must be formed; " + part.self().getPos());
+                    helper.assertTrue(appearance != null && appearance.getBlock() == casing,
+                            "A formed part must show " + casing + " toward " + side + ", found " +
+                                    (appearance == null ? "null" : appearance.getBlock()) + "; " +
+                                    part.self().getPos());
+                } else {
+                    helper.assertTrue(!part.isFormed(),
+                            "A part must be invalid when every controller is broken; " +
+                                    part.self().getPos());
+                    helper.assertTrue(appearance == null,
+                            "An invalid part must have no appearance toward " + side + "; " +
+                                    part.self().getPos());
+                }
+            }
+        }
     }
 
     private static void assertLarge(GameTestHelper helper, IndustrialCombustorTestRig.Rig rig,

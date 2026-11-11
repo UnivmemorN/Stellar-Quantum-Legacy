@@ -3,6 +3,7 @@ package dev.stellarquantum.steam.gametest;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.capability.recipe.FluidRecipeCapability;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
+import com.gregtechceu.gtceu.api.machine.feature.multiblock.IMultiPart;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gregtechceu.gtceu.api.recipe.GTRecipeType;
 import com.gregtechceu.gtceu.api.recipe.RecipeHelper;
@@ -11,16 +12,19 @@ import com.gregtechceu.gtceu.api.recipe.ingredient.FluidIngredient;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
 import dev.stellarquantum.steam.IndustrialCombustorFuels;
+import dev.stellarquantum.steam.PrimitiveCombustorBlocks;
 import dev.stellarquantum.steam.PrimitiveCombustorMachine;
 import dev.stellarquantum.steam.PrimitiveCombustorProfile;
 import dev.stellarquantum.steam.PrimitiveCombustors;
 import dev.stellarquantum.steam.SteamMachines;
 import dev.stellarquantum.steam.ThermalMachines;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
@@ -29,6 +33,7 @@ import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
@@ -98,6 +103,23 @@ public final class PrimitiveCombustorTest {
                 "The profile-to-definition mapping must be stable");
     }
 
+    private static void checkFormedAppearance(GameTestHelper helper, PrimitiveCombustorMachine machine,
+                                              PrimitiveCombustorProfile profile, Iterable<IMultiPart> parts) {
+        BlockPos controller = machine.getPos();
+        for (IMultiPart part : parts) {
+            BlockPos pos = part.self().getPos();
+            var expected = pos.getY() < controller.getY()
+                    ? (profile.fluidFuel() ? PrimitiveCombustorBlocks.FLUID_FIREBOX.get()
+                            : PrimitiveCombustorBlocks.ITEM_FIREBOX.get())
+                    : (profile.highPressure() ? PrimitiveCombustorBlocks.HIGH_PRESSURE_TANK.get()
+                            : PrimitiveCombustorBlocks.LOW_PRESSURE_TANK.get());
+            var actual = part.getFormedAppearance(part.self().getBlockState(), pos, Direction.NORTH);
+            helper.assertTrue(actual != null && actual.getBlock() == expected,
+                    "Formed appearance of " + pos + " in " + profile + " must be " + expected +
+                            ", found " + actual);
+        }
+    }
+
     @GameTest(template = PrimitiveThermalRig.TEMPLATE, timeoutTicks = 200)
     public static void allFourStructuresFormAndRejectWrongFireboxCasingOrFuelPart(GameTestHelper helper) {
         BlockPos[] correct = { new BlockPos(2, 2, 2), new BlockPos(5, 2, 2),
@@ -123,6 +145,7 @@ public final class PrimitiveCombustorTest {
                 PrimitiveThermalRig.producerHeatCells(wrong[3]).subList(0, 1),
                 null, dev.stellarquantum.steam.PrimitiveCombustorBlocks.ITEM_FIREBOX.get());
 
+        List<List<IMultiPart>> attached = new ArrayList<>();
         helper.startSequence()
                 .thenWaitUntil(() -> {
                     for (BlockPos pos : correct) {
@@ -148,7 +171,72 @@ public final class PrimitiveCombustorTest {
                                 "Broken variant " + index + " must not form; " +
                                         PrimitiveThermalRig.describe(machine));
                     }
-                }).thenSucceed();
+                })
+                .thenExecute(() -> {
+                    for (int index = 0; index < 4; index++) {
+                        var machine = machine(helper, correct[index]);
+                        List<IMultiPart> parts = List.copyOf(machine.getParts());
+                        attached.add(parts);
+                        checkFormedAppearance(helper, machine, profiles[index], parts);
+                        BlockPos fuelPos = helper.absolutePos(
+                                PrimitiveThermalRig.producerInputCell(correct[index]));
+                        BlockPos heatPos = helper.absolutePos(
+                                PrimitiveThermalRig.producerHeatCells(correct[index]).get(0));
+                        boolean fuelSeen = false;
+                        boolean heatSeen = false;
+                        for (IMultiPart part : parts) {
+                            BlockPos pos = part.self().getPos();
+                            fuelSeen |= pos.equals(fuelPos);
+                            heatSeen |= pos.equals(heatPos);
+                        }
+                        helper.assertTrue(fuelSeen,
+                                "The fuel part must be attached to the " + profiles[index] + " controller");
+                        helper.assertTrue(heatSeen,
+                                "The heat part must be attached to the " + profiles[index] + " controller");
+                    }
+                })
+                .thenExecute(() -> {
+                    for (int index = 0; index < 4; index++) {
+                        helper.setBlock(correct[index].above(2), Blocks.AIR.defaultBlockState());
+                    }
+                })
+                .thenWaitUntil(() -> {
+                    for (int index = 0; index < 4; index++) {
+                        helper.assertFalse(machine(helper, correct[index]).isFormed(),
+                                "Waiting for the " + profiles[index] + " wall break to invalidate the structure");
+                    }
+                })
+                .thenExecute(() -> {
+                    for (int index = 0; index < 4; index++) {
+                        for (IMultiPart part : attached.get(index)) {
+                            helper.assertFalse(part.isFormed(),
+                                    "Detached part " + part.self().getPos() + " must not report formed");
+                            helper.assertTrue(part.getFormedAppearance(part.self().getBlockState(),
+                                            part.self().getPos(), Direction.NORTH) == null,
+                                    "Detached part " + part.self().getPos() + " must have no formed appearance");
+                        }
+                    }
+                })
+                .thenExecute(() -> {
+                    for (int index = 0; index < 4; index++) {
+                        helper.setBlock(correct[index].above(2),
+                                PrimitiveThermalRig.casing(profiles[index]).defaultBlockState());
+                    }
+                })
+                .thenWaitUntil(() -> {
+                    for (int index = 0; index < 4; index++) {
+                        helper.assertTrue(machine(helper, correct[index]).isFormed(),
+                                "Waiting for the " + profiles[index] + " structure to reform after restoring the wall");
+                    }
+                })
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    for (int index = 0; index < 4; index++) {
+                        var machine = machine(helper, correct[index]);
+                        checkFormedAppearance(helper, machine, profiles[index], attached.get(index));
+                    }
+                })
+                .thenSucceed();
     }
 
     @GameTest(template = PrimitiveThermalRig.TEMPLATE, timeoutTicks = 200)
