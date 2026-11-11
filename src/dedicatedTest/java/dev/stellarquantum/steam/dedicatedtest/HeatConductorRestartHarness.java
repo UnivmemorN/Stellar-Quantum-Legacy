@@ -1,7 +1,10 @@
 package dev.stellarquantum.steam.dedicatedtest;
 
 import com.gregtechceu.gtceu.api.GTValues;
+import com.gregtechceu.gtceu.api.item.tool.GTToolType;
+import com.gregtechceu.gtceu.api.item.tool.ToolHelper;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
+import com.gregtechceu.gtceu.common.data.GTMaterials;
 import dev.stellarquantum.steam.HeatHatchMachine;
 import dev.stellarquantum.steam.ThermalMachines;
 import dev.stellarquantum.steam.heat.HeatContainer;
@@ -10,7 +13,13 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.PipeBlock;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
@@ -56,7 +65,7 @@ final class HeatConductorRestartHarness {
     private static final StringBuilder LOG = new StringBuilder();
 
     private static boolean initialized, ready, resolved;
-    private static int sends, stable;
+    private static int sends, stable, ticksAfterCut;
     private static long sourceDebit, lastSource, observedSink;
 
     private HeatConductorRestartHarness() {}
@@ -125,6 +134,7 @@ final class HeatConductorRestartHarness {
             require(source.getHeatContainer().getLossRemainder() == SAVE_REMAINDER,
                     "The companion source must carry the persisted 5_000/10_000 HU fraction at save, found "
                             + source.getHeatContainer().getLossRemainder());
+            toggleEastWithCutter(level, false);
             writeState(source, sink);
             ready = true;
             LOG.append("Conductor companion ready at save: sends=").append(sends)
@@ -202,9 +212,11 @@ final class HeatConductorRestartHarness {
                     "The saved sink temperature must restore 673 K, found "
                             + sink.getHeatContainer().getTemperature() + " K");
 
+            requireEastArm(level, false);
+            source.getHeatContainer().changeHeat(HU_PER_SEND);
             sends = SAVE_SENDS;
             sourceDebit = 500L;
-            lastSource = 0L;
+            lastSource = HU_PER_SEND;
             observedSink = 500L;
             stable = 0;
             initialized = true;
@@ -226,6 +238,18 @@ final class HeatConductorRestartHarness {
             HeatHatchMachine sink = sink(level);
             long sourceNow = source.getHeatContainer().getHeatStored();
             long sinkNow = sink.getHeatContainer().getHeatStored();
+
+            if (ticksAfterCut < SETTLE_TICKS) {
+                requireEastArm(level, false);
+                require(sourceNow == HU_PER_SEND && sinkNow == 500L &&
+                                source.getHeatContainer().getLossRemainder() == SAVE_REMAINDER,
+                        "The closed pipe transferred HU or charged pipe loss after restarting");
+                if (++ticksAfterCut == SETTLE_TICKS) {
+                    toggleEastWithCutter(level, true);
+                    LOG.append("Reopened cut east face after three ticks holding 4 HU at the source\n");
+                }
+                return;
+            }
 
             if (sourceNow == 0L && lastSource == HU_PER_SEND) {
                 sends++;
@@ -281,6 +305,30 @@ final class HeatConductorRestartHarness {
         Block block = BuiltInRegistries.BLOCK.getOptional(CONDUCTOR_ID).orElse(null);
         require(block != null, "Copper heat conductor block " + CONDUCTOR_ID + " is not registered");
         return block;
+    }
+
+    private static void toggleEastWithCutter(ServerLevel level, boolean expectedAfter) {
+        requireEastArm(level, !expectedAfter);
+        var player = FakePlayerFactory.getMinecraft(level);
+        ItemStack previous = player.getMainHandItem();
+        ItemStack cutter = ToolHelper.get(GTToolType.WIRE_CUTTER, GTMaterials.Steel);
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(PIPE_POS).add(0.5, 0, 0),
+                Direction.EAST, PIPE_POS, false);
+        player.setPos(hit.getLocation());
+        player.setItemInHand(InteractionHand.MAIN_HAND, cutter);
+        try {
+            require(player.gameMode.useItemOn(player, level, cutter, InteractionHand.MAIN_HAND, hit).consumesAction(),
+                    "Wire cutter did not toggle the pipe's east connection");
+        } finally {
+            player.setItemInHand(InteractionHand.MAIN_HAND, previous);
+        }
+        requireEastArm(level, expectedAfter);
+    }
+
+    private static void requireEastArm(ServerLevel level, boolean east) {
+        BlockState state = level.getBlockState(PIPE_POS);
+        require(state.getValue(PipeBlock.EAST) == east && state.getValue(PipeBlock.WEST),
+                "Expected the west pipe connection open and the east connection " + east + ", got " + state);
     }
 
     private static void placeHatch(ServerLevel level, BlockPos pos, boolean export, Direction facing) {
