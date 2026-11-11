@@ -61,6 +61,10 @@ public final class IndustrialPrimitiveMachine extends WorkableMultiblockMachine
         return auxiliaryCount;
     }
 
+    public int getTemperatureLimit() {
+        return isCokeOven() ? MAX_TEMP : 700 + 400 * auxiliaryCount;
+    }
+
     private boolean isCokeOven() {
         return getRecipeType() == GTRecipeTypes.COKE_OVEN_RECIPES;
     }
@@ -97,10 +101,8 @@ public final class IndustrialPrimitiveMachine extends WorkableMultiblockMachine
         boolean working = isFormed() && recipeLogic.isWorking();
         boolean second = getOffsetTimer() % 20 == 0;
         if (!isCokeOven() && isFormed() && second) refreshBlastWings();
-        if (working && second) temperature = Math.min(MAX_TEMP, temperature + 1 + auxiliaryCount);
-
-        // Both machines cool only while idle.
-        if (!working && temperature > MIN_TEMP) {
+        int targetTemperature = working ? getTemperatureLimit() : MIN_TEMP;
+        if (temperature > targetTemperature) {
             if (isCokeOven()) {
                 temperature -= (temperature - MIN_TEMP) / 300 + 1;
             } else {
@@ -108,7 +110,9 @@ public final class IndustrialPrimitiveMachine extends WorkableMultiblockMachine
                 if (temperature > 600) temperature -= 2;
                 if (temperature > 900) temperature -= 3;
             }
-            temperature = Math.max(MIN_TEMP, temperature);
+            temperature = Math.max(targetTemperature, temperature);
+        } else if (working && second && temperature < targetTemperature) {
+            temperature = Math.min(targetTemperature, temperature + 1 + auxiliaryCount);
         }
     }
 
@@ -180,7 +184,7 @@ public final class IndustrialPrimitiveMachine extends WorkableMultiblockMachine
                 .setWorkingStatus(recipeLogic.isWorkingEnabled(), recipeLogic.isActive())
                 .addWorkingStatusLine().addProgressLine(recipeLogic);
         if (isFormed()) lines.add(Component.translatable("stellar_quantum_steam.machine.industrial_heat",
-                temperature, auxiliaryCount));
+                temperature, auxiliaryCount, getTemperatureLimit()));
         IDisplayUIMachine.super.addDisplayText(lines);
     }
 

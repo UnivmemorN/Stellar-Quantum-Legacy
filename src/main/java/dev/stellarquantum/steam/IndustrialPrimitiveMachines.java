@@ -51,6 +51,7 @@ final class IndustrialPrimitiveMachines {
             builder.shapeInfos(IndustrialPrimitiveMachines::blastFurnacePreviews);
             builder.tooltips(
                     Component.translatable("stellar_quantum_steam.machine.industrial_primitive_blast_furnace.heating"),
+                    Component.translatable("stellar_quantum_steam.machine.industrial_primitive_blast_furnace.limit"),
                     Component.translatable("stellar_quantum_steam.machine.industrial_primitive_blast_furnace.cooling"),
                     Component.translatable("stellar_quantum_steam.machine.industrial_primitive_blast_furnace.speed"),
                     Component.translatable("stellar_quantum_steam.machine.industrial_primitive_blast_furnace.example"));
