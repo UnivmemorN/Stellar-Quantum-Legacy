@@ -1,4 +1,4 @@
-"""Check pipe pixel density, rubber coverage and heat-source models in a built player JAR."""
+"""Check pipe pixel density, rubber coverage and heat-source and formed combustor models in a built player JAR."""
 
 import argparse
 import itertools
@@ -106,6 +106,55 @@ def check_sources(archive, gtm):
     assert len(plates) == 12
 
 
+def check_combustor_model(archive, gtm, name, shell, controller):
+    machine = read_model(archive, f"{MOD}:block/machine/{name}")
+    assert machine["machine"] == f"{MOD}:{name}", f"machine id mismatch for {name}"
+    assert machine["texture_overrides"]["all"] == shell, f"texture_overrides mismatch for {name}"
+    assert machine["variants"], f"no variants for {name}"
+    for state, variant in machine["variants"].items():
+        assert variant["model"]["textures"]["all"] == controller, (
+            f"{name} {state} should use {controller} on the controller")
+    for sprite in {controller, shell}:
+        gtm.getinfo(f"assets/gtceu/textures/{sprite.split(':')[1]}.png")
+    return machine
+
+
+def check_combustor_parts(archive, gtm):
+    solid = "gtceu:block/casings/solid/machine_casing_"
+    pipe = "gtceu:block/casings/pipe/machine_casing_"
+    fire = "gtceu:block/casings/firebox/machine_casing_firebox_"
+    industrial = {
+        "large_bronze_combustor": ("bronze_plated_bricks", None),
+        "large_steel_combustor": ("solid_steel", None),
+        "large_titanium_combustor": ("stable_titanium", None),
+        "large_tungstensteel_combustor": ("robust_tungstensteel", None),
+        "combustion_combustor": ("stable_titanium", "engine_intake"),
+        "extreme_combustion_combustor": ("robust_tungstensteel", "extreme_engine_intake"),
+    }
+    for name, (suffix, intake) in industrial.items():
+        controller = pipe + intake if intake else solid + suffix
+        check_combustor_model(archive, gtm, name, solid + suffix, controller)
+    for pressure, suffix in (("low", "bronze_plated_bricks"), ("high", "solid_steel")):
+        for fuel, box, metal in (("solid", "item_firebox", "bronze"), ("fluid", "fluid_firebox", "steel")):
+            name = f"{pressure}_pressure_{fuel}_combustor"
+            tank = f"{pressure}_pressure_tank"
+            shell = solid + suffix
+            machine = check_combustor_model(archive, gtm, name, shell, shell)
+            renderers = [renderer for renderer in machine["dynamic_renders"]
+                         if renderer["type"] == "gtceu:boiler_multi_parts"]
+            assert len(renderers) == 1, f"expected exactly one boiler renderer for {name}"
+            for field, block, sprite in (
+                ("casing_block", tank, shell),
+                ("firebox_active", box, fire + metal),
+                ("firebox_idle", box, fire + metal),
+            ):
+                assert renderers[0][field]["Name"] == f"{MOD}:{block}", f"{field} name mismatch for {name}"
+                model = read_model(archive, f"{MOD}:block/{block}")
+                for face in ("top", "side", "bottom"):
+                    assert model["textures"][face] == sprite, f"{field} {face} texture mismatch for {name}"
+                gtm.getinfo(f"assets/gtceu/textures/{sprite.split(':')[1]}.png")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("addon", type=Path)
@@ -114,4 +163,5 @@ if __name__ == "__main__":
     with ZipFile(args.addon) as addon, ZipFile(args.gtm) as gtm:
         check_pipes(addon)
         check_sources(addon, gtm)
-    print("Passed 10 pipe items, all six directions per pipe, and 36 combustion/solar models.")
+        check_combustor_parts(addon, gtm)
+    print("Passed 10 pipe items, all six directions per pipe, 36 combustion/solar models and 10 multiblock combustor models.")
