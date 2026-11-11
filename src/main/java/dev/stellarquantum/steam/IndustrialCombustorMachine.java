@@ -299,6 +299,7 @@ public final class IndustrialCombustorMachine extends MultiblockControllerMachin
     public void onStructureInvalid() {
         super.onStructureInvalid();
         detachParts();
+        updateRenderStatus();
     }
 
     @Override
@@ -308,6 +309,7 @@ public final class IndustrialCombustorMachine extends MultiblockControllerMachin
         // reform the shell (reattaching every part) or invalidate it; until then no stale container
         // reference may be used.
         detachParts();
+        updateRenderStatus();
     }
 
     /**
@@ -330,7 +332,6 @@ public final class IndustrialCombustorMachine extends MultiblockControllerMachin
         this.lastTickHeat = NO_HEAT;
         this.partsReady = false;
         refreshSyncedHeat();
-        updateRenderStatus();
     }
 
     /**
@@ -422,8 +423,8 @@ public final class IndustrialCombustorMachine extends MultiblockControllerMachin
     public void onUnload() {
         unsubscribe(tickSubscription);
         tickSubscription = null;
-        // The bank and the part references die with this block entity; a reload starts detached
-        // until a real structure pass reattaches the parts.
+        // A render update here would ask GTM to load the chunk being removed.
+        // onLoad refreshes the controller before it resumes ticking.
         detachParts();
         super.onUnload();
     }
