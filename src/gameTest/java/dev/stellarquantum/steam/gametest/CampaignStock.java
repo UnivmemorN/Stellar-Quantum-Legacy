@@ -8,7 +8,6 @@ import com.gregtechceu.gtceu.api.item.IGTTool;
 import com.gregtechceu.gtceu.api.recipe.StrictShapedRecipe;
 import com.gregtechceu.gtceu.common.data.GTItems;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
-import dev.stellarquantum.steam.PhenolicTrial;
 
 import net.minecraft.core.NonNullList;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -75,7 +74,7 @@ final class CampaignStock extends CampaignFluids {
     private static final int WATER_MB = 64_000;
     private static final int LAVA_MB = 16_000;
     /**
-     * The phenolic trial adds its own natural budget: four more dense lead lava charges for the
+     * The phenolic route adds its own natural budget: four more dense lead lava charges for the
      * real dry-distillation tower and its two extra thermal stages, and water for the sapling
      * biomass/wood-vinegar/methanol route. It never borrows from the legacy budgets.
      */
@@ -124,7 +123,7 @@ final class CampaignStock extends CampaignFluids {
      * from copper plates, which leaves the base workshop foil stock empty. The phenolic
      * impregnated-substrate batch takes eight more foil from the bank afterwards, so this mode
      * credit makes the 48-board run end with a real foil balance. It is an ordinary metal form,
-     * never a finished board, and the legacy bank stays at the base size.
+     * never a finished board.
      */
     private static final int PHENOLIC_EXTRA_COPPER_FOIL = 96;
     /**
@@ -272,7 +271,6 @@ final class CampaignStock extends CampaignFluids {
         }
         provisioned = true;
         bank.clear();
-        boolean phenolic = PhenolicTrial.enabled();
 
         // Raw metals. Only the forms that GTM actually generates for the material are requested;
         // supply(prefix, material, ...) throws when a requested form is not registered.
@@ -282,13 +280,11 @@ final class CampaignStock extends CampaignFluids {
                 wireGtSingle);
         pipes(GTMaterials.Steel);
         metal(GTMaterials.Copper, ingot, plate, rod, ring, foil, wireFine, wireGtSingle);
-        if (phenolic) {
-            // 48 boards spend 192 copper foil (hand-crafting the shortfall from plates); the
-            // phenolic substrate batch then takes eight more from the bank after the boards.
-            supply(foil, GTMaterials.Copper, PHENOLIC_EXTRA_COPPER_FOIL);
-            // 92 paid steel ingots already exist; 152 more cover the full downstream bill.
-            supply(ingot, GTMaterials.Steel, PHENOLIC_EXTRA_STEEL_INGOTS);
-        }
+        // 48 boards spend 192 copper foil (hand-crafting the shortfall from plates); the
+        // phenolic substrate batch then takes eight more from the bank after the boards.
+        supply(foil, GTMaterials.Copper, PHENOLIC_EXTRA_COPPER_FOIL);
+        // 92 paid steel ingots already exist; 152 more cover the full downstream bill.
+        supply(ingot, GTMaterials.Steel, PHENOLIC_EXTRA_STEEL_INGOTS);
         pipes(GTMaterials.Copper);
         metal(GTMaterials.Bronze, ingot, plate, rod, rodLong, bolt, screw, foil);
         pipes(GTMaterials.Bronze);
@@ -334,7 +330,7 @@ final class CampaignStock extends CampaignFluids {
         // CampaignOres must earn them from sphalerite electrolysis and realgar decomposition.
         supply(GTItems.STICKY_RESIN.asStack(STICKY_RESIN));
         supply(dust, GTMaterials.Sulfur,
-                SULFUR_DUST + (phenolic ? PHENOLIC_EXTRA_SULFUR_DUST : 0));
+                SULFUR_DUST + PHENOLIC_EXTRA_SULFUR_DUST);
         // Raw powdered salts and workshop wood for the two coagulation recipes and its controller.
         supply(dust, GTMaterials.Trona, CampaignSteam.batches() * CampaignSteam.RESIN);
         supply(dust, GTMaterials.Salt, CampaignSteam.batches() * CampaignSteam.SALT);
@@ -373,12 +369,9 @@ final class CampaignStock extends CampaignFluids {
         supply("minecraft:wheat_seeds", WHEAT_SEEDS);
         supply("minecraft:pumpkin_seeds", PUMPKIN_SEEDS);
 
-        // Only the phenolic wood route farms saplings and mines calcite, so the legacy bank keeps
-        // its exact starting contents. Both are natural fixtures, never production intermediates.
-        if (phenolic) {
-            supply("minecraft:oak_sapling", FARM_SAPLINGS);
-            supply(dust, GTMaterials.Calcite, CALCITE_DUST);
-        }
+        // The wood route consumes farmed saplings and mined calcite.
+        supply("minecraft:oak_sapling", FARM_SAPLINGS);
+        supply(dust, GTMaterials.Calcite, CALCITE_DUST);
 
         // Real GT workshop tools in iron, wrought iron and steel. GT damages a tool per crafting
         // action and returns the damaged stack as a remainder, so `make` banks honest wear.
@@ -402,18 +395,18 @@ final class CampaignStock extends CampaignFluids {
 
         // Finite fluids. Seed oil, glue, glass and molten tin alloy are deliberately not credited:
         // those are produced or extracted by the campaign from the ingredients above. The phenolic
-        // trial credits the extra natural water and lava it has to pay for, and nothing else.
-        int waterMb = WATER_MB + CampaignSteam.batches() * CampaignSteam.WATER + (phenolic ? PHENOLIC_EXTRA_WATER_MB : 0);
-        int lavaMb = LAVA_MB + (phenolic ? PHENOLIC_EXTRA_LAVA_MB : 0);
+        // route consumes extra natural water and lava.
+        int waterMb = WATER_MB + CampaignSteam.batches() * CampaignSteam.WATER + PHENOLIC_EXTRA_WATER_MB;
+        int lavaMb = LAVA_MB + PHENOLIC_EXTRA_LAVA_MB;
         putFluid(GTMaterials.Steam.getFluid(STEAM_MB));
         putFluid(new FluidStack(Fluids.WATER, waterMb));
         putFluid(new FluidStack(Fluids.LAVA, lavaMb));
 
-        verifyProvisioning(phenolic, waterMb, lavaMb);
+        verifyProvisioning(waterMb, lavaMb);
         GTCEu.LOGGER.info("Campaign stock provisioned: {} stacks / {} items, steam={} mB, "
-                        + "water={} mB, lava={} mB, phenolic={}", bank.size(), totalItems(),
+                        + "water={} mB, lava={} mB", bank.size(), totalItems(),
                 fluidCount("gtceu:steam"), fluidCount("minecraft:water"),
-                fluidCount("minecraft:lava"), phenolic);
+                fluidCount("minecraft:lava"));
     }
 
     /**
@@ -421,10 +414,10 @@ final class CampaignStock extends CampaignFluids {
      * stages' earned products are absent. Every id here is a registered item or fluid, so an
      * unknown id fails loud rather than silently passing.
      */
-    private void verifyProvisioning(boolean phenolic, int waterMb, int lavaMb) {
+    private void verifyProvisioning(int waterMb, int lavaMb) {
         requireItems("gtceu:sticky_resin", STICKY_RESIN, "sticky resin");
         requireItems("gtceu:sulfur_dust",
-                SULFUR_DUST + (phenolic ? PHENOLIC_EXTRA_SULFUR_DUST : 0), "sulfur dust");
+                SULFUR_DUST + PHENOLIC_EXTRA_SULFUR_DUST, "sulfur dust");
         requireItems("gtceu:sphalerite_dust", SPHALERITE_DUST, "natural sphalerite dust");
         requireItems("gtceu:realgar_dust", REALGAR_DUST, "natural realgar dust");
         requireItems("gtceu:glass_dust", GLASS_DUST, "glass dust");
@@ -432,12 +425,12 @@ final class CampaignStock extends CampaignFluids {
         requireItems("gtceu:raw_sapphire", RAW_SAPPHIRE_STOCK, "raw unprocessed sapphire ore");
         requireItems("gtceu:bronze_foil", 128, "bronze foil for the steam EBF");
         requireItems("gtceu:copper_foil",
-                FOIL_STOCK + (phenolic ? PHENOLIC_EXTRA_COPPER_FOIL : 0), "copper foil");
+                FOIL_STOCK + PHENOLIC_EXTRA_COPPER_FOIL, "copper foil");
         requireItems("gtceu:tin_alloy_ingot", 24, "solid tin alloy ingots");
         requireItems("gtceu:nickel_single_wire", 64, "nickel single wire");
         requireItems("gtceu:invar_ingot", 64, "invar workshop stock");
         requireItems("gtceu:steel_ingot",
-                INGOT_STOCK + (phenolic ? PHENOLIC_EXTRA_STEEL_INGOTS : 0), "steel ingots");
+                INGOT_STOCK + PHENOLIC_EXTRA_STEEL_INGOTS, "steel ingots");
         int cupronickelSingles = stockOf(wireGtSingle, GTMaterials.Cupronickel);
         int cupronickelDoubles = stockOf(wireGtDouble, GTMaterials.Cupronickel);
         h.assertTrue(cupronickelSingles >= 128 || cupronickelDoubles >= 128,
@@ -446,10 +439,8 @@ final class CampaignStock extends CampaignFluids {
                         + " doubles / " + cupronickelSingles + " singles");
         requireItems("minecraft:wheat_seeds", WHEAT_SEEDS, "farm wheat seeds");
         requireItems("minecraft:pumpkin_seeds", PUMPKIN_SEEDS, "farm pumpkin seeds");
-        if (phenolic) {
-            requireItems("minecraft:oak_sapling", FARM_SAPLINGS, "bounded farm saplings");
-            requireItems("gtceu:calcite_dust", CALCITE_DUST, "naturally mined calcite");
-        }
+        requireItems("minecraft:oak_sapling", FARM_SAPLINGS, "bounded farm saplings");
+        requireItems("gtceu:calcite_dust", CALCITE_DUST, "naturally mined calcite");
         h.assertTrue(fluidCount("gtceu:steam") == STEAM_MB,
                 "The finite steam credit must be exactly " + STEAM_MB + " mB, found "
                         + fluidCount("gtceu:steam"));

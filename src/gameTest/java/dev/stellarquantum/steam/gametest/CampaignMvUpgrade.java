@@ -7,7 +7,6 @@ import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gregtechceu.gtceu.common.data.GTItems;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
-import dev.stellarquantum.steam.PhenolicTrial;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -117,8 +116,7 @@ public final class CampaignMvUpgrade {
 
         private static Stage build(CampaignStock s) {
             GameTestHelper h = s.h;
-            h.assertTrue(PhenolicTrial.enabled(),
-                    "The MV phenolic upgrade needs -D" + PhenolicTrial.PROPERTY + "=true");
+
             assertRecipe(h);
 
             SimpleGeneratorMachine turbine = CampaignPhenolicSupport.machine(h, TURBINE,

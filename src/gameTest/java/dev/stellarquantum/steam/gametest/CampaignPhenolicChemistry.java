@@ -264,8 +264,6 @@ public final class CampaignPhenolicChemistry {
 
         private static Stage build(CampaignStock s) {
             GameTestHelper h = s.h;
-            h.assertTrue(PhenolicTrial.enabled(),
-                    "The phenolic chemistry epoch needs -D" + PhenolicTrial.PROPERTY + "=true");
             assertRecipes(h);
 
             String phenolicBoard = CampaignPhenolicSupport.phenolicBoardId();

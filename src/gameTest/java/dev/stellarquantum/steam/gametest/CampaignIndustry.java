@@ -9,7 +9,6 @@ import com.gregtechceu.gtceu.api.machine.SimpleTieredMachine;
 import com.gregtechceu.gtceu.api.machine.trait.NotifiableFluidTank;
 import com.gregtechceu.gtceu.common.data.GTItems;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
-import dev.stellarquantum.steam.PhenolicTrial;
 import dev.stellarquantum.steam.SteamBasicMaterials;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -41,21 +40,12 @@ final class CampaignIndustry {
 
     private static final int ULV_EU = 8;
 
-    // Each heat-processed board needs one sealed wood plate. The legacy campaign spends exactly 48
-    // plates on the 48 LV circuit boards. The phenolic trial adds one exact bath batch (16 plates)
-    // so its industrial substrate can be coated from genuinely earned sealed wood, without
-    // preseeding a finished coated board.
-    private static final int LEGACY_SEALED_WOOD_PLATES = 48;
+    // Seal 48 plates for the LV boards, plus a 16-plate bath batch for coating substrates.
     private static final int PHENOLIC_SEALED_WOOD_PLATES = 64;
     private static final int WOOD_PLATES_PER_BATCH = 16;
     private static final int OIL_PER_PLATE = 120;
     private static final int OIL_PER_SEED = 10;
     private static final int SEEDS_PER_CHARGE = 32;
-
-    /** The sealed-wood target of this run: the whole leg keeps 48, only the phenolic trial grows. */
-    private static int sealedWoodPlates() {
-        return PhenolicTrial.enabled() ? PHENOLIC_SEALED_WOOD_PLATES : LEGACY_SEALED_WOOD_PLATES;
-    }
 
     /** Wheat-seed charges needed for that target's seed oil (32 seeds extract 320 mB). */
     private static int seedCharges(int plates) {
@@ -67,7 +57,7 @@ final class CampaignIndustry {
 
     /** Extracts seed oil and consumes it in the ULV chemical bath. */
     static void appendSealedWood(GameTestSequence q, CampaignStock s) {
-        int plates = sealedWoodPlates();
+        int plates = PHENOLIC_SEALED_WOOD_PLATES;
         int charges = seedCharges(plates);
         WoodStage[] stage = new WoodStage[1];
         q.thenExecute(() -> stage[0] = WoodStage.build(s, plates));
@@ -93,9 +83,7 @@ final class CampaignIndustry {
             stage[0].assertSealedWood(plates);
         });
         q.thenExecute(() -> stage[0].finish());
-        if (PhenolicTrial.enabled()) {
-            q.thenExecute(() -> stage[0].earnExtraCoatedBoard());
-        }
+        q.thenExecute(() -> stage[0].earnExtraCoatedBoard());
     }
 
     static void appendMvComponents(GameTestSequence q, CampaignStock s) {
@@ -307,7 +295,7 @@ final class CampaignIndustry {
         }
 
         /**
-         * Phenolic mode physically earns one coating beyond the 48 early-LV boards: the industrial
+         * The phenolic route earns one coating beyond the 48 early-LV boards: the industrial
          * substrate of the phenolic chain needs a real coated board. The loaded sealed-wood shaped
          * recipe is the only board route left (GTM's native coated-board craft is removed), so this
          * proves the extra bath batch becomes a real board; any spare boards stay in the finite bank.

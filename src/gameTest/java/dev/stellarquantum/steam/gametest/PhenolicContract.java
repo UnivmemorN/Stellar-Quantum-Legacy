@@ -40,7 +40,7 @@ import java.util.function.Predicate;
  * The explicit phenolic-progression contract and the recipe-manager audit helpers.
  *
  * <p>Every id, amount, temperature, HU/t, EU/t and duration written here is the contract of the
- * opt-in phenolic trial. The helpers deliberately read the live recipe manager instead of any
+ * default phenolic route. The helpers deliberately read the live recipe manager instead of any
  * cached constants: a missing or over-broad removal fails the tests instead of silently passing on
  * a stale production value.</p>
  */
@@ -89,11 +89,8 @@ final class PhenolicContract {
         return ResourceLocation.fromNamespaceAndPath("gtceu", path);
     }
 
-    /** Fails clearly when the isolated phenolic profile is missing instead of testing stock data. */
-    static void assertEnabled(GameTestHelper h) {
-        h.assertTrue(PhenolicTrial.enabled(),
-                "The isolated phenolic lab must be launched with -D" + PhenolicTrial.PROPERTY +
-                        "=true (the -PphenolicTrial=true GameTest profile does this)");
+    /** The fixed chain must be registered in the ordinary server recipe manager. */
+    static void assertMaterialRegistered(GameTestHelper h) {
         h.assertTrue(PhenolicTrial.PHENOLIC_RESIN != null,
                 "PhenolicTrial.PHENOLIC_RESIN must be registered on both sides");
     }

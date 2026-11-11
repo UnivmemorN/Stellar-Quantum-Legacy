@@ -26,7 +26,7 @@ public final class PhenolicMvShortcutGameTest {
 
     @GameTest(template = PhenolicTestRig.TEMPLATE, batch = "phenolic_mv_negative", timeoutTicks = 2_000)
     public static void theLvAssemblerWithoutTheMvTokenCannotRunTheWoodBoardShortcut(GameTestHelper h) {
-        PhenolicContract.assertEnabled(h);
+        PhenolicContract.assertMaterialRegistered(h);
         PhenolicTestRig.Assembler[] assembler = new PhenolicTestRig.Assembler[1];
 
         h.startSequence()
@@ -70,7 +70,7 @@ public final class PhenolicMvShortcutGameTest {
     @GameTest(template = PhenolicTestRig.TEMPLATE, batch = "phenolic_mv_positive", timeoutTicks = 2_000)
     public static void theLvAssemblerWithAManuallySuppliedMvTokenRunsTheWoodBoardRoute(
             GameTestHelper h) {
-        PhenolicContract.assertEnabled(h);
+        PhenolicContract.assertMaterialRegistered(h);
         PhenolicTestRig.Assembler[] assembler = new PhenolicTestRig.Assembler[1];
         GTRecipe[] applied = new GTRecipe[1];
 

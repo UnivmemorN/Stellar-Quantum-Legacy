@@ -22,7 +22,6 @@ import com.gregtechceu.gtceu.data.recipe.CustomTags;
 
 import dev.stellarquantum.steam.ElectronicHeatRecipes;
 import dev.stellarquantum.steam.GTSteamModern;
-import dev.stellarquantum.steam.PhenolicTrial;
 
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.gametest.framework.GameTest;
@@ -65,8 +64,7 @@ import static com.gregtechceu.gtceu.api.data.tag.TagPrefix.wireGtSingle;
  * circuit-assembler MV routes plus the single heat processor route, with their real typed inputs,
  * yields and one-shot solder; the printed phenolic PCB producers, each of which must consume one
  * required phenolic board; and the LV circuit assembler craft of two pure MV tag slots together
- * with the craft and executor graph of the tiered machines. The phenolic epoch itself is only
- * asserted enabled here, because its chemistry is owned by the dedicated phenolic tests.</p>
+ * with the craft and executor graph of the tiered machines.</p>
  */
 @GameTestHolder("stellar_quantum_phenolic_lab")
 @PrefixGameTestTemplate(false)
@@ -91,14 +89,21 @@ public final class PhenolicCircuitAuditTest {
     private PhenolicCircuitAuditTest() {}
 
     // ---------------------------------------------------------------------------------------------
-    // 1. The live MV circuit tag
+    // Board sources and the live MV circuit tag
     // ---------------------------------------------------------------------------------------------
 
     @GameTest(template = "phenolic_workshop")
+    public static void onlyTheCureAndTheMvShortcutProduceBlankBoards(GameTestHelper h) {
+        Set<String> producers = new TreeSet<>(producerIds(h, GTItems.PHENOLIC_BOARD.get()));
+        Set<String> expected = Set.of(PhenolicContract.BOARD_RECIPE.toString(),
+                PhenolicContract.BOARD_FROM_WOOD_RECIPE.toString());
+        h.assertTrue(producers.equals(expected),
+                "Expected blank-board producers " + expected + ", found " + producers);
+        h.succeed();
+    }
+
+    @GameTest(template = "phenolic_workshop")
     public static void theMvCircuitTagIsExactlyTheThreeNativeCircuits(GameTestHelper h) {
-        h.assertTrue(PhenolicTrial.enabled(),
-                "The stellar_quantum_phenolic_lab profile must launch with -D"
-                        + PhenolicTrial.PROPERTY + "=true");
         Set<String> actual = new TreeSet<>();
         for (Item item : ForgeRegistries.ITEMS.tags().getTag(CustomTags.MV_CIRCUITS)) {
             actual.add(itemId(item));

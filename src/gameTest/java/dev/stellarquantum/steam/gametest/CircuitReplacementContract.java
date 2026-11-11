@@ -14,13 +14,10 @@ import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
 import com.gregtechceu.gtceu.common.item.IntCircuitBehaviour;
 import dev.stellarquantum.steam.BronzePressureRecipes;
 import dev.stellarquantum.steam.GTSteamModern;
-import dev.stellarquantum.steam.PhenolicTrial;
 import dev.stellarquantum.steam.SteamItems;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -34,10 +31,8 @@ import java.util.List;
  *
  * <p>The replacement is active on every server: exactly the eleven workbench and two red-alloy
  * assembler routes are absent, the two component assembler recipes and the five ordinary bootstrap
- * crafts are present, and the bronze pressure line replaces the native hand vacuum tube. The only
- * mode split left is the phenolic production line: when its replacement route is installed the
- * native {@code gtceu:assembler/phenolic_board} is absent; otherwise the native route stays
- * present.</p>
+ * crafts are present, and the bronze pressure line replaces the native hand vacuum tube. The
+ * heat-cured board and MV shortcut replace the native wood-and-glue board recipe.</p>
  */
 final class CircuitReplacementContract {
 
@@ -161,49 +156,10 @@ final class CircuitReplacementContract {
         ABSENT_HEAT_TUBES.forEach(id -> assertAbsent(helper, id));
     }
 
-    /**
-     * The phenolic mode is the one remaining gated product feature. When it is off, GTM's native
-     * assembler must stay present; when {@code stellar_quantum_steam.phenolicTrial} is on, that
-     * native route must be gone and the mod-owned phenolic production route must be loaded instead.
-     * This catches both a half-installed phenolic mode and an accidental removal of the only board
-     * route.
-     */
     private static void assertPhenolicRoute(GameTestHelper helper) {
-        boolean phenolic = PhenolicTrial.enabled();
-        boolean nativeRoute = loaded(helper, PHENOLIC_ASSEMBLER) != null;
-        helper.assertTrue(nativeRoute != phenolic,
-                "The native " + PHENOLIC_ASSEMBLER + " must be present exactly when phenolic mode is"
-                        + " off, found present=" + nativeRoute + " with phenolic=" + phenolic);
-        if (!phenolic) return;
-        boolean modRoute = false;
-        for (Recipe<?> recipe : helper.getLevel().getRecipeManager().getRecipes()) {
-            if (!recipe.getId().getNamespace().equals(GTSteamModern.MOD_ID)) continue;
-            if (isPhenolicRoute(helper, recipe)) {
-                modRoute = true;
-                break;
-            }
-        }
-        helper.assertTrue(modRoute,
-                "Phenolic mode removed the native " + PHENOLIC_ASSEMBLER
-                        + " but installed no mod-owned phenolic board production route");
-    }
-
-    private static boolean isPhenolicRoute(GameTestHelper helper, Recipe<?> recipe) {
-        if (recipe.getId().getPath().contains("phenolic")) return true;
-        if (recipe instanceof CraftingRecipe crafting) {
-            return crafting.getResultItem(helper.getLevel().registryAccess())
-                    .is(GTItems.PHENOLIC_BOARD.get());
-        }
-        return recipe instanceof GTRecipe gt && outputs(gt, GTItems.PHENOLIC_BOARD.get());
-    }
-
-    private static boolean outputs(GTRecipe recipe, Item item) {
-        for (Content content : recipe.getOutputContents(ItemRecipeCapability.CAP)) {
-            for (ItemStack stack : ItemRecipeCapability.CAP.of(content.getContent()).getItems()) {
-                if (stack.is(item)) return true;
-            }
-        }
-        return false;
+        assertAbsent(helper, PHENOLIC_ASSEMBLER);
+        PhenolicContract.requiredHeat(helper, PhenolicContract.BOARD_RECIPE);
+        PhenolicContract.requiredAssembler(helper, PhenolicContract.BOARD_FROM_WOOD_RECIPE);
     }
 
     /**

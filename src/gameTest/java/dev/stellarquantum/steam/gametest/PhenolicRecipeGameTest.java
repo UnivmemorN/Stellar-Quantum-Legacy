@@ -35,7 +35,7 @@ public final class PhenolicRecipeGameTest {
 
     @GameTest(template = PhenolicTestRig.TEMPLATE, batch = "phenolic_contract", timeoutTicks = 2_000)
     public static void thePhenolicRoutesCarryTheirExactContract(GameTestHelper h) {
-        PhenolicContract.assertEnabled(h);
+        PhenolicContract.assertMaterialRegistered(h);
 
         var formaldehyde = PhenolicContract.requiredHeat(h, PhenolicContract.FORMALDEHYDE_RECIPE);
         PhenolicContract.assertHeatLaw(h, formaldehyde, "heat_chemical/phenolic/formaldehyde",
@@ -143,7 +143,7 @@ public final class PhenolicRecipeGameTest {
 
     @GameTest(template = PhenolicTestRig.TEMPLATE, batch = "phenolic_audit", timeoutTicks = 2_000)
     public static void theRecipeManagerAuditProvesNoTowerNoBoardAndNoMvToken(GameTestHelper h) {
-        PhenolicContract.assertEnabled(h);
+        PhenolicContract.assertMaterialRegistered(h);
         PhenolicContract.assertTowerCraftNeedsTheCircuitEpoch(h);
 
         // 1. Raw coal tar: only the dry-distillation tower may produce it.

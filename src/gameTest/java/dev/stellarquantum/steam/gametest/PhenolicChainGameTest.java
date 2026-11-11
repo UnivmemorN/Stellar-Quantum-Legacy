@@ -36,7 +36,7 @@ public final class PhenolicChainGameTest {
 
     @GameTest(template = PhenolicTestRig.TEMPLATE, batch = "phenolic_chain", timeoutTicks = 8_000)
     public static void thePhysicalChainProducesEveryIntermediateAndExactlyOneBoard(GameTestHelper h) {
-        PhenolicContract.assertEnabled(h);
+        PhenolicContract.assertMaterialRegistered(h);
         PhenolicTestRig.Reactor[] reactor = new PhenolicTestRig.Reactor[1];
         PhenolicTestRig.Assembler[] assembler = new PhenolicTestRig.Assembler[1];
         GTRecipe[] substrateApplied = new GTRecipe[1];
@@ -234,7 +234,7 @@ public final class PhenolicChainGameTest {
 
     @GameTest(template = PhenolicTestRig.TEMPLATE, batch = "phenolic_hu", timeoutTicks = 6_000)
     public static void theBoardCureRejects647KAndFinishesAfterAMidRecipeHuCut(GameTestHelper h) {
-        PhenolicContract.assertEnabled(h);
+        PhenolicContract.assertMaterialRegistered(h);
         PhenolicTestRig.Reactor[] reactor = new PhenolicTestRig.Reactor[1];
         int[] cutProgress = new int[1];
         int[] restoreProgress = new int[1];
@@ -310,7 +310,7 @@ public final class PhenolicChainGameTest {
 
     @GameTest(template = PhenolicTestRig.TEMPLATE, batch = "phenolic_preheat", timeoutTicks = 6_000)
     public static void theRealPreheatedProducerDrivesTheFormaldehydeRoute(GameTestHelper h) {
-        PhenolicContract.assertEnabled(h);
+        PhenolicContract.assertMaterialRegistered(h);
         PrimitiveThermalRig.ProducerRig[] producer = new PrimitiveThermalRig.ProducerRig[1];
         PhenolicTestRig.Reactor[] reactor = new PhenolicTestRig.Reactor[1];
         GTRecipe[] applied = new GTRecipe[1];

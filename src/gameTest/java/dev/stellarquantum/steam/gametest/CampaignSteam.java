@@ -18,7 +18,6 @@ import com.gregtechceu.gtceu.common.machine.multiblock.part.FluidHatchPartMachin
 import com.gregtechceu.gtceu.common.machine.multiblock.part.ItemBusPartMachine;
 import com.gregtechceu.gtceu.common.machine.multiblock.steam.SteamParallelMultiblockMachine;
 import dev.stellarquantum.steam.GTSteamModern;
-import dev.stellarquantum.steam.PhenolicTrial;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestAssertException;
@@ -62,9 +61,9 @@ public final class CampaignSteam {
 
     private static final BlockPos COAG = new BlockPos(16, 8, 10);
     private static final BlockPos MILL = new BlockPos(14, 8, 8);
-    /** Baseline real workshop batches every campaign mode runs. */
+    /** Baseline real workshop batches before the extra rubber demand. */
     static final int BATCHES = 240;
-    /** Additional rubber sheets consumed by the real EBF and MV workshop in phenolic mode. */
+    /** Additional rubber sheets consumed by the real EBF and MV workshop. */
     static final int PHENOLIC_EXTRA_BATCHES = 64;
     static final int RESIN = 4;
     static final int DUST = 12;
@@ -81,9 +80,9 @@ public final class CampaignSteam {
 
     private CampaignSteam() {}
 
-    /** Real batches this launch runs: the baseline, plus the phenolic-only reserve. */
+    /** Real resin batches needed for the steam workshop and the downstream MV machinery. */
     static int batches() {
-        return BATCHES + (PhenolicTrial.enabled() ? PHENOLIC_EXTRA_BATCHES : 0);
+        return BATCHES + PHENOLIC_EXTRA_BATCHES;
     }
 
     public static void append(GameTestSequence q, CampaignStock s) {

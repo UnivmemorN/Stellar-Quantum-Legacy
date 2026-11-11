@@ -11,7 +11,6 @@ import com.gregtechceu.gtceu.common.data.machines.GTMultiMachines;
 import dev.stellarquantum.steam.BronzePressureMachines;
 import dev.stellarquantum.steam.BronzePressureRecipes;
 import dev.stellarquantum.steam.CoalChemistryMaterials;
-import dev.stellarquantum.steam.PhenolicTrial;
 import dev.stellarquantum.steam.SteamItems;
 import dev.stellarquantum.steam.ThermalMachines;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -30,9 +29,6 @@ import java.util.List;
 @GameTestHolder("stellar_quantum_circuit_lab")
 @PrefixGameTestTemplate(false)
 public final class CircuitCampaignGameTest {
-    // The circuit replacement and the bronze pressure line are permanent product features; the
-    // phenolic line is the one remaining opt-in switch (PhenolicTrial.PROPERTY).
-
     /** Registered ids of pressure, dry-distillation and MV electric goods no earlier stage may seed. */
     private static final List<String> ABSENT_STAGE_ITEM_IDS = List.of(
             "minecraft:diamond",
@@ -43,7 +39,7 @@ public final class CircuitCampaignGameTest {
 
     /**
      * Production-contract fluids the campaign must earn. They are resolved by registry id so the
-     * optional phenolic chain participates only when its materials are actually registered, and the
+     * coal-tar and phenolic intermediates can be checked before the first machine runs. The
      * bank is never seeded with them.
      */
     private static final List<String> ABSENT_STAGE_FLUID_IDS = List.of(
@@ -66,7 +62,6 @@ public final class CircuitCampaignGameTest {
 
     @GameTest(template = "circuit_workshop", timeoutTicks = TIMEOUT_TICKS)
     public static void theCampaignProducesExactlyOneGoodElectronicCircuit(GameTestHelper h) {
-        boolean phenolic = PhenolicTrial.enabled();
         assertPermanentRecipeEpoch(h);
         CampaignStock s = new CampaignStock(h);
         s.provisionSteamSupplies();
@@ -133,31 +128,25 @@ public final class CircuitCampaignGameTest {
         CampaignSteam.append(q, s);
         CampaignIndustry.appendSealedWood(q, s);
         CampaignHeat.appendLv(q, s);
-        if (phenolic) {
-            String lvCircuit = registeredId(GTItems.ELECTRONIC_CIRCUIT_LV.get());
-            q.thenExecute(() -> {
-                int earned = s.count(lvCircuit);
-                h.assertTrue(earned >= 4, "The phenolic distillation tower needs four earned "
-                        + lvCircuit + ", found " + earned);
-            });
-            CampaignDryDistillation.append(q, s);
-            CampaignPhenolicChemistry.append(q, s);
-            String phenolicBoard = registeredId(GTItems.PHENOLIC_BOARD.get());
-            q.thenExecute(() -> {
-                int earned = s.count(phenolicBoard);
-                h.assertTrue(earned == 1, "CampaignPhenolicChemistry must earn exactly one "
-                        + phenolicBoard + ", found " + earned);
-            });
-        }
+        String lvCircuit = registeredId(GTItems.ELECTRONIC_CIRCUIT_LV.get());
+        q.thenExecute(() -> {
+            int earned = s.count(lvCircuit);
+            h.assertTrue(earned >= 4, "The phenolic distillation tower needs four earned "
+                    + lvCircuit + ", found " + earned);
+        });
+        CampaignDryDistillation.append(q, s);
+        CampaignPhenolicChemistry.append(q, s);
+        String phenolicBoard = registeredId(GTItems.PHENOLIC_BOARD.get());
+        q.thenExecute(() -> {
+            int earned = s.count(phenolicBoard);
+            h.assertTrue(earned == 1, "CampaignPhenolicChemistry must earn exactly one "
+                    + phenolicBoard + ", found " + earned);
+        });
         CampaignAluminium.append(q, s);
         CampaignIndustry.appendMvComponents(q, s);
         CampaignHeat.appendMv(q, s);
-        // The legacy campaign and the phenolic upgrade both start from the same single first MV
-        // circuit; only the phenolic run spends it on the real electric simplification.
         q.thenExecute(() -> assertExactlyOneFirstMv(s));
-        if (phenolic) {
-            CampaignMvUpgrade.append(q, s);
-        }
+        CampaignMvUpgrade.append(q, s);
         q.thenSucceed();
     }
 
