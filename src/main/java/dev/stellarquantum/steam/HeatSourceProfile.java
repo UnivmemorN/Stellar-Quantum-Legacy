@@ -23,7 +23,7 @@ import com.gregtechceu.gtceu.api.GTValues;
  *
  * @param kind  fuel family (coal, lava or solar)
  * @param tier  voltage tier of the source material, 1 (Lead) through 6 (Titanium)
- * @param dense {@code true} for the dense / double-plate high-pressure variant
+ * @param dense {@code true} for the dense-plate high-pressure variant
  */
 public record HeatSourceProfile(Kind kind, int tier, boolean dense) {
 

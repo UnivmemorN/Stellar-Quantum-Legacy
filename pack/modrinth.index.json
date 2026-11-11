@@ -1,9 +1,9 @@
 {
   "formatVersion": 1,
   "game": "minecraft",
-  "versionId": "0.1.0-dev-phenolic-r10",
+  "versionId": "0.1.0-dev-heat-pipes-r11",
   "name": "GTSteam Modern",
-  "summary": "First phenolic boards require thermal distillation and curing. An MV circuit unlocks the wood dust and glue recipe.",
+  "summary": "Use wire cutters to configure copper heat pipes. Dense heat sources use dense plates. Combustor hatches match their structure. Phenolic boards are heat-cured.",
   "files": [
     {
       "path": "mods/gtceu-1.20.1-7.5.3.jar",
