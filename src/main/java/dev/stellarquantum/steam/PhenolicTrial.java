@@ -6,11 +6,9 @@ import com.gregtechceu.gtceu.api.data.chemical.material.info.MaterialFlags;
 import com.gregtechceu.gtceu.common.data.GTItems;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
-import com.gregtechceu.gtceu.data.recipe.CustomTags;
 
 import net.minecraft.data.recipes.FinishedRecipe;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -22,9 +20,9 @@ import static com.gregtechceu.gtceu.api.data.tag.TagPrefix.ingot;
 
 /**
  * The first phenolic board uses raw coal tar from the heat distillation tower and resin cured in
- * the heat chemical reactor. An owned MV circuit unlocks the assembler's wood-and-glue shortcut.
- * The methanol reaction comes from GTQT-Core's CPULine. Its HU parameters, the tar-to-resin
- * reaction, substrate assembly, thermal cure and MV shortcut are adaptations for this port.
+ * the heat chemical reactor. The methanol reaction comes from GTQT-Core's CPULine. Its HU
+ * parameters, the tar-to-resin reaction, substrate assembly and thermal cure are adaptations for
+ * this port. All phenolic boards are produced exclusively through heat curing.
  */
 @Mod.EventBusSubscriber(modid = GTSteamModern.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class PhenolicTrial {
@@ -96,7 +94,7 @@ public final class PhenolicTrial {
                 .save(provider);
     }
 
-    /** The impregnating assembly and the post-first-MV board shortcut. */
+    /** The impregnating assembly for the phenolic substrate. */
     private static void addAssemblerRecipes(Consumer<FinishedRecipe> provider) {
         // The item solids replace the source's 576 mB molten batches: one coated board, eight
         // copper foils, four red-alloy ingots and four tin ingots -> two impregnated substrates.
@@ -108,18 +106,6 @@ public final class PhenolicTrial {
                 .inputItems(ingot, GTMaterials.Tin, 4)
                 .outputItems(SteamItems.IMPREGNATED_SUBSTRATE.asStack(2))
                 .duration(100).EUt(30)
-                .save(provider);
-
-        // Post-first-MV shortcut: one wood dust and 50 mB glue with a non-consumed MV circuit
-        // (any item in the MV circuit tag) -> one phenolic board. 60 ticks at 30 EU/t; no
-        // programmed circuit. GTM 7.5.3 has no notConsumable(TagKey) overload, so the tag is
-        // wrapped in the Ingredient overload of notConsumable.
-        GTRecipeTypes.ASSEMBLER_RECIPES.recipeBuilder(id("phenolic/board_from_wood"))
-                .inputItems(dust, GTMaterials.Wood)
-                .inputFluids(GTMaterials.Glue.getFluid(50))
-                .notConsumable(Ingredient.of(CustomTags.MV_CIRCUITS))
-                .outputItems(GTItems.PHENOLIC_BOARD.asStack())
-                .duration(60).EUt(30)
                 .save(provider);
     }
 
