@@ -2,6 +2,7 @@
   "parent": "minecraft:block/block",
   "render_type": "minecraft:cutout",
   "textures": {
+    "top": "minecraft:block/copper_block",
     "particle": "#side",
     "front": "gtceu:block/void",
     "collector": "gtceu:block/void"

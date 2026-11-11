@@ -1,7 +1,6 @@
 {
   "parent": "stellar_quantum_steam:block/heat_source/boiler",
   "textures": {
-    "top": "gtceu:block/casings/steam/bricked_steel/top",
     "bottom": "gtceu:block/casings/steam/bricked_steel/bottom",
     "side": "gtceu:block/casings/steam/bricked_steel/side",
     "plate": "stellar_quantum_steam:block/machines/heat_source/invar_dense",

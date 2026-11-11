@@ -69,10 +69,20 @@ def check_pipes(archive):
 def check_sources(archive, gtm):
     materials = ("lead", "bronze", "invar", "steel", "titanium", "chrome")
     plates = set()
+    boiler = read_model(archive, f"{MOD}:block/heat_source/boiler")
+    assert boiler["textures"]["top"] == "minecraft:block/copper_block"
+    assert boiler["textures"]["collector"] == "gtceu:block/void"
+    lids = [(part["to"][1], part["faces"]["up"]["texture"])
+            for part in boiler["elements"] if "up" in part["faces"]]
+    assert [texture for _, texture in sorted(lids)] == ["#top", "#collector"]
+
     for material, dense, fuel in itertools.product(materials, (False, True), ("coal", "lava", "solar")):
         name = ("dense_" if dense else "") + f"{fuel}_combustor_{material}"
         base = f"{MOD}:block/{name}"
-        machine = read_model(archive, f"{MOD}:block/machine/{name}")
+        model_id = f"{MOD}:block/machine/{name}"
+        facing = json.loads(archive.read(f"{ROOT}blockstates/{name}.json"))["variants"]
+        assert {variant["model"] for variant in facing.values()} == {model_id}
+        machine = read_model(archive, model_id)
         assert machine["machine"] == f"{MOD}:{name}"
         assert all(variant["model"]["parent"] == base for variant in machine["variants"].values())
         assert read_model(archive, f"{MOD}:item/{name}")["parent"] == f"{MOD}:block/machine/{name}"
@@ -80,10 +90,13 @@ def check_sources(archive, gtm):
         assert normal["parent"] == f"{MOD}:block/heat_source/boiler"
         textures = normal["textures"]
         hull = "bricked_steel" if dense else "bricked_bronze"
-        for side in ("top", "side", "bottom"):
+        assert "top" not in textures
+        for side in ("side", "bottom"):
             assert textures[side] == f"gtceu:block/casings/steam/{hull}/{side}"
         face, overlay = ("collector", "top") if fuel == "solar" else ("front", "front")
         assert textures[face] == f"gtceu:block/generators/boiler/{fuel}/overlay_{overlay}"
+        if fuel != "solar":
+            assert "collector" not in textures
         expected = material + ("_dense" if dense else "")
         assert textures["plate"] == f"{MOD}:block/machines/heat_source/{expected}"
         for resource in textures.values():
