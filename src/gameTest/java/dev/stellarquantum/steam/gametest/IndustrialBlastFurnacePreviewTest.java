@@ -7,18 +7,20 @@ import com.gregtechceu.gtceu.api.registry.GTRegistries;
 import com.gregtechceu.gtceu.common.data.GTBlocks;
 import dev.stellarquantum.steam.GTSteamModern;
 import dev.stellarquantum.steam.IndustrialPrimitiveMachine;
-import net.minecraft.core.BlockPos;
 import dev.stellarquantum.steam.SteamCeramics;
-import net.minecraft.world.level.block.Rotation;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import java.util.*;
+
+import java.util.HashMap;
+import java.util.Map;
 
 @GameTestHolder(GTSteamModern.MOD_ID)
 @PrefixGameTestTemplate(false)

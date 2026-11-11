@@ -1,9 +1,9 @@
 {
   "formatVersion": 1,
   "game": "minecraft",
-  "versionId": "0.1.0-dev-emi-r12",
+  "versionId": "0.1.0-dev-blast-furnace-r13",
   "name": "GTSteam Modern",
-  "summary": "EMI recipe pages show overflow workstations, including steam multiblocks, in the last slot.",
+  "summary": "Industrial primitive blast furnaces can build mirrored auxiliary furnaces and accumulate heat while smelting.",
   "files": [
     {
       "path": "mods/gtceu-1.20.1-7.5.3.jar",
