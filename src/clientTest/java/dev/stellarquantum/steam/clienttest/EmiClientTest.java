@@ -6,6 +6,7 @@ import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
+import com.gregtechceu.gtceu.common.data.GTItems;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
 import com.gregtechceu.gtceu.integration.xei.widgets.GTRecipeWidget;
@@ -13,10 +14,12 @@ import com.lowdragmc.lowdraglib.gui.widget.LabelWidget;
 import com.lowdragmc.lowdraglib.gui.widget.WidgetGroup;
 import dev.stellarquantum.steam.BronzePressureMachines;
 import dev.stellarquantum.steam.BronzePressureRecipes;
+import dev.stellarquantum.steam.CoalChemistryMaterials;
 import dev.stellarquantum.steam.LatexCollectorMachines;
 import dev.stellarquantum.steam.HeatUtilityBlocks;
 import dev.stellarquantum.steam.IndustrialCombustors;
 import dev.stellarquantum.steam.NativeHeatRecipes;
+import dev.stellarquantum.steam.PhenolicTrial;
 import dev.stellarquantum.steam.PrimitiveCombustorBlocks;
 import dev.stellarquantum.steam.PrimitiveCombustors;
 import dev.stellarquantum.steam.SteamBasicMaterials;
@@ -52,6 +55,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -116,19 +120,18 @@ public final class EmiClientTest {
             "gtceu:assembler/vacuum_tube_red_alloy",
             "gtceu:assembler/vacuum_tube_red_alloy_annealed",
             "gtceu:shaped/coated_board",
-            "gtceu:shapeless/coated_board_1x");
+            "gtceu:shapeless/coated_board_1x",
+            "gtceu:assembler/phenolic_board");
     /** The two finished-tube heat conversions the permanent pressure line replaces. */
     private static final List<String> REPLACED_ELECTRONIC_HEAT_PAGES = List.of(
             "heat_electronic_processor/vacuum_tube_copper",
             "heat_electronic_processor/vacuum_tube_annealed_copper");
     /**
      * Fixed audited law of every native HU page: HU/t and declared temperature. The client test
-     * asserts these literal values instead of copying the production recipe formulas. The forty
-     * pages are the seven rubber/resin entries, the twelve coal-chain entries, the ten wood-chain
-     * entries, the four evaporation/lava entries, the six electronic-processor entries and the
-     * coated-board heat-chemical entry, keyed by the type-prefixed recipe id (the same ids the
-     * recipe manager and the data pack use). The two finished-tube heat conversions are not
-     * registered: the permanent pressure line owns the finished vacuum tube.
+     * asserts these literal values instead of copying the production recipe formulas, keyed by the
+     * type-prefixed recipe id (the same ids the recipe manager and the data pack use). The two
+     * finished-tube heat conversions are not registered: the permanent pressure line owns the
+     * finished vacuum tube.
      */
     private static final Map<String, long[]> NATIVE_PAGE_LAWS = Map.ofEntries(
             Map.entry("heat_chemical/sticky_resin_to_pulp", new long[] { 14, 573 }),
@@ -170,7 +173,10 @@ public final class EmiClientTest {
             Map.entry("heat_electronic_processor/resistor_coal", new long[] { 15, 473 }),
             Map.entry("heat_electronic_processor/resistor_charcoal", new long[] { 15, 473 }),
             Map.entry("heat_electronic_processor/resistor_carbon", new long[] { 15, 473 }),
-            Map.entry("heat_chemical/circuit/basic_circuit_board", new long[] { 20, 498 }));
+            Map.entry("heat_chemical/circuit/basic_circuit_board", new long[] { 20, 498 }),
+            Map.entry("heat_chemical/phenolic/formaldehyde", new long[] { 20, 573 }),
+            Map.entry("heat_chemical/phenolic/resin", new long[] { 25, 623 }),
+            Map.entry("heat_chemical/phenolic/board", new long[] { 30, 648 }));
     /**
      * The scoped steam power hatch: every {@code is_formed}/{@code steel} variant of GTCEu's
      * {@code gtceu:models/block/machine/steam_input_hatch.json} must resolve to this addon parent
@@ -402,11 +408,7 @@ public final class EmiClientTest {
                 openPage(minecraft, casingCraft);
                 diagnostics.append(casingId.getPath()).append(" casing page opened\n");
             }
-            // The forty native HU recipe pages are checked on the actual GTRecipeWidget that
-            // both GTEmiRecipe and the real EMI page construct from the loaded GTRecipe. This
-            // reads the real WidgetGroup/LabelWidget children instead of walking arbitrary screen
-            // objects. The twelve coal-chain entries extend the old seven across three types, and
-            // the ten wood-chain entries extend the same three maps.
+            // Inspect the localized labels on the same GTRecipeWidget that EMI displays.
             var nativeCategories = Set.of(
                     id("heat_chemical"), id("heat_distillation"), id("heat_cracking"),
                     id("heat_evaporation"), id("heat_lava_furnace"),
@@ -439,6 +441,7 @@ public final class EmiClientTest {
             diagnostics.append(NATIVE_PAGE_LAWS.size())
                     .append(" native HU pages render exactly their declared HU and temperature " +
                             "labels without an EU placeholder\n");
+            checkPhenolic(minecraft, diagnostics);
             for (var definition : PrimitiveCombustors.CONTROLLERS) {
                 assertItemModel(minecraft, definition.asStack());
             }
@@ -533,10 +536,10 @@ public final class EmiClientTest {
             diagnostics.append("8 permanent pressure and component processing pages, "
                     + "4 workbench crafts and 3 machine models verified\n");
             for (String removed : REPLACED_NATIVE_DEFAULT_RECIPES) {
-                var stale = manager.getRecipe(ResourceLocation.parse(removed));
-                if (stale != null) {
-                    throw new AssertionError("Replaced native recipe still indexed " + removed
-                            + " in " + stale.getCategory().getId());
+                var removedId = ResourceLocation.parse(removed);
+                if (manager.getRecipe(removedId) != null
+                        || minecraft.level.getRecipeManager().byKey(removedId).isPresent()) {
+                    throw new AssertionError("Replaced native recipe still loaded or indexed " + removed);
                 }
             }
             for (String removed : REPLACED_ELECTRONIC_HEAT_PAGES) {
@@ -792,6 +795,56 @@ public final class EmiClientTest {
             return JsonParser.parseReader(reader).getAsJsonObject();
         } catch (IOException failure) {
             throw new AssertionError("Could not read the active asset " + location, failure);
+        }
+    }
+
+    private static void checkPhenolic(Minecraft minecraft, StringBuilder diagnostics) {
+        checkPages(minecraft, diagnostics, "gtceu:assembler", "assembler/phenolic/board_from_wood");
+        ResourceLocation shortcutId = id("assembler/phenolic/board_from_wood");
+        if (loadedGtRecipe(minecraft, shortcutId).duration != 60) {
+            throw new AssertionError(shortcutId + " must take 60 ticks");
+        }
+        assertOutputIndex(EmiStack.of(GTItems.PHENOLIC_BOARD.asStack()),
+                id("heat_chemical/phenolic/board"), shortcutId);
+        assertOutputIndex(EmiStack.of(CoalChemistryMaterials.RAW_COAL_TAR.getFluid()),
+                id("heat_distillation/coal_dry_distillation"), id("heat_distillation/lignite_dry_distillation"));
+        assertOutputIndex(EmiStack.of(PhenolicTrial.PHENOLIC_RESIN.getFluid()),
+                id("heat_chemical/phenolic/resin"));
+
+        EmiRecipe page = EmiApi.getRecipeManager().getRecipe(shortcutId);
+        var catalysts = page.getCatalysts();
+        if (catalysts.size() != 1 || catalysts.get(0).getAmount() != 1L) {
+            throw new AssertionError(shortcutId + " must display one non-consumed MV circuit, found " + catalysts);
+        }
+        var variants = catalysts.get(0).getEmiStacks();
+        var expectedCircuits = Set.of("gtceu:good_electronic_circuit", "gtceu:good_integrated_circuit",
+                "gtceu:micro_processor");
+        var circuitIds = variants.stream().map(stack -> stack.getId().toString()).toList();
+        if (variants.size() != expectedCircuits.size() || !new HashSet<>(circuitIds).equals(expectedCircuits)
+                || variants.stream().anyMatch(stack -> stack.getAmount() != 1L)) {
+            throw new AssertionError("Unexpected MV circuit alternatives in " + shortcutId + ": " + variants);
+        }
+
+        var inputs = page.getInputs();
+        Map<String, Long> actual = new TreeMap<>();
+        for (var input : inputs) {
+            var stacks = input.getEmiStacks();
+            if (stacks.size() != 1) {
+                throw new AssertionError(shortcutId + " has unexpected consumable variants: " + stacks);
+            }
+            actual.put(stacks.get(0).getId().toString(), input.getAmount());
+        }
+        if (inputs.size() != 2 || !actual.equals(Map.of("gtceu:wood_dust", 1L, "gtceu:glue", 50L))) {
+            throw new AssertionError(shortcutId + " has unexpected consumables: " + actual);
+        }
+        diagnostics.append("Phenolic board, tar and resin output indexes and MV catalyst verified\n");
+    }
+
+    private static void assertOutputIndex(EmiStack output, ResourceLocation... expected) {
+        List<ResourceLocation> actual = EmiApi.getRecipeManager().getRecipesByOutput(output).stream()
+                .map(EmiRecipe::getId).toList();
+        if (actual.size() != expected.length || !new HashSet<>(actual).equals(Set.of(expected))) {
+            throw new AssertionError("Unexpected EMI producers for " + output.getId() + ": " + actual);
         }
     }
 
