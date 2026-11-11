@@ -1033,7 +1033,7 @@ public final class EmiClientTest {
                 for (var flag : List.of(TooltipFlag.NORMAL, TooltipFlag.ADVANCED)) {
                     var lines = stack.getTooltipLines(minecraft.player, flag).stream()
                             .map(Component::getString).toList();
-                    for (String suffix : List.of("tooltip", "heating", "cooling", "speed", "example")) {
+                    for (String suffix : List.of("tooltip", "heating", "cooling", "speed", "example", "limit")) {
                         String key = base + suffix;
                         String translated = Component.translatable(key).getString();
                         if (translated.equals(key)) {
@@ -1051,10 +1051,18 @@ public final class EmiClientTest {
                                             + " to contain " + number + ", got " + translated);
                                 }
                             }
+                        } else if (suffix.equals("limit")) {
+                            var limits = List.of("700", "1100", "1500");
+                            var shown = List.of(translated.split("\\D+")).stream().filter(limits::contains).toList();
+                            if (!shown.equals(limits)) {
+                                throw new AssertionError("Incorrect auxiliary heat limits in " + locale + " for "
+                                        + flag + ": " + translated);
+                            }
                         }
                     }
                 }
                 diagnostics.append("Industrial Primitive Blast Furnace tooltip verified for ").append(locale)
+                        .append(" (limits 700/1100/1500 K)")
                         .append('\n');
             } finally {
                 Language.inject(previous);
