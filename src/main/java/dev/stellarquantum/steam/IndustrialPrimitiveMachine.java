@@ -99,10 +99,10 @@ public final class IndustrialPrimitiveMachine extends WorkableMultiblockMachine
         if (!isCokeOven() && isFormed() && second) refreshBlastWings();
         if (working && second) temperature = Math.min(MAX_TEMP, temperature + 1 + auxiliaryCount);
 
-        // In 1.9 the blast furnace loses heat even while working. The coke oven only cools while idle.
-        if (temperature > MIN_TEMP) {
+        // Both machines cool only while idle.
+        if (!working && temperature > MIN_TEMP) {
             if (isCokeOven()) {
-                if (!working) temperature -= (temperature - MIN_TEMP) / 300 + 1;
+                temperature -= (temperature - MIN_TEMP) / 300 + 1;
             } else {
                 temperature--;
                 if (temperature > 600) temperature -= 2;

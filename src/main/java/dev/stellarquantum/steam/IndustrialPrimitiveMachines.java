@@ -14,6 +14,7 @@ import com.gregtechceu.gtceu.common.data.GTBlocks;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
 import com.lowdragmc.lowdraglib.utils.BlockInfo;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Blocks;
 
@@ -48,6 +49,11 @@ final class IndustrialPrimitiveMachines {
                         "block/galvanized_porcelain_tiles"), GTCEu.id("block/multiblock/" + texture));
         if (recipes == GTRecipeTypes.PRIMITIVE_BLAST_FURNACE_RECIPES) {
             builder.shapeInfos(IndustrialPrimitiveMachines::blastFurnacePreviews);
+            builder.tooltips(
+                    Component.translatable("stellar_quantum_steam.machine.industrial_primitive_blast_furnace.heating"),
+                    Component.translatable("stellar_quantum_steam.machine.industrial_primitive_blast_furnace.cooling"),
+                    Component.translatable("stellar_quantum_steam.machine.industrial_primitive_blast_furnace.speed"),
+                    Component.translatable("stellar_quantum_steam.machine.industrial_primitive_blast_furnace.example"));
         }
         return builder.register();
     }
