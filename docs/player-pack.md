@@ -1,8 +1,8 @@
-# GTSteam Modern 玩家包 R11
+# GTSteam Modern 玩家包 R12
 
-使用 Java 17、Minecraft 1.20.1 和 Forge 47.4.18。下载后，在 HMCL 或 Prism Launcher 中导入文件。多人游戏请使用同一版包。[下载玩家包 R11](../pack/GTSteam-Modern-1.20.1-heat-pipes-r11.mrpack)
+使用 Java 17、Minecraft 1.20.1 和 Forge 47.4.18。下载后，在 HMCL 或 Prism Launcher 中导入文件。多人游戏请使用同一版包。[下载玩家包 R12](../pack/GTSteam-Modern-1.20.1-emi-r12.mrpack)
 
-R11 使用 GTM 7.5.3，默认启用电路替换、青铜压力线和酚醛制板。已有 R10 实例可将客户端和服务端 `mods` 中的旧 GTSteam Modern JAR 替换为 R11。仓库是私有的，可以直接把下载的玩家包文件发给朋友。[历史玩家包 R10](../pack/GTSteam-Modern-1.20.1-phenolic-r10.mrpack) · [R9](../pack/GTSteam-Modern-1.20.1-thermal-models-r9.mrpack) · [R8](../pack/GTSteam-Modern-1.20.1-pressure-tips-r8.mrpack) · [R7](../pack/GTSteam-Modern-1.20.1-thermal-diagnostics-r7.mrpack) · [R6](../pack/GTSteam-Modern-1.20.1-electric-r6.mrpack) · [R5](../pack/GTSteam-Modern-1.20.1-electric-r5.mrpack) · [R4](../pack/GTSteam-Modern-1.20.1-copper-r4.mrpack) · [R3](../pack/GTSteam-Modern-1.20.1-e891981-r3.mrpack) · [R2](../pack/GTSteam-Modern-1.20.1-a916fe7-r2.mrpack)
+R12 使用 GTM 7.5.3，默认启用电路替换、青铜压力线和酚醛制板。已有 R11 实例只需在客户端 `mods` 里把 EMI 1.1.22 换成 1.1.24 的 Forge 1.20.1 版。两版 EMI 请只保留一个。仓库是私有的，可以直接把玩家包文件发给朋友。[R11 玩家包](../pack/GTSteam-Modern-1.20.1-heat-pipes-r11.mrpack) · [历史玩家包 R10](../pack/GTSteam-Modern-1.20.1-phenolic-r10.mrpack) · [R9](../pack/GTSteam-Modern-1.20.1-thermal-models-r9.mrpack) · [R8](../pack/GTSteam-Modern-1.20.1-pressure-tips-r8.mrpack) · [R7](../pack/GTSteam-Modern-1.20.1-thermal-diagnostics-r7.mrpack) · [R6](../pack/GTSteam-Modern-1.20.1-electric-r6.mrpack) · [R5](../pack/GTSteam-Modern-1.20.1-electric-r5.mrpack) · [R4](../pack/GTSteam-Modern-1.20.1-copper-r4.mrpack) · [R3](../pack/GTSteam-Modern-1.20.1-e891981-r3.mrpack) · [R2](../pack/GTSteam-Modern-1.20.1-a916fe7-r2.mrpack)
 
 新开局先用热力蒸馏塔干馏煤或褐煤，再用热力化学反应釜制树脂、固化首张空白酚醛板。取得 MV 后继续在热釜中固化空白板。热力蒸汽锅炉可按需建造。[各步用料与温度](../README.md#空白酚醛板的热力制法)
 
@@ -11,6 +11,14 @@ R11 使用 GTM 7.5.3，默认启用电路替换、青铜压力线和酚醛制板
 R6 的 ULV–UV 九档电加热器均可在工作台制作。LV、MV、HV、EV、IV 沿用有旧版出处的五条配方。ULV、LuV、ZPM、UV 使用相同布局和对应档位的材料，四台的物品提示均注明“移植补方”。[各档用料与接法](thermal-system.md#电加热器)
 
 R4 新增五种管径的普通铜导热管和对应的隔热管。青铜研磨机现在每研磨 1 个生橡胶沉淀锭就产出 3 份生橡胶粉。真空管组件每批产量为手工 1 个、热电子加工台 4 个、铜线装配 2 个、退火铜线装配 4 个。单人与多人使用同一套配方。[管网额定流量与损耗](thermal-system.md#铜导热管网)
+
+### R12 在 EMI 中查看可用机器
+
+打开配方页，将鼠标移到底部工作站栏的最后一格。EMI 1.1.24 会在这一格轮换显示放不下的机器，悬停提示列出合并的图标。搅拌类共有 11 台工作站。在显示 9 格的界面上，末格包含 UV 搅拌机、蒸汽搅拌机和大型搅拌机。工作站按配方类别展示，具体配方还需满足机器的加工条件，例如蒸汽搅拌机最高支持 LV 配方。[EMI 官方修复](https://github.com/emilyploszaj/emi/pull/1161) · [Forge 1.20.1 客户端下载](https://modrinth.com/mod/emi/version/Axuu9I9R)
+
+想把搅拌类的 11 台机器并排显示，可以在 EMI 设置里将“配方页最小宽度”从 `176` 调到 `216`，工作站位置选底部，再重新打开配方页。这也适用于 R11 的 EMI 1.1.22。在 R11 实测的默认布局中，滚轮会翻配方页，调宽后才能看到第 10 格的蒸汽搅拌机。
+
+R12 沿用 R11 的 GTSteam Modern JAR 和服务端依赖。玩家包 SHA-256 为 `411baf08d38adaca10b243a7eb66fc1e1a7b6fb27903851e8b5b0698990468e8`。
 
 ### R11 改动与校验
 
@@ -66,13 +74,13 @@ R10 实机从预备原料、工具、蒸汽和结构方块起步，电路、热�
 
 ## 辅助模组
 
-| 用途 | R11 安装内容 | 安装位置 |
+| 用途 | R12 安装内容 | 安装位置 |
 | --- | --- | --- |
 | 连锁采集 | Ore Excavation 1.13.170。默认按住 R 采掘，可在控制设置中搜索 Excavate 改键。 | 客户端和服务端 |
 | 渲染和光影 | Embeddium 0.3.31、Oculus 1.8.0。要使用着色器，可把自选光影包放入实例的 `shaderpacks`。 | 仅客户端 |
 | 手持光源照明 | Sodium Dynamic Lights 1.0.10、Sodium Options API 1.0.10 | 仅客户端 |
 | 内存和加载优化 | FerriteCore 6.0.1、ModernFix 5.27.15 | 客户端和服务端 |
-| 配方、方块信息、中文搜索 | EMI 1.1.22、Jade 11.13.2、通用拼音搜索 4.6.3 | 客户端装三项，服务端装 Jade |
+| 配方、方块信息、中文搜索 | EMI 1.1.24、Jade 11.13.2、通用拼音搜索 4.6.3 | 客户端装三项，服务端装 Jade |
 
 本机 GTSW 1.0.2 使用上述渲染及内存优化组合，连锁采集用 FTB Ultimine 2001.1.8。FTB 对包含其模组的整合包限定了 CurseForge 分发渠道，所以 R4 沿用 Ore Excavation。整合包通过作者的 Modrinth 下载源取得第三方文件。[GTSW 官方发行](https://www.curseforge.com/minecraft/modpacks/stellarisworkshop/files/all) · [FTB 许可](https://feed-the-beast.com/raw/docs/mod-license) · [Ore Excavation 发行版本](https://modrinth.com/mod/ore-excavation/version/Rh4rH5QS)
 

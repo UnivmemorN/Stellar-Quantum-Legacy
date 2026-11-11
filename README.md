@@ -2,7 +2,7 @@
 
 Stellar Quantum Legacy 的蒸汽科技附属模组。模组 ID 为 `stellar_quantum_steam`。
 
-用 Java 17，在 HMCL 或 Prism Launcher 导入玩家包，即可游玩青铜压力、热力酚醛和首枚 MV 电路路线。[下载玩家包 R11](pack/GTSteam-Modern-1.20.1-heat-pipes-r11.mrpack) · [安装与校验](docs/player-pack.md)
+用 Java 17，在 HMCL 或 Prism Launcher 导入玩家包，即可游玩青铜压力、热力酚醛和首枚 MV 电路路线。[下载玩家包 R12](pack/GTSteam-Modern-1.20.1-emi-r12.mrpack) · [安装与校验](docs/player-pack.md)
 
 首张空白酚醛板需要热力蒸馏塔提供粗煤焦油，再由热力化学反应釜固化。取得 MV 后继续用热釜制板。装配机负责压合浸渍基板。热力蒸汽锅炉仍可自由选用。[酚醛板用料与温度](#空白酚醛板的热力制法)
 
@@ -222,7 +222,7 @@ ULV 发射器、传感器、力场发生器和燃料配方均沿用 1.9 参数�
 
 ## 回归测试
 
-R11 使用 Java 17、Minecraft 1.20.1、Forge 47.4.18 和 GTM 7.5.3，单人和专服均默认启用电路替换、青铜压力线和酚醛制板。[下载玩家包 R11](pack/GTSteam-Modern-1.20.1-heat-pipes-r11.mrpack) · [安装说明和校验码](docs/player-pack.md)
+R12 使用 Java 17、Minecraft 1.20.1、Forge 47.4.18 和 GTM 7.5.3，单人和专服均默认启用电路替换、青铜压力线和酚醛制板。[下载玩家包 R12](pack/GTSteam-Modern-1.20.1-emi-r12.mrpack) · [安装说明和校验码](docs/player-pack.md)
 
 R2 保留了早期附属构建 a916fe7。[历史玩家包 R2](pack/GTSteam-Modern-1.20.1-a916fe7-r2.mrpack)
 
