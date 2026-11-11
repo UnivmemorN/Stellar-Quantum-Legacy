@@ -447,6 +447,7 @@
   "block.stellar_quantum_steam.insulated_copper_heat_conductor_quadruple": "隔热铜导热管（四股）",
   "block.stellar_quantum_steam.insulated_copper_heat_conductor_octal": "隔热铜导热管（八股）",
   "block.stellar_quantum_steam.insulated_copper_heat_conductor_hex": "隔热铜导热管（十六股）",
+  "stellar_quantum_steam.heat_pipe.wire_cutter": "用剪线钳右击切换连接。点中心选择当前面，点边缘选择相邻面，点角落选择背面。",
   "stellar_quantum_steam.heat_pipe.tooltip": "流量上限 %1$s HU/t，每格热损耗 %2$s%%，耐温 %3$s K",
   "stellar_quantum_steam.jade.heat.temperature": "温度 %1$s / %2$s K",
   "stellar_quantum_steam.jade.heat.stored": "储存热量 %1$s / %2$s HU",

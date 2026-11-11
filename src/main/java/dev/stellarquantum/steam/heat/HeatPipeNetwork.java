@@ -7,6 +7,7 @@ import dev.stellarquantum.steam.CopperHeatPipeBlock;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -69,7 +70,8 @@ public final class HeatPipeNetwork {
      */
     static Endpoint findEndpoint(Level level, BlockPos startPipe, MetaMachine sourceMachine,
                                  IHeatNode sourceNode, int sourceTemperature, Set<Face> skipped) {
-        if (level == null || startPipe == null) return null;
+        if (!(level instanceof ServerLevel server) || startPipe == null) return null;
+        HeatPipeConnections edits = HeatPipeConnections.get(server);
         int startLoss = segmentLoss(level, startPipe);
         if (!HeatPipeLoss.isUsableRate(startLoss) || !isFlowable(level, startPipe)) return null;
 
@@ -86,11 +88,13 @@ public final class HeatPipeNetwork {
             if (best.get(step.pos) != step) continue;
 
             for (Direction direction : SIDES) {
+                if (edits.isClosed(step.pos, direction)) continue;
                 BlockPos neighbor = step.pos.relative(direction);
                 if (!level.isLoaded(neighbor)) continue;
                 BlockState state = level.getBlockState(neighbor);
 
                 if (state.getBlock() instanceof CopperHeatPipeBlock pipe) {
+                    if (edits.isClosed(neighbor, direction.getOpposite())) continue;
                     int loss = Math.max(0, pipe.lossBasisPoints());
                     if (!HeatPipeLoss.isUsableRate(loss)) continue;
                     int next = step.rate + loss;

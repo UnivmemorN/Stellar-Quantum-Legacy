@@ -447,6 +447,7 @@
   "block.stellar_quantum_steam.insulated_copper_heat_conductor_quadruple": "Insulated Copper Heat Conductor (Quadruple)",
   "block.stellar_quantum_steam.insulated_copper_heat_conductor_octal": "Insulated Copper Heat Conductor (Octal)",
   "block.stellar_quantum_steam.insulated_copper_heat_conductor_hex": "Insulated Copper Heat Conductor (Hex)",
+  "stellar_quantum_steam.heat_pipe.wire_cutter": "Right-click with wire cutters to toggle a connection. Aim at the center for the front, an edge for that side, or a corner for the back.",
   "stellar_quantum_steam.heat_pipe.tooltip": "Maximum flow %1$s HU/t, loss %2$s%% per block, maximum temperature %3$s K.",
   "stellar_quantum_steam.jade.heat.temperature": "Temperature %1$s / %2$s K",
   "stellar_quantum_steam.jade.heat.stored": "Stored heat %1$s / %2$s HU",

@@ -1,10 +1,13 @@
 package dev.stellarquantum.steam.heat;
 
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
+import com.gregtechceu.gtceu.utils.GTUtil;
 
 import dev.stellarquantum.steam.CopperHeatPipeBlock;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -51,7 +54,9 @@ public final class HeatPipeTransfer {
      */
     public static void transferFace(Level level, MetaMachine sourceMachine, HeatContainer source,
                                     BlockPos startPipe, int sourceTemperature, Set<BlockPos> usedPipes) {
-        if (level == null || source == null || startPipe == null) return;
+        if (!(level instanceof ServerLevel server) || source == null || sourceMachine == null || startPipe == null) return;
+        Direction inlet = GTUtil.getFacingToNeighbor(startPipe, sourceMachine.getPos());
+        if (inlet == null || HeatPipeConnections.get(server).isClosed(startPipe, inlet)) return;
         if (HeatPipeNetwork.segmentNominalFlow(level, startPipe) <= 0) return;
 
         Set<HeatPipeNetwork.Face> failed = new HashSet<>();
