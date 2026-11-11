@@ -20,11 +20,11 @@ import java.util.Set;
 /**
  * The phenolic contract and the active-recipe-manager audit.
  *
- * <p>The first test pins every exact id and law of the five new routes, the one superseded native
- * route and the adjacent valid higher-tier routes. The second test proves from the live recipe
+ * <p>The first test pins every exact id and law of the four thermal-chain recipes, both retired assembler
+ * routes and the adjacent valid higher-tier routes. The second test proves from the live recipe
  * manager that the ladder cannot be bypassed: raw coal tar is only a dry-distillation-tower
- * output, resin only comes from the 623 K heat route, the only board routes are the heat cure and
- * thermal curing, every MV empty-board substitute consumes a phenolic board, and
+ * output, resin only comes from the 623 K heat route, the heat cure is the sole board source, every
+ * MV empty-board substitute consumes a phenolic board, and
  * every MV circuit output consumes an MV empty board.</p>
  */
 @GameTestHolder("stellar_quantum_phenolic_lab")

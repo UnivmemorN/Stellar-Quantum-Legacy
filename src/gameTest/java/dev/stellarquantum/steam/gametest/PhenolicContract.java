@@ -198,19 +198,6 @@ final class PhenolicContract {
      * reads the ingredient JSON so a datapack-loaded tag that is temporarily empty still reports
      * its actual tag key instead of being mistaken for a missing gate.
      */
-    static boolean hasNonConsumedTag(GTRecipe recipe, TagKey<Item> tag) {
-        for (Content content : recipe.getInputContents(ItemRecipeCapability.CAP)) {
-            if (content.chance != 0) continue;
-            Ingredient ingredient = ItemRecipeCapability.CAP.of(content.getContent());
-            if (ingredient == null) continue;
-            for (ItemStack stack : ingredient.getItems()) {
-                if (stack.is(tag)) return true;
-            }
-            if (ingredient.toJson().toString().contains(tag.location().toString())) return true;
-        }
-        return false;
-    }
-
     static int fluidInput(GTRecipe recipe, Fluid fluid) {
         for (Content content : recipe.getInputContents(FluidRecipeCapability.CAP)) {
             if (content.getContent() instanceof FluidIngredient ingredient) {
