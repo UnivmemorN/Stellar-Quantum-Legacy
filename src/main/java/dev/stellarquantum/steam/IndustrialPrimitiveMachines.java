@@ -98,21 +98,38 @@ final class IndustrialPrimitiveMachines {
 
     private static List<MultiblockShapeInfo> blastFurnacePreviews(MultiblockMachineDefinition definition) {
         var core = definition.getPatternFactory().get().getPreview(new int[]{1, 1, 1, 1, 1, 1, 1});
-        var expanded = new BlockInfo[13][9][7];
-        for (var side : expanded) {
-            for (var row : side) Arrays.fill(row, BlockInfo.EMPTY);
+        return List.of(
+                new MultiblockShapeInfo(core),
+                blastFurnacePreview(core, true, false),
+                blastFurnacePreview(core, false, true),
+                blastFurnacePreview(core, true, true));
+    }
+
+    private static MultiblockShapeInfo blastFurnacePreview(BlockInfo[][][] core, boolean left, boolean right) {
+        int wingWidth = 4;
+        int coreOffset = left ? wingWidth : 0;
+        int width = coreOffset + core.length + (right ? wingWidth : 0);
+        var expanded = new BlockInfo[width][core[0].length][core[0][0].length];
+        for (var plane : expanded) {
+            for (var row : plane) Arrays.fill(row, BlockInfo.EMPTY);
         }
-        System.arraycopy(core, 0, expanded, 4, core.length);
-        for (int x = 0; x < 4; x++) {
+        System.arraycopy(core, 0, expanded, coreOffset, core.length);
+        if (left) addWingToPreview(expanded, 0, true);
+        if (right) addWingToPreview(expanded, coreOffset + core.length, false);
+        return new MultiblockShapeInfo(expanded);
+    }
+
+    private static void addWingToPreview(BlockInfo[][][] preview, int offset, boolean left) {
+        for (int depth = 1; depth <= 3; depth++) {
+            int z = depth + 1; // The controller sits on the second aisle of the core.
             for (int y = 0; y < 6; y++) {
-                for (int depth = 2; depth <= 4; depth++) {
-                    var left = IndustrialPrimitiveMachine.wingBlock(true, x, y, depth);
-                    var right = IndustrialPrimitiveMachine.wingBlock(false, x, y, depth);
-                    if (left != null) expanded[x][y][depth + 1] = BlockInfo.fromBlockState(left.defaultBlockState());
-                    if (right != null) expanded[x + 9][y][depth + 1] = BlockInfo.fromBlockState(right.defaultBlockState());
+                for (int x = 0; x < 4; x++) {
+                    var block = IndustrialPrimitiveMachine.wingBlock(left, x, y, depth);
+                    if (block != null) {
+                        preview[offset + x][y][z] = BlockInfo.fromBlockState(block.defaultBlockState());
+                    }
                 }
             }
         }
-        return List.of(new MultiblockShapeInfo(core), new MultiblockShapeInfo(expanded));
     }
 }

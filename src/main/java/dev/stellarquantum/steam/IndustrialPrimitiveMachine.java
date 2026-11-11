@@ -27,13 +27,14 @@ public final class IndustrialPrimitiveMachine extends WorkableMultiblockMachine
     private static final int MIN_TEMP = 300;
     private static final int MAX_TEMP = 1500;
 
-    // Each optional blast-furnace wing has three four-wide slices, read from bottom to top.
-    // The two outside slices match, while the centre contains the pipe connection.
+    // Canonical wing: three four-wide slices, read from bottom to top; the centre holds the pipe.
+    // The right wing reads this same layout from its inner edge, so the two sides are mirror images.
     private static final String[][] LEFT_WING = {
             {"FFFP", "PPP ", " P  ", " P  ", " P  ", " P  "},
             {"FFFP", "P PB", "P P ", "P P ", "P P ", "P P "}
     };
-    private static final String[][] RIGHT_WING = {
+    // Pre-R13 right wing, kept so blast furnaces built with the old layout still form.
+    private static final String[][] RIGHT_WING_LEGACY = {
             {"FBBB", " PPP", "  P ", "  P ", "  P ", "  P "},
             {"FBBB", "BB P", " P P", " P P", " P P", " P P"}
     };
@@ -126,8 +127,17 @@ public final class IndustrialPrimitiveMachine extends WorkableMultiblockMachine
     }
 
     static Block wingBlock(boolean left, int x, int y, int depth) {
-        String[][] shape = left ? LEFT_WING : RIGHT_WING;
-        return switch (shape[depth == 3 ? 1 : 0][y].charAt(x)) {
+        int column = left ? x : 3 - x;
+        return wingMaterial(LEFT_WING[depth == 2 ? 1 : 0][y].charAt(column));
+    }
+
+    private static Block legacyWingBlock(boolean left, int x, int y, int depth) {
+        String[][] shape = left ? LEFT_WING : RIGHT_WING_LEGACY;
+        return wingMaterial(shape[depth == 3 ? 1 : 0][y].charAt(x));
+    }
+
+    private static Block wingMaterial(char symbol) {
+        return switch (symbol) {
             case 'F' -> GTBlocks.FIREBOX_STEEL.get();
             case 'P' -> SteamCeramics.GALVANIZED_PORCELAIN_TILES.get();
             case 'B' -> GTBlocks.CASING_STEEL_PIPE.get();
@@ -136,11 +146,17 @@ public final class IndustrialPrimitiveMachine extends WorkableMultiblockMachine
     }
 
     private boolean hasWing(boolean left) {
+        return hasWing(left, false) || hasWing(left, true);
+    }
+
+    private boolean hasWing(boolean left, boolean legacy) {
         int sideOffset = left ? -6 : 3;
-        for (int depth = 2; depth <= 4; depth++) {
+        int firstDepth = legacy ? 2 : 1;
+        for (int depth = firstDepth; depth <= firstDepth + 2; depth++) {
             for (int y = 0; y < 6; y++) {
                 for (int x = 0; x < 4; x++) {
-                    Block expected = wingBlock(left, x, y, depth);
+                    Block expected = legacy ? legacyWingBlock(left, x, y, depth)
+                            : wingBlock(left, x, y, depth);
                     if (expected == null) continue;
                     var pos = relativePosition(sideOffset + x, y - 1, depth);
                     if (!getLevel().hasChunkAt(pos) || !getLevel().getBlockState(pos).is(expected)) return false;
