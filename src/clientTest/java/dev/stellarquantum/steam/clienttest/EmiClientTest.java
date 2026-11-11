@@ -594,6 +594,15 @@ public final class EmiClientTest {
             checkPages(minecraft, diagnostics, "gtceu:primitive_blast_furnace",
                     "primitive_blast_furnace/steel_ingot_from_sugar_coal");
             checkPages(minecraft, diagnostics, "gtceu:mixer", "mixer/bone_ceramic_clay");
+            var mixerCategory = manager.getRecipe(id("mixer/bone_ceramic_clay")).getCategory();
+            var steamMixer = SteamMachines.STEAM_MIXER.getId();
+            if (manager.getWorkstations(mixerCategory).stream()
+                    .flatMap(ingredient -> ingredient.getEmiStacks().stream())
+                    .noneMatch(stack -> stack.getId().equals(steamMixer))) {
+                throw new AssertionError(steamMixer + " missing from workstations of " + mixerCategory.getId());
+            }
+            diagnostics.append("Verified ").append(steamMixer).append(" in workstations of ")
+                    .append(mixerCategory.getId()).append('\n');
             checkPages(minecraft, diagnostics, "gtceu:sifter", "gtceu:sifter/gravel_sifting");
             checkPages(minecraft, diagnostics, "gtceu:lathe", "gtceu:lathe/lathe_planks");
             checkPages(minecraft, diagnostics, "gtceu:bender", "gtceu:bender/bucket");

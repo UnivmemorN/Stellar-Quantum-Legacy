@@ -26,8 +26,25 @@ minecraft.runs.create('emiTestClient') {
     }
 }
 
+def checkPlayerEmiVersion = tasks.register('checkPlayerEmiVersion') {
+    group = 'verification'
+    description = 'Verifies the player Modrinth pack references the expected EMI mod version'
+    def manifestFile = file('pack/modrinth.index.json')
+    inputs.file(manifestFile)
+    inputs.property('emiVersion', project.property('emi_version'))
+    doLast {
+        def manifest = new groovy.json.JsonSlurper().parse(manifestFile)
+        def expected = 'mods/emi-' + project.property('emi_version') + '+forge.jar'
+        def pattern = ~/mods\/emi-\d[^\/]*\.jar/
+        def actual = manifest.files*.path.findAll { it ==~ pattern }
+        if (actual != [expected]) {
+            throw new GradleException("EMI version check failed. Expected ${expected} in pack/modrinth.index.json, found ${actual}")
+        }
+    }
+}
+
 def prepareEmiTestWorld = tasks.register('prepareEmiTestWorld') {
-    dependsOn 'runGameTestServer'
+    dependsOn checkPlayerEmiVersion, 'runGameTestServer'
     doLast {
         def seed = file("run/gameTestServer/${gameTestWorld}/level.dat")
         if (!seed.isFile()) throw new GradleException("GameTest did not produce ${seed}")
@@ -44,6 +61,11 @@ def prepareEmiTestWorld = tasks.register('prepareEmiTestWorld') {
 tasks.matching { it.name == 'prepareRunEmiTestClient' }.configureEach {
     dependsOn 'createSrgToMcp', prepareEmiTestWorld
 }
+// Abort on a pack mismatch before launching the shared GameTest seed server.
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    mustRunAfter checkPlayerEmiVersion
+}
+
 tasks.matching { it.name == 'runEmiTestClient' }.configureEach {
     dependsOn prepareEmiTestWorld
     // Also covers startup failures before the client test class can receive ticks.
