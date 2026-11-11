@@ -1,8 +1,8 @@
-# GTSteam Modern 玩家包 R13
+# GTSteam Modern 玩家包 R14
 
-使用 Java 17、Minecraft 1.20.1 和 Forge 47.4.18。下载后，在 HMCL 或 Prism Launcher 中导入文件。多人游戏请使用同一版包。[下载玩家包 R13](../pack/GTSteam-Modern-1.20.1-blast-furnace-r13.mrpack)
+使用 Java 17、Minecraft 1.20.1 和 Forge 47.4.18。下载后，在 HMCL 或 Prism Launcher 中导入文件。多人游戏请使用同一版包。[下载玩家包 R14](../pack/GTSteam-Modern-1.20.1-furnace-limits-r14.mrpack)
 
-R13 使用 GTM 7.5.3，默认启用电路替换、青铜压力线和酚醛制板。已有 R12 实例可解压 R13 的 `.mrpack`，用 `overrides/mods/gtsteam-modern-1.20.1-r13.jar` 替换客户端和服务端 `mods` 中的旧附属 JAR。如果从 R11 升级，客户端还需把 EMI 1.1.22 换成 1.1.24 的 Forge 1.20.1 版。仓库是私有的，可以直接把玩家包文件发给朋友。[R12 玩家包](../pack/GTSteam-Modern-1.20.1-emi-r12.mrpack) · [R11 玩家包](../pack/GTSteam-Modern-1.20.1-heat-pipes-r11.mrpack) · [历史玩家包 R10](../pack/GTSteam-Modern-1.20.1-phenolic-r10.mrpack) · [R9](../pack/GTSteam-Modern-1.20.1-thermal-models-r9.mrpack) · [R8](../pack/GTSteam-Modern-1.20.1-pressure-tips-r8.mrpack) · [R7](../pack/GTSteam-Modern-1.20.1-thermal-diagnostics-r7.mrpack) · [R6](../pack/GTSteam-Modern-1.20.1-electric-r6.mrpack) · [R5](../pack/GTSteam-Modern-1.20.1-electric-r5.mrpack) · [R4](../pack/GTSteam-Modern-1.20.1-copper-r4.mrpack) · [R3](../pack/GTSteam-Modern-1.20.1-e891981-r3.mrpack) · [R2](../pack/GTSteam-Modern-1.20.1-a916fe7-r2.mrpack)
+R14 使用 GTM 7.5.3，默认启用电路替换、青铜压力线和酚醛制板。已有 R12 或 R13 实例可解压 R14 的 `.mrpack`，用 `overrides/mods/gtsteam-modern-1.20.1-r14.jar` 替换客户端和服务端 `mods` 中的旧附属 JAR。如果从 R11 升级，客户端还需把 EMI 1.1.22 换成 1.1.24 的 Forge 1.20.1 版。仓库是私有的，可以直接把玩家包文件发给朋友。[R13 玩家包](../pack/GTSteam-Modern-1.20.1-blast-furnace-r13.mrpack) · [R12 玩家包](../pack/GTSteam-Modern-1.20.1-emi-r12.mrpack) · [R11 玩家包](../pack/GTSteam-Modern-1.20.1-heat-pipes-r11.mrpack) · [历史玩家包 R10](../pack/GTSteam-Modern-1.20.1-phenolic-r10.mrpack) · [R9](../pack/GTSteam-Modern-1.20.1-thermal-models-r9.mrpack) · [R8](../pack/GTSteam-Modern-1.20.1-pressure-tips-r8.mrpack) · [R7](../pack/GTSteam-Modern-1.20.1-thermal-diagnostics-r7.mrpack) · [R6](../pack/GTSteam-Modern-1.20.1-electric-r6.mrpack) · [R5](../pack/GTSteam-Modern-1.20.1-electric-r5.mrpack) · [R4](../pack/GTSteam-Modern-1.20.1-copper-r4.mrpack) · [R3](../pack/GTSteam-Modern-1.20.1-e891981-r3.mrpack) · [R2](../pack/GTSteam-Modern-1.20.1-a916fe7-r2.mrpack)
 
 新开局先用热力蒸馏塔干馏煤或褐煤，再用热力化学反应釜制树脂、固化首张空白酚醛板。取得 MV 后继续在热釜中固化空白板。热力蒸汽锅炉可按需建造。[各步用料与温度](../README.md#空白酚醛板的热力制法)
 
@@ -11,6 +11,20 @@ R13 使用 GTM 7.5.3，默认启用电路替换、青铜压力线和酚醛制板
 R6 的 ULV–UV 九档电加热器均可在工作台制作。LV、MV、HV、EV、IV 沿用有旧版出处的五条配方。ULV、LuV、ZPM、UV 使用相同布局和对应档位的材料，四台的物品提示均注明“移植补方”。[各档用料与接法](thermal-system.md#电加热器)
 
 R4 新增五种管径的普通铜导热管和对应的隔热管。青铜研磨机现在每研磨 1 个生橡胶沉淀锭就产出 3 份生橡胶粉。真空管组件每批产量为手工 1 个、热电子加工台 4 个、铜线装配 2 个、退火铜线装配 4 个。单人与多人使用同一套配方。[管网额定流量与损耗](thermal-system.md#铜导热管网)
+
+### R14 工业级土高炉的温度上限
+
+| 成型的附属炉 | 持续加工时每 20 tick 升温 | 工作温度上限 | 基础 800 tick 配方在上限开工的耗时 |
+| --- | --- | --- | --- |
+| 0 座 | 1 K | 700 K | 512 tick |
+| 1 座 | 2 K | 1100 K | 327 tick |
+| 2 座 | 3 K | 1500 K | 209 tick |
+
+控制器显示当前炉温和工作温度上限。运行中拆掉附属炉后，最多 20 tick 会更新座数。若炉温超过新上限，就按停工时的速度逐 tick 散热，到新上限为止。到达上限后照常炼钢。装回附属炉后，持续加工即可重新升温。停工时炉温继续降至 300 K。每批开工时按当时的实际炉温计算耗时，已开始的一批按原定耗时完成。
+
+三座实机从 300 K 连续用锻铁和煤炼钢，均在约 8000 个游戏 tick（20 TPS 时约 6 分 40 秒）达到各自上限。上表记录的是满温开工到产出钢锭的实测时间，每批得到 1 个钢锭和 2 小撮黑灰。
+
+R14 玩家包 SHA-256 为 `aa5990babd0c2b37d7e5c2e3ab74ff08cdef2b6b0a717aaa46a240bc9d280462`。
 
 ### R13 工业级土高炉
 
@@ -83,7 +97,7 @@ R10 实机从预备原料、工具、蒸汽和结构方块起步，电路、热�
 
 ## 辅助模组
 
-| 用途 | R13 安装内容 | 安装位置 |
+| 用途 | R14 安装内容 | 安装位置 |
 | --- | --- | --- |
 | 连锁采集 | Ore Excavation 1.13.170。默认按住 R 采掘，可在控制设置中搜索 Excavate 改键。 | 客户端和服务端 |
 | 渲染和光影 | Embeddium 0.3.31、Oculus 1.8.0。要使用着色器，可把自选光影包放入实例的 `shaderpacks`。 | 仅客户端 |

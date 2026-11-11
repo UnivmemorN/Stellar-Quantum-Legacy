@@ -1,9 +1,9 @@
 {
   "formatVersion": 1,
   "game": "minecraft",
-  "versionId": "0.1.0-dev-blast-furnace-r13",
+  "versionId": "0.1.0-dev-furnace-limits-r14",
   "name": "GTSteam Modern",
-  "summary": "Industrial primitive blast furnaces can build mirrored auxiliary furnaces and accumulate heat while smelting.",
+  "summary": "The industrial primitive blast furnace reaches 700, 1100 or 1500 K with zero, one or two auxiliary furnaces.",
   "files": [
     {
       "path": "mods/gtceu-1.20.1-7.5.3.jar",

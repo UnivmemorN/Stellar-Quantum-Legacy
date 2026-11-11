@@ -2,7 +2,7 @@
 
 Stellar Quantum Legacy 的蒸汽科技附属模组。模组 ID 为 `stellar_quantum_steam`。
 
-用 Java 17，在 HMCL 或 Prism Launcher 导入玩家包，即可游玩青铜压力、热力酚醛和首枚 MV 电路路线。[下载玩家包 R13](pack/GTSteam-Modern-1.20.1-blast-furnace-r13.mrpack) · [安装与校验](docs/player-pack.md)
+用 Java 17，在 HMCL 或 Prism Launcher 导入玩家包，即可游玩青铜压力、热力酚醛和首枚 MV 电路路线。[下载玩家包 R14](pack/GTSteam-Modern-1.20.1-furnace-limits-r14.mrpack) · [安装与校验](docs/player-pack.md)
 
 首张空白酚醛板需要热力蒸馏塔提供粗煤焦油，再由热力化学反应釜固化。取得 MV 后继续用热釜制板。装配机负责压合浸渍基板。热力蒸汽锅炉仍可自由选用。[酚醛板用料与温度](#空白酚醛板的热力制法)
 
@@ -113,9 +113,9 @@ GTSteam 1.9 中有五种多方块用镀锌瓷瓦砖砌炉体，全部属于原�
 | 砖窑 `brick_kiln` | 每批用 16 个粘土球、压缩焦炉粘土或压缩耐火粘土，产出对应的 16 块砖。木炭烧 100 tick，煤烧 150 tick。 |
 | 原始熔炉 `primitive_furnace` | 在燃料槽放入木棍、煤等固体燃料。1 根木棍提供 400 个工作 tick，圆石烧成石头每件用 64 tick。 |
 | 工业级焦炉 `industrial_coke_oven` | 冷炉用 1 煤在 900 tick 后产出 1 焦炭和 500 mB 杂酚油。炉身可搭 1–8 段，每高出初始 300 K 满 200 K，下一批工时乘 0.8。 |
-| 工业级土高炉 `industrial_primitive_blast_furnace` | 向物品输入总线放入 1 锻铁锭和 2 煤，冷炉加工 800 tick，得到 1 钢锭和 2 小撮黑灰。连续工作时，裸炉、单附属、双附属每 20 tick 分别升 1、2、3 K，停工散热。每比 300 K 高满 200 K，下一批工时再乘 0.8，上限 1500 K。 |
+| 工业级土高炉 `industrial_primitive_blast_furnace` | 向物品输入总线放入 1 锻铁锭和 2 煤，冷炉加工 800 tick，得到 1 钢锭和 2 小撮黑灰。连续加工时，裸炉每 20 tick 升 1 K，最高 700 K。单附属升 2 K，最高 1100 K。双附属升 3 K，最高 1500 K。每比 300 K 高满 200 K，新开工的配方耗时再乘 0.8。 |
 
-工业级土高炉的 EMI 结构页可以切换主炉、单侧两种和双侧四张蓝图。每座附属炉另需 9 个钢火箱、27 块镀锌瓷瓦砖和 1 个钢管道方块。两座左右镜像，钢管道贴主炉侧壁，和控制器同高，在正面往里数两格。成型后打开控制器查看附属炉数量，加装或拆除后最多等 20 tick 刷新。旧玩家包已搭好的完整附属炉也会继续计数。
+工业级土高炉的 EMI 结构页可以切换主炉、单侧两种和双侧四张蓝图。每座附属炉另需 9 个钢火箱、27 块镀锌瓷瓦砖和 1 个钢管道方块。两座左右镜像，钢管道贴主炉侧壁，和控制器同高，在正面往里数两格。成型后打开控制器查看附属炉数量，加装或拆除后最多等 20 tick 刷新。控制器显示当前炉温和对应座数的温度上限。加工中拆除附属炉后，若炉温高于新上限，会按停工时的速度逐 tick 降到新上限并保持。停工后继续降至 300 K。旧玩家包已搭好的完整附属炉也会继续计数。
 
 三个小窑的控制器配方均在四角放镀锌瓷瓦砖，中央放扳手。合金窑四边各放一桶岩浆，合成后返还四只空桶。砖窑四边放钢框架，原始熔炉四边放熔炉。原始仓由箱子、瓷瓦砖、锤和扳手合成，两种工具的左右位置决定输入或输出。仓口朝向外部容器，每 5 tick 搬运一次。[1.9 控制器和原始仓配方](https://github.com/GTQT/GregTech-SteamTech/blob/ccbb394cfc155b8df24cff064cfa9c75ed7af9c1/src/main/java/meowmel/gtsteam/loader/recipes/MachineRecipes.java#L301-L334)
 
@@ -224,7 +224,7 @@ ULV 发射器、传感器、力场发生器和燃料配方均沿用 1.9 参数�
 
 ## 回归测试
 
-R13 使用 Java 17、Minecraft 1.20.1、Forge 47.4.18 和 GTM 7.5.3，单人和专服均默认启用电路替换、青铜压力线和酚醛制板。[下载玩家包 R13](pack/GTSteam-Modern-1.20.1-blast-furnace-r13.mrpack) · [安装说明和校验码](docs/player-pack.md)
+R14 使用 Java 17、Minecraft 1.20.1、Forge 47.4.18 和 GTM 7.5.3，单人和专服均默认启用电路替换、青铜压力线和酚醛制板。[下载玩家包 R14](pack/GTSteam-Modern-1.20.1-furnace-limits-r14.mrpack) · [安装说明和校验码](docs/player-pack.md)
 
 R2 保留了早期附属构建 a916fe7。[历史玩家包 R2](pack/GTSteam-Modern-1.20.1-a916fe7-r2.mrpack)
 
