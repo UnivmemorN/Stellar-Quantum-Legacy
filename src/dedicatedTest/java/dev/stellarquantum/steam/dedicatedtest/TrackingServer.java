@@ -275,6 +275,7 @@ public final class TrackingServer {
                 phase = Phase.WAIT_FOR_INITIAL_OBSERVATION;
             }
             case WAIT_FOR_INITIAL_OBSERVATION -> {
+                HeatDiagnosticsFixture.tickPipeCut(level, controller, player);
                 if (TrackingProtocol.has("client-initial")) {
                     phase = Phase.WAIT_FOR_CHUNK_UNLOAD;
                     targetUnwatched = false;

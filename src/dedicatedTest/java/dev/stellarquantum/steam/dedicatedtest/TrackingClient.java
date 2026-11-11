@@ -160,6 +160,9 @@ public final class TrackingClient {
             if (phase == Phase.OBSERVE_RELOADED_STATE && !TrackingProtocol.has("server-return")) {
                 return;
             }
+            if (phase == Phase.OBSERVE_INITIAL_STATE && !HeatDiagnosticsFixture.observePipeArms(minecraft.level, position)) {
+                return;
+            }
             if (HeatDiagnosticsTracking.ready(minecraft, position, phase == Phase.OBSERVE_RELOADED_STATE)) {
                 observeMachineAndJade(minecraft, position);
             }
