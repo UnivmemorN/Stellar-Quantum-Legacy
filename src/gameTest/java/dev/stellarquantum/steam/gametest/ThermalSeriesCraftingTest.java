@@ -1,12 +1,17 @@
 package dev.stellarquantum.steam.gametest;
 
 import com.gregtechceu.gtceu.GTCEu;
+import com.gregtechceu.gtceu.api.capability.recipe.ItemRecipeCapability;
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
+import com.gregtechceu.gtceu.api.recipe.GTRecipe;
+import com.gregtechceu.gtceu.api.recipe.content.Content;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
 import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
 import com.gregtechceu.gtceu.common.data.GTBlocks;
 import com.gregtechceu.gtceu.common.data.GTMachines;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
+import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
+import com.gregtechceu.gtceu.common.item.IntCircuitBehaviour;
 import com.gregtechceu.gtceu.data.recipe.CustomTags;
 import dev.stellarquantum.steam.HeatSourceProfile;
 import dev.stellarquantum.steam.SteamMachines;
@@ -37,8 +42,10 @@ import java.util.List;
  * <p>Every one of the 36 source definitions is crafted through the live
  * {@link net.minecraft.world.item.crafting.RecipeManager} with a real 3x3
  * {@link TransientCraftingContainer}, real wrench-tag and material-form tag stacks, and the
- * matching native bronze (ordinary) or steel (dense) small boiler as donor. The same is done for
- * both thermal controllers. The eighteen heat hatch tiers were the documented 1.9 gap; the
+ * matching native bronze (ordinary) or steel (dense) small boiler as donor. A dense source uses
+ * the six native GTM {@code plateDense} body plates plus one {@code plateDense} copper, and the
+ * obsolete double-plate grid must match no loaded recipe at all. The same is done for both
+ * thermal controllers. The eighteen heat hatch tiers were the documented 1.9 gap; the
  * survival-access batch now supplies one shaped workbench recipe for every tier, so the hatch
  * checks assert the real loaded recipes through the same recipe manager instead of an absence.
  * The presence checks resolve each recipe by its actual output item, so data-driven and Java-built
@@ -68,7 +75,7 @@ public final class ThermalSeriesCraftingTest {
                         HeatSourceProfile.Kind.COAL, HeatSourceProfile.Kind.LAVA,
                         HeatSourceProfile.Kind.SOLAR }) {
                     var definition = HeatSourceTestSupport.definitions(kind, dense)[tier - 1];
-                    TagPrefix prefix = dense ? TagPrefix.plateDouble : TagPrefix.plate;
+                    TagPrefix prefix = dense ? TagPrefix.plateDense : TagPrefix.plate;
                     ItemStack plate = tagStack(helper, prefix, material);
                     ItemStack copper = tagStack(helper, prefix, GTMaterials.Copper);
                     ItemStack donor = switch (kind) {
@@ -98,7 +105,42 @@ public final class ThermalSeriesCraftingTest {
                     // as a damaged crafting remainder, exactly like the native GTM tool behavior.
                     assertSourceLeftovers(helper, recipe, grid,
                             "The " + definition.getId() + " recipe");
+                    if (dense) {
+                        assertObsoleteDoublePlateGridRejected(helper, grid, material,
+                                definition.getId().getPath());
+                    }
                 }
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = HeatTestRig.TEMPLATE, timeoutTicks = 200)
+    public static void fourteenNativeDensePlateBenderRecipes(GameTestHelper helper) {
+        var materials = new ArrayList<>(List.of(MATERIALS));
+        materials.add(GTMaterials.Copper);
+        for (Material material : materials) {
+            for (TagPrefix form : new TagPrefix[] { TagPrefix.ingot, TagPrefix.plate }) {
+                String formName = form == TagPrefix.ingot ? "ingot" : "plate";
+                ResourceLocation id = GTCEu.id("bender/bend_" + material.getName() + "_" + formName +
+                        "_to_dense_plate");
+                var loaded = helper.getLevel().getRecipeManager().byKey(id).orElse(null);
+                helper.assertTrue(loaded instanceof GTRecipe,
+                        "Missing native GTM bender recipe " + id);
+                GTRecipe recipe = (GTRecipe) loaded;
+                helper.assertTrue(recipe.getType() == GTRecipeTypes.BENDER_RECIPES,
+                        id + " must use the bender recipe type, found " + recipe.getType());
+                Item input = tagStack(helper, form, material).getItem();
+                helper.assertTrue(CoalTestRig.inputItem(recipe, input) == 9,
+                        id + " must consume nine " + formName + " of " + material.getName() +
+                                ", found " + CoalTestRig.inputItem(recipe, input));
+                Item densePlate = tagStack(helper, TagPrefix.plateDense, material).getItem();
+                helper.assertTrue(CoalTestRig.outputItem(recipe, densePlate) == 1,
+                        id + " must output one dense plate of " + material.getName() + ", found " +
+                                CoalTestRig.outputItem(recipe, densePlate));
+                assertDensePlateCircuit(helper, id, recipe);
+                helper.assertTrue(recipe.getInputEUt().getTotalEU() == 96,
+                        id + " must run at 96 EU/t, found " + recipe.getInputEUt().getTotalEU());
             }
         }
         helper.succeed();
@@ -321,6 +363,40 @@ public final class ThermalSeriesCraftingTest {
                         ", leftover " + left);
             }
         }
+    }
+
+    private static void assertObsoleteDoublePlateGridRejected(GameTestHelper helper,
+            TransientCraftingContainer grid, Material material, String machinePath) {
+        ItemStack doublePlate = tagStack(helper, TagPrefix.plateDouble, material);
+        ItemStack doubleCopper = tagStack(helper, TagPrefix.plateDouble, GTMaterials.Copper);
+        for (int slot : new int[] { 0, 2, 3, 5, 6, 8 }) {
+            grid.setItem(slot, doublePlate.copy());
+        }
+        grid.setItem(1, doubleCopper.copy());
+        helper.assertTrue(helper.getLevel().getRecipeManager()
+                        .getRecipeFor(RecipeType.CRAFTING, grid, helper.getLevel()).isEmpty(),
+                "The obsolete double plate grid must not craft " + machinePath + " through any recipe");
+    }
+
+    /**
+     * Dense plates are bent with circuit 9: exactly one integrated circuit whose {@code chance == 0}
+     * keeps it in the bender and whose NBT configuration is 9.
+     */
+    private static void assertDensePlateCircuit(GameTestHelper helper, ResourceLocation id,
+            GTRecipe recipe) {
+        boolean found = false;
+        for (Content content : recipe.getInputContents(ItemRecipeCapability.CAP)) {
+            Ingredient ingredient = ItemRecipeCapability.CAP.of(content.getContent());
+            for (ItemStack stack : ingredient.getItems()) {
+                if (IntCircuitBehaviour.isIntegratedCircuit(stack) &&
+                        IntCircuitBehaviour.getCircuitConfiguration(stack) == 9) {
+                    helper.assertTrue(content.chance == 0,
+                            id + " must keep circuit 9 unconsumed, found chance " + content.chance);
+                    found = true;
+                }
+            }
+        }
+        helper.assertTrue(found, id + " must select circuit 9 as its non-consumed catalyst");
     }
 
     private static ItemStack tagStack(GameTestHelper helper, TagPrefix prefix, Material material) {

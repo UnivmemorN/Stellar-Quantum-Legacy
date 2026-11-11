@@ -34,8 +34,8 @@ import java.util.function.Consumer;
  * P w P
  * P H P
  * </pre>
- * <p>where {@code P} is the source material plate (ordinary sources) or double plate (dense
- * sources), {@code C} is the copper plate / double plate, {@code w} is the wrench tool and
+ * <p>where {@code P} is the source material plate (ordinary sources) or dense plate (dense
+ * sources), {@code C} is the copper plate / dense plate, {@code w} is the wrench tool and
  * {@code H} is the matching native bronze (ordinary) or steel (dense) small boiler: solid fuel for
  * coal, liquid fuel for lava and solar for the solar source. Recipe ids equal the machine ids
  * ({@code coal_combustor_lead}, {@code dense_lava_combustor_titanium}, ...), which is what the
@@ -239,8 +239,8 @@ final class ThermalCrafting {
         VanillaRecipeHelper.addShapedRecipe(provider, id("dense_" + baseId),
                 dense.asStack(),
                 "PCP", "PwP", "PHP",
-                'P', material(TagPrefix.plateDouble, material),
-                'C', material(TagPrefix.plateDouble, GTMaterials.Copper),
+                'P', material(TagPrefix.plateDense, material),
+                'C', material(TagPrefix.plateDense, GTMaterials.Copper),
                 'w', wrench(),
                 'H', boiler.right().asStack());
     }
