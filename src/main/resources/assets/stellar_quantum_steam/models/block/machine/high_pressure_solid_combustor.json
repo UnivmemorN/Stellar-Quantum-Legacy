@@ -1,5 +1,19 @@
 {
   "parent": "minecraft:block/block",
+  "dynamic_renders": [
+    {
+      "type": "gtceu:boiler_multi_parts",
+      "casing_block": {
+        "Name": "stellar_quantum_steam:high_pressure_tank"
+      },
+      "firebox_active": {
+        "Name": "stellar_quantum_steam:item_firebox"
+      },
+      "firebox_idle": {
+        "Name": "stellar_quantum_steam:item_firebox"
+      }
+    }
+  ],
   "loader": "gtceu:machine",
   "machine": "stellar_quantum_steam:high_pressure_solid_combustor",
   "texture_overrides": {

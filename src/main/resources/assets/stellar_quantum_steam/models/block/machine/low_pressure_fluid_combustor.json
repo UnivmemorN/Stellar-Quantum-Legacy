@@ -1,9 +1,23 @@
 {
   "parent": "minecraft:block/block",
+  "dynamic_renders": [
+    {
+      "type": "gtceu:boiler_multi_parts",
+      "casing_block": {
+        "Name": "stellar_quantum_steam:low_pressure_tank"
+      },
+      "firebox_active": {
+        "Name": "stellar_quantum_steam:fluid_firebox"
+      },
+      "firebox_idle": {
+        "Name": "stellar_quantum_steam:fluid_firebox"
+      }
+    }
+  ],
   "loader": "gtceu:machine",
   "machine": "stellar_quantum_steam:low_pressure_fluid_combustor",
   "texture_overrides": {
-    "all": "gtceu:block/casings/solid/machine_casing_solid_steel"
+    "all": "gtceu:block/casings/solid/machine_casing_bronze_plated_bricks"
   },
   "variants": {
     "is_formed=false,recipe_logic_status=idle": {

@@ -36,24 +36,24 @@ import java.util.function.Supplier;
 public enum IndustrialCombustorProfile {
 
     BRONZE("large_bronze_combustor", 1200, 1073, 200, false, false,
-            GTBlocks.CASING_BRONZE_BRICKS, GTBlocks.FIREBOX_BRONZE,
+            PartCasing.STEAM, GTBlocks.FIREBOX_BRONZE,
             GTBlocks.CASING_BRONZE_PIPE, null),
     STEEL("large_steel_combustor", 1800, 1273, 150, false, false,
-            GTBlocks.CASING_STEEL_SOLID, GTBlocks.FIREBOX_STEEL,
+            PartCasing.THERMAL, GTBlocks.FIREBOX_STEEL,
             GTBlocks.CASING_STEEL_PIPE, null),
     TITANIUM("large_titanium_combustor", 3600, 1473, 120, false, false,
-            GTBlocks.CASING_TITANIUM_STABLE, GTBlocks.FIREBOX_TITANIUM,
+            PartCasing.TITANIUM, GTBlocks.FIREBOX_TITANIUM,
             GTBlocks.CASING_TITANIUM_PIPE, null),
     TUNGSTENSTEEL("large_tungstensteel_combustor", 7200, 1673, 100, false, false,
-            GTBlocks.CASING_TUNGSTENSTEEL_ROBUST, GTBlocks.FIREBOX_TUNGSTENSTEEL,
+            PartCasing.TUNGSTENSTEEL, GTBlocks.FIREBOX_TUNGSTENSTEEL,
             GTBlocks.CASING_TUNGSTENSTEEL_PIPE, null),
     // Source CombustionCombustor uses CombustorType.TITANIUM and the regular engine intake.
     COMBUSTION("combustion_combustor", 3600, 1473, 120, true, false,
-            GTBlocks.CASING_TITANIUM_STABLE, GTBlocks.FIREBOX_TITANIUM,
+            PartCasing.TITANIUM, GTBlocks.FIREBOX_TITANIUM,
             GTBlocks.CASING_TITANIUM_PIPE, GTBlocks.CASING_ENGINE_INTAKE),
     // Source ExtremeCombustionCombustor uses CombustorType.TUNGSTENSTEEL and the extreme intake.
     EXTREME_COMBUSTION("extreme_combustion_combustor", 7200, 1673, 100, true, true,
-            GTBlocks.CASING_TUNGSTENSTEEL_ROBUST, GTBlocks.FIREBOX_TUNGSTENSTEEL,
+            PartCasing.TUNGSTENSTEEL, GTBlocks.FIREBOX_TUNGSTENSTEEL,
             GTBlocks.CASING_TUNGSTENSTEEL_PIPE, GTBlocks.CASING_EXTREME_ENGINE_INTAKE);
 
     private final String id;
@@ -62,7 +62,7 @@ public enum IndustrialCombustorProfile {
     private final int runtimeBoostPercent;
     private final boolean fuelEngine;
     private final boolean extreme;
-    private final Supplier<? extends Block> casing;
+    private final PartCasing partCasing;
     private final Supplier<? extends Block> firebox;
     private final Supplier<? extends Block> pipe;
     /** {@code null} for the four large combustors, which have no intake casing. */
@@ -70,7 +70,7 @@ public enum IndustrialCombustorProfile {
 
     IndustrialCombustorProfile(String id, int heatPerTick, int maxTemperature,
                                int runtimeBoostPercent, boolean fuelEngine, boolean extreme,
-                               Supplier<? extends Block> casing, Supplier<? extends Block> firebox,
+                               PartCasing partCasing, Supplier<? extends Block> firebox,
                                Supplier<? extends Block> pipe, Supplier<? extends Block> intake) {
         this.id = id;
         this.heatPerTick = heatPerTick;
@@ -78,7 +78,7 @@ public enum IndustrialCombustorProfile {
         this.runtimeBoostPercent = runtimeBoostPercent;
         this.fuelEngine = fuelEngine;
         this.extreme = extreme;
-        this.casing = casing;
+        this.partCasing = partCasing;
         this.firebox = firebox;
         this.pipe = pipe;
         this.intake = intake;
@@ -130,7 +130,12 @@ public enum IndustrialCombustorProfile {
 
     /** Main structural casing, resolved from the lazy registry reference. */
     public Block casing() {
-        return casing.get();
+        return partCasing.block();
+    }
+
+    /** Wall material shared by the pattern and the formed parts. */
+    PartCasing partCasing() {
+        return partCasing;
     }
 
     /** Structural firebox casing, resolved from the lazy registry reference. */

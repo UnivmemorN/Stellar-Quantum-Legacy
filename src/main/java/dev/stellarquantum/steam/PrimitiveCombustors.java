@@ -4,11 +4,13 @@ import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.data.RotationState;
 import com.gregtechceu.gtceu.api.machine.MultiblockMachineDefinition;
 import com.gregtechceu.gtceu.api.recipe.GTRecipeType;
+import com.gregtechceu.gtceu.client.renderer.machine.impl.BoilerMultiPartRender;
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Registration of the four GTSteam 1.9 primitive combustors.
@@ -52,18 +54,19 @@ public final class PrimitiveCombustors {
         String id = (highPressure ? "high" : "low") + "_pressure_"
                 + (profile.fluidFuel() ? "fluid" : "solid") + "_combustor";
 
-        ResourceLocation casingTexture = highPressure
-                ? GTCEu.id("block/casings/solid/machine_casing_solid_steel")
-                : GTCEu.id("block/casings/solid/machine_casing_bronze_plated_bricks");
+        var tank = PrimitiveCombustorBlocks.tankFor(profile);
+        var firebox = PrimitiveCombustorBlocks.fireboxFor(profile);
+
+        ResourceLocation casingTexture = (highPressure ? PartCasing.THERMAL : PartCasing.STEAM).texture();
         ResourceLocation fireboxOverlay = GTCEu.id(highPressure
                 ? "block/multiblock/generator/large_steel_boiler"
                 : "block/multiblock/generator/large_bronze_boiler");
 
-        return PartCasing.THERMAL.register(GTSteamModern.REGISTRATE
+        var builder = GTSteamModern.REGISTRATE
                 .multiblock(id, holder -> new PrimitiveCombustorMachine(holder, profile))
                 .rotationState(RotationState.NON_Y_AXIS)
                 .allowExtendedFacing(false)
-                .appearanceBlock(PrimitiveCombustorBlocks.tankFor(profile))
+                .appearanceBlock(tank)
                 .recipeTypes(recipeTypes(profile))
                 .pattern(definition -> PrimitiveCombustorMachine.pattern(definition, profile))
                 .tooltips(Component.translatable("stellar_quantum_steam.machine.primitive_combustor.stats",
@@ -76,7 +79,15 @@ public final class PrimitiveCombustors {
                 .tooltips(Component.translatable(
                         "stellar_quantum_steam.machine.primitive_combustor.preheat_hint"))
                 .tooltips(Component.translatable("stellar_quantum_steam.machine.heat.startup_hint"))
-                .workableCasingModel(casingTexture, fireboxOverlay));
+                .workableCasingModel(casingTexture, fireboxOverlay);
+        builder.partAppearance((controller, part, side) ->
+                (part.self().getPos().getY() < controller.self().getPos().getY() ? firebox : tank)
+                        .getDefaultState());
+        // Both burn states use the same model as the surrounding static firebox blocks.
+        builder.model(Objects.requireNonNull(builder.model()).andThen(model -> model.addDynamicRenderer(
+                () -> new BoilerMultiPartRender(firebox.getDefaultState(), firebox.getDefaultState(),
+                        tank.getDefaultState()))));
+        return builder.register();
     }
 
     /** Registered types exposed to EMI; the stable dummy type always stays first. */

@@ -69,7 +69,7 @@ public final class IndustrialCombustors {
                 "stellar_quantum_steam.machine.industrial_combustor.preheat_hint"));
         tooltips.add(Component.translatable("stellar_quantum_steam.machine.heat.startup_hint"));
 
-        return PartCasing.THERMAL.register(GTSteamModern.REGISTRATE
+        return profile.partCasing().register(GTSteamModern.REGISTRATE
                 .multiblock(profile.id(), holder -> new IndustrialCombustorMachine(holder, profile))
                 .rotationState(RotationState.NON_Y_AXIS)
                 .allowExtendedFacing(false)
@@ -96,14 +96,10 @@ public final class IndustrialCombustors {
     /** The source casing texture rendered by the controller after forming. */
     private static ResourceLocation casingTexture(IndustrialCombustorProfile profile) {
         return switch (profile) {
-            case BRONZE -> GTCEu.id("block/casings/solid/machine_casing_bronze_plated_bricks");
-            case STEEL -> GTCEu.id("block/casings/solid/machine_casing_solid_steel");
-            case TITANIUM -> GTCEu.id("block/casings/solid/machine_casing_stable_titanium");
-            case TUNGSTENSTEEL -> GTCEu.id("block/casings/solid/machine_casing_robust_tungstensteel");
-            // The fuel engines expose the intake casing as their controller appearance.
             case COMBUSTION -> GTCEu.id("block/casings/pipe/machine_casing_engine_intake");
             case EXTREME_COMBUSTION ->
                     GTCEu.id("block/casings/pipe/machine_casing_extreme_engine_intake");
+            default -> profile.partCasing().texture();
         };
     }
 
