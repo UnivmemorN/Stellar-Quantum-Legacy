@@ -163,24 +163,77 @@ public class PorcelainMachineTest {
                 }).thenSucceed();
     }
 
-    @GameTest(template = "industrial_primitive_blast_furnace", timeoutTicks = 1200)
+    @GameTest(template = "industrial_primitive_blast_furnace", timeoutTicks = 2800)
     public static void makesSteelAndAshUsingItsAuxiliaryFurnaces(GameTestHelper helper) {
         var furnace = (IndustrialPrimitiveMachine) machineAt(helper, new BlockPos(6, 2, 1));
         var input = bus(helper, 5, 2, 1);
         var output = bus(helper, 7, 2, 1);
+        var steel = ChemicalHelper.get(TagPrefix.ingot, GTMaterials.Steel);
+        var ash = ChemicalHelper.get(TagPrefix.dustTiny, GTMaterials.DarkAsh);
+        long[] hotStartTick = { 0L };
+        int[] finalTemperature = { 0 };
         repairStructure(helper, furnace, new BlockPos(6, 1, 0))
                 .thenExecute(() -> {
                     assertCold(helper, furnace, 2);
-                    insert(helper, input, 0, ChemicalHelper.get(TagPrefix.ingot, GTMaterials.WroughtIron));
-                    insert(helper, input, 1, new ItemStack(Items.COAL, 2));
+                    insert(helper, input, 0, ChemicalHelper.get(TagPrefix.ingot,
+                            GTMaterials.WroughtIron, 3));
+                    insert(helper, input, 1, new ItemStack(Items.COAL, 6));
                 })
                 .thenWaitUntil(() -> assertBatch(helper, furnace, 800))
-                .thenWaitUntil(() -> helper.assertTrue(furnace.getTemperature() > 300,
-                        "Working auxiliary furnaces must raise the temperature"))
-                .thenWaitUntil(() -> assertCount(helper, output, ChemicalHelper.get(TagPrefix.ingot, GTMaterials.Steel), 1))
-                .thenExecute(() -> {
+                .thenWaitUntil(() -> {
+                    var logic = furnace.getRecipeLogic();
+                    assertBatch(helper, furnace, 800);
+                    helper.assertTrue(logic.isWorking(), "The second charge must be running");
+                    helper.assertTrue(logic.getProgress() == 0,
+                            "The second charge must not have advanced past its start");
+                    assertCount(helper, output, steel, 1);
+                    helper.assertTrue(furnace.getTemperature() >= 419,
+                            "Second charge must start at 419K or above (300K plus the nominal 120K heat gain), got "
+                                    + furnace.getTemperature());
+                    helper.assertTrue(furnace.getTemperature() < 500,
+                            "Second charge must start below 500K, got " + furnace.getTemperature());
+                })
+                .thenWaitUntil(() -> {
+                    var logic = furnace.getRecipeLogic();
+                    assertBatch(helper, furnace, 800);
+                    helper.assertTrue(logic.isWorking(),
+                            "The second charge must still be running when the furnace crosses 500K");
+                    helper.assertTrue(furnace.getTemperature() >= 500,
+                            "The second charge must heat the furnace past 500K before it finishes");
+                    assertCount(helper, output, steel, 1);
+                })
+                .thenWaitUntil(() -> {
+                    var logic = furnace.getRecipeLogic();
+                    assertBatch(helper, furnace, 640);
+                    helper.assertTrue(logic.isWorking(), "The third charge must be running");
+                    helper.assertTrue(logic.getProgress() == 0,
+                            "The third charge must not have advanced past its start");
+                    assertCount(helper, output, steel, 2);
+                    helper.assertTrue(furnace.getTemperature() >= 500 && furnace.getTemperature() < 700,
+                            "Third charge must start between 500K and 700K, got " + furnace.getTemperature());
+                    hotStartTick[0] = helper.getLevel().getGameTime();
+                })
+                .thenWaitUntil(() -> {
+                    assertCount(helper, output, steel, 3);
+                    assertCount(helper, output, ash, 6);
                     assertEmpty(helper, input);
-                    assertCount(helper, output, ChemicalHelper.get(TagPrefix.dustTiny, GTMaterials.DarkAsh), 2);
+                })
+                .thenExecute(() -> {
+                    long elapsed = helper.getLevel().getGameTime() - hotStartTick[0];
+                    helper.assertTrue(elapsed == 640,
+                            "Final output must arrive 640 game ticks after the third charge starts, got " + elapsed);
+                    finalTemperature[0] = furnace.getTemperature();
+                    assertEmpty(helper, input);
+                    assertCount(helper, output, steel, 3);
+                    assertCount(helper, output, ash, 6);
+                })
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    helper.assertFalse(furnace.getRecipeLogic().isWorking(),
+                            "Furnace must stay idle after consuming every charge");
+                    helper.assertTrue(furnace.getTemperature() < finalTemperature[0],
+                            "Idle furnace must cool over 20 ticks, was " + finalTemperature[0]
+                                    + " now " + furnace.getTemperature());
                 }).thenSucceed();
     }
 

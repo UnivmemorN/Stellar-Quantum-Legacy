@@ -38,7 +38,9 @@ import dev.emi.emi.registry.EmiRecipes;
 import dev.emi.emi.runtime.EmiReloadManager;
 import dev.emi.emi.screen.RecipeScreen;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.language.ClientLanguage;
 import net.minecraft.network.chat.Component;
+import net.minecraft.locale.Language;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -521,6 +523,7 @@ public final class EmiClientTest {
                     }
                 }
             }
+            checkIndustrialPrimitiveBlastFurnaceTooltip(minecraft, diagnostics);
             // The indexed pages above are only real if the loaded recipe manager agrees, so every
             // route is resolved again as a GTRecipe behind its EMI id.
             for (String path : List.of("vacuum_chamber/glue", "vacuum_chamber/vacuum_tube",
@@ -1018,6 +1021,45 @@ public final class EmiClientTest {
 
     private static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath(NAMESPACE, path);
+    }
+
+    private static void checkIndustrialPrimitiveBlastFurnaceTooltip(Minecraft minecraft, StringBuilder diagnostics) {
+        String base = NAMESPACE + ".machine.industrial_primitive_blast_furnace.";
+        var stack = item("industrial_primitive_blast_furnace");
+        for (String locale : List.of("en_us", "zh_cn")) {
+            Language previous = Language.getInstance();
+            try {
+                Language.inject(ClientLanguage.loadFrom(minecraft.getResourceManager(), List.of(locale), false));
+                for (var flag : List.of(TooltipFlag.NORMAL, TooltipFlag.ADVANCED)) {
+                    var lines = stack.getTooltipLines(minecraft.player, flag).stream()
+                            .map(Component::getString).toList();
+                    for (String suffix : List.of("tooltip", "heating", "cooling", "speed", "example")) {
+                        String key = base + suffix;
+                        String translated = Component.translatable(key).getString();
+                        if (translated.equals(key)) {
+                            throw new AssertionError("Missing translation for " + key + " in " + locale + " " + flag);
+                        }
+                        long matches = lines.stream().filter(translated::equals).count();
+                        if (matches != 1) {
+                            throw new AssertionError("Expected exactly one translated line for " + key + " in "
+                                    + locale + " " + flag + ", got " + matches + " in " + lines);
+                        }
+                        if (suffix.equals("example")) {
+                            for (String number : List.of("800", "500", "640", "700", "512")) {
+                                if (!translated.contains(number)) {
+                                    throw new AssertionError("Expected " + key + " in " + locale + " " + flag
+                                            + " to contain " + number + ", got " + translated);
+                                }
+                            }
+                        }
+                    }
+                }
+                diagnostics.append("Industrial Primitive Blast Furnace tooltip verified for ").append(locale)
+                        .append('\n');
+            } finally {
+                Language.inject(previous);
+            }
+        }
     }
 
     private static ItemStack item(String path) {
