@@ -11,19 +11,12 @@ dependencies {
 
 // The launcher selects one physical process at a time. Normal development runs use their own setup.
 //
-// Product state: the circuit replacement and the bronze pressure line are installed permanently
-// and need no JVM property, so the baseline tracking suite launches both processes unflagged. The
-// phenolic trial is the one opt-in product feature: -PphenolicTrial=true forwards
-// -Dstellar_quantum_steam.phenolicTrial=true to the dedicated server only. The tracking client is
-// always unflagged and learns the phenolic recipe/removal state from the server's normal recipe
-// sync, exactly like any other player.
-//
-// -PcircuitTrial and -PbronzePressureTrial are GameTest suite selectors now; passing them here is
-// rejected instead of being silently ignored, because there is no production switch left to set.
+// Circuit, pressure and phenolic recipes load with ordinary player defaults on both processes.
 if (project.hasProperty('dedicatedScenario')) {
     def scenario = project.property('dedicatedScenario')
     if (!(scenario in ['restart-save', 'restart-resume', 'thermal-restart-save', 'thermal-restart-resume',
             'thermal-chemistry-restart-save', 'thermal-chemistry-restart-resume',
+            'phenolic-board-restart-save', 'phenolic-board-restart-resume',
             'coal-tower-restart-save', 'coal-tower-restart-resume',
             'coal-cracking-restart-save', 'coal-cracking-restart-resume',
             'heat-brewing-vat-restart-save', 'heat-brewing-vat-restart-resume',
@@ -41,40 +34,13 @@ if (project.hasProperty('dedicatedScenario')) {
     def sessionDir = file(project.property('dedicatedRun'))
     def port = project.property('dedicatedPort').toString()
     def isClient = scenario == 'tracking-client'
-    def strictSwitch = { String name ->
-        def value = false
+    ['circuitTrial', 'bronzePressureTrial', 'phenolicTrial'].each { String name ->
         if (project.hasProperty(name)) {
-            def text = project.property(name).toString()
-            if (!(text in ['true', 'false'])) {
-                throw new GradleException("${name} must be exactly 'true' or 'false', was '${text}'")
-            }
-            value = text == 'true'
+            throw new GradleException("${name} selects a GameTest suite only; all installed " +
+                    "product features (circuit replacement, bronze pressure line and the " +
+                    "permanent phenolic recipe contract) need no switch. The always-on " +
+                    "tracking suite covers each of them.")
         }
-        return value
-    }
-    ['circuitTrial', 'bronzePressureTrial'].each { String name ->
-        if (project.hasProperty(name)) {
-            throw new GradleException("${name} only selects a GameTest suite now; the circuit " +
-                    "replacement and bronze pressure line are permanently installed and need no " +
-                    "switch. The always-on baseline tracking suite covers both.")
-        }
-    }
-    // Production switch of the phenolic trial, forwarded to the dedicated server only.
-    def phenolicTrial = strictSwitch('phenolicTrial')
-    // Test expectation, deliberately separate from the production switch, set on both sides.
-    def dedicatedPhenolicTracking = strictSwitch('dedicatedPhenolicTracking')
-    if (isClient && phenolicTrial) {
-        throw new GradleException("phenolicTrial is server-only; the tracking client must stay unflagged")
-    }
-    if (phenolicTrial && scenario != 'tracking-server') {
-        throw new GradleException("phenolicTrial is only supported by the phenolic tracking server")
-    }
-    if (dedicatedPhenolicTracking && scenario !in ['tracking-server', 'tracking-client']) {
-        throw new GradleException("dedicatedPhenolicTracking is only supported by the tracking suite")
-    }
-    if (!isClient && dedicatedPhenolicTracking && !phenolicTrial) {
-        throw new GradleException("dedicatedPhenolicTracking requires -PphenolicTrial=true on the " +
-                "dedicated server")
     }
     def isThermalRestart = scenario.startsWith('thermal-restart')
     def isChemistryRestart = scenario.startsWith('thermal-chemistry-restart')
@@ -105,7 +71,8 @@ if (project.hasProperty('dedicatedScenario')) {
             : isSteamDeliveryRestart ? 'steam-delivery-restart.properties'
             : isChemistryRestart ? 'chemistry-restart.properties'
             : isThermalRestart ? 'thermal-restart.properties' : 'restart.properties')
-    def worldName = isCoalTowerRestart ? 'coal-tower'
+    def worldName = scenario.startsWith('phenolic-board-restart') ? 'phenolic-board'
+            : isCoalTowerRestart ? 'coal-tower'
             : isCoalCrackingRestart ? 'coal-cracking'
             : isBrewingRestart ? 'brewing'
             : isFermenterRestart ? 'fermenter'
@@ -118,9 +85,6 @@ if (project.hasProperty('dedicatedScenario')) {
             : isSteamDeliveryRestart ? 'steam-delivery'
             : isChemistryRestart ? 'chemistry'
             : isThermalRestart ? 'thermal' : (scenario.startsWith('restart') ? 'restart' : 'tracking')
-    // The baseline and the phenolic trial run in separate sessions created by check_dedicated.py,
-    // so each run keeps the standard world, exchange, result and log names inside its own
-    // directory. Neither suite can observe the other's leftovers, world or port.
     minecraft.runs.named(isClient ? 'client' : 'server').configure {
         workingDirectory isClient ? new File(sessionDir, 'client') : file(project.property('dedicatedServerDir'))
         property 'sq.test.scenario', scenario
@@ -128,16 +92,8 @@ if (project.hasProperty('dedicatedScenario')) {
         property 'sq.test.state', stateFile.absolutePath
         property 'sq.test.exchange', new File(sessionDir, 'exchange').absolutePath
         property 'sq.test.port', port
-        if (scenario in ['tracking-server', 'tracking-client']) {
-            // Explicit verification expectation, separate from every production switch. The
-            // circuit replacement and bronze pressure line need no expectation at all: they are
-            // permanently installed, and both suites verify them in every launch.
-            property 'sq.test.phenolicTracking', dedicatedPhenolicTracking.toString()
-        }
-        if (phenolicTrial) {
-            // Forwarded only to the dedicated server process; the client branch above rejects it.
-            property 'stellar_quantum_steam.phenolicTrial', 'true'
-        }
+        // The test server binds only to IPv4 loopback.
+        property 'java.net.preferIPv4Stack', 'true'
         mods {
             "${mod_id}" { source sourceSets.dedicatedTest }
         }

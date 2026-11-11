@@ -1,7 +1,7 @@
 """Run Forge restart, steam delivery restart, thermal heat-furnace restart, native HU chemistry
 restart, wood-chain bioprocess restart, thermal ore/coke restart, evaporation/lava thermal restart,
-boiler/drill utility restart, the always-on circuit/pressure multiplayer tracking baseline and the
-isolated phenolic-trial tracking check in isolated worlds.
+boiler/drill utility restart, phenolic board curing restart, and multiplayer circuit, pressure and
+phenolic recipe tracking in isolated worlds.
 
 Every invocation creates fresh ``run/dedicatedChecks/check-*`` sessions with their own exchange,
 world, logs, result files and port, so a CI rerun can never reuse an earlier server-ready marker or
@@ -81,13 +81,13 @@ def stop_tree(process):
     process.wait(timeout=30)
 
 
-def launch(stack, java, session, server_dir, port, scenario, *extra_properties):
+def launch(stack, java, session, server_dir, port, scenario):
     task = "runClient" if scenario == "tracking-client" else "runServer"
     log = stack.enter_context((session / f"{scenario}.log").open("wb"))
     args = [java, "-cp", str(ROOT / "gradle/wrapper/gradle-wrapper.jar"),
             "org.gradle.wrapper.GradleWrapperMain", "--offline", "--no-daemon", "--console=plain", task,
             f"-PdedicatedScenario={scenario}", f"-PdedicatedRun={session}",
-            f"-PdedicatedPort={port}", f"-PdedicatedServerDir={server_dir}", *extra_properties]
+            f"-PdedicatedPort={port}", f"-PdedicatedServerDir={server_dir}"]
     if scenario == "tracking-client" and sys.platform.startswith("linux") and shutil.which("xvfb-run"):
         args = ["xvfb-run", "-a", *args]
     process = subprocess.Popen(args, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=log,
@@ -117,14 +117,14 @@ def wait_for(description, predicate):
         time.sleep(0.25)
 
 
-def allocate_session(results, exclude_ports=()):
+def allocate_session(results):
     """Create a fresh isolated run directory with its own exchange, worlds, client config and port."""
     session = Path(tempfile.mkdtemp(prefix="check-", dir=results))
     (session / "exchange").mkdir()
     for world in ("restart", "steam-delivery", "thermal", "chemistry", "tracking",
                   "coal-tower", "coal-cracking", "brewing", "fermenter", "coke-oven",
                   "thermal-centrifuge", "evaporation-pond", "lava-furnace", "steam-boiler",
-                  "fluid-drill"):
+                  "fluid-drill", "phenolic-board"):
         server_config = session / "worlds" / world / "serverconfig"
         server_config.mkdir(parents=True)
         (server_config / "forge-server.toml").write_text(
@@ -135,68 +135,26 @@ def allocate_session(results, exclude_ports=()):
     (session / "client/options.txt").write_text(
         "pauseOnLostFocus:false\nonboardAccessibility:false\nskipMultiplayerWarning:true\n",
         encoding="utf-8")
-    while True:
-        with socket.socket() as sock:
-            sock.bind(("127.0.0.1", 0))
-            port = sock.getsockname()[1]
-        if port not in exclude_ports:
-            return session, port
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return session, sock.getsockname()[1]
 
 
-# The circuit replacement and the bronze pressure line are permanently installed product features
-# and take no switch at all. The phenolic trial is the only product switch: its dedicated server
-# receives -PphenolicTrial=true for its own suite, while the tracking client never receives a
-# product switch and learns every synced state from the server.
-PRODUCTION_FLAGS = ("-PphenolicTrial", "-PcircuitTrial", "-PbronzePressureTrial",
-                    "-Dstellar_quantum_steam.")
-
-
-def require_unflagged(arguments, side, allow_phenolic=False):
-    """Reject product switches on a process that must stay unflagged.
-
-    The tracking client always stays unflagged. The phenolic suite's dedicated server may receive
-    exactly its own one production switch; the baseline server must receive none, because the
-    installed features it verifies need no switch.
-    """
-    leaked = []
-    for argument in arguments:
-        if not argument.startswith(PRODUCTION_FLAGS):
-            continue
-        if allow_phenolic and argument == "-PphenolicTrial=true":
-            continue
-        leaked.append(argument)
-    if leaked:
-        raise RuntimeError(f"Production trial flags leaked into the unflagged {side}: {leaked}")
-
-
-def run_tracking_suite(java, session, server_dir, port, phenolic=False):
+def run_tracking_suite(java, session, server_dir, port):
     """Run the one-client handshake in a session created only for this tracking run.
 
-    The baseline and phenolic suites never share an exchange directory, world, log, result file or
-    port, so an old server-ready or PASS file cannot satisfy the handshake. The baseline server and
-    client are both unflagged: the circuit replacement and bronze pressure line are verified as
-    permanently installed product features. The phenolic server additionally carries
-    ``-PphenolicTrial=true``, and both sides receive only the separate expectation signal.
+    Neither process receives a product switch. The phenolic recipe/removal contract is a
+    permanent feature of the shipped mod, so the server publishes its recipe evidence map
+    and the client learns it only through the normal network recipe sync.
     """
-    tracking_property = f"-PdedicatedPhenolicTracking={'true' if phenolic else 'false'}"
-    server_properties = [tracking_property]
-    if phenolic:
-        server_properties.append("-PphenolicTrial=true")
-    client_properties = [tracking_property]
-    require_unflagged(client_properties, "tracking client")
-    require_unflagged(server_properties,
-                      "phenolic tracking server" if phenolic else "baseline tracking server",
-                      allow_phenolic=phenolic)
     with ExitStack() as stack:
-        server = launch(stack, java, session, server_dir, port, "tracking-server",
-                        *server_properties)
+        server = launch(stack, java, session, server_dir, port, "tracking-server")
         def ready():
             if finished(server, session, "tracking-server"):
                 raise RuntimeError("Tracking server stopped before the client joined")
             return (session / "exchange/server-ready").is_file()
         wait_for("the tracking server to form its machine", ready)
-        client = launch(stack, java, session, server_dir, port, "tracking-client",
-                        *client_properties)
+        client = launch(stack, java, session, server_dir, port, "tracking-client")
         def both_finished():
             server_done = finished(server, session, "tracking-server")
             client_done = finished(client, session, "tracking-client")
@@ -210,10 +168,10 @@ def run_suite(suite, server_dir):
         raise RuntimeError("Set JAVA_HOME to a JDK 17 installation")
     results = ROOT / "run/dedicatedChecks"
     results.mkdir(parents=True, exist_ok=True)
-    session = port = None
-    if suite not in ("phenolic-tracking",):
-        session, port = allocate_session(results)
-        print(f"Isolated run: {session}", flush=True)
+    if suite == "phenolic-tracking":
+        suite = "tracking"
+    session, port = allocate_session(results)
+    print(f"Isolated run: {session}", flush=True)
     if suite in ("restart", "all"):
         for scenario in ("restart-save", "restart-resume"):
             with ExitStack() as stack:
@@ -255,19 +213,22 @@ def run_suite(suite, server_dir):
                 wait_for(scenario, lambda: finished(server, session, scenario))
                 if not (session / "worlds/chemistry/level.dat").is_file():
                     raise RuntimeError("Dedicated server did not save the native HU chemistry fixture in this run's world")
+    # The tower restart supplies the upstream raw coal tar evidence for both suites.
+    restart_worlds = []
+    if suite in ("coal-chemistry-restart", "phenolic-restart", "all"):
+        restart_worlds.append("coal-tower")
     if suite in ("coal-chemistry-restart", "all"):
-        # Four real JVMs on two isolated coal-chain worlds: the tower pair preheats a real high
-        # pressure combustor, distills eight real coal at 873 K, halts around twenty working ticks
-        # and finishes the same batch after the restart; the cracking pair does the same with
-        # 1000 mB coal tar plus 1000 mB steam cracked into synthesis gas.
-        for world, scenarios in (("coal-tower", ("coal-tower-restart-save", "coal-tower-restart-resume")),
-                                 ("coal-cracking", ("coal-cracking-restart-save", "coal-cracking-restart-resume"))):
-            for scenario in scenarios:
-                with ExitStack() as stack:
-                    server = launch(stack, java, session, server_dir, port, scenario)
-                    wait_for(scenario, lambda: finished(server, session, scenario))
-                    if not (session / "worlds" / world / "level.dat").is_file():
-                        raise RuntimeError(f"Dedicated server did not save the {world} fixture in this run's world")
+        restart_worlds.append("coal-cracking")
+    if suite in ("phenolic-restart", "all"):
+        restart_worlds.append("phenolic-board")
+    for world in restart_worlds:
+        for stage in ("save", "resume"):
+            scenario = f"{world}-restart-{stage}"
+            with ExitStack() as stack:
+                server = launch(stack, java, session, server_dir, port, scenario)
+                wait_for(scenario, lambda: finished(server, session, scenario))
+                if not (session / "worlds" / world / "level.dat").is_file():
+                    raise RuntimeError(f"Dedicated server did not save the {world} fixture")
     if suite in ("wood-bioprocess-restart", "all"):
         # Four real JVMs on two isolated wood-chain worlds: the brewing pair runs the native
         # biomass-from-sapling brew at one parallel (324 ticks at 873 K, 473 K requirement) beside
@@ -337,21 +298,12 @@ def run_suite(suite, server_dir):
                     if not (session / "worlds" / world / "level.dat").is_file():
                         raise RuntimeError(f"Dedicated server did not save the {world} fixture in this run's world")
     if suite in ("tracking", "all"):
-        # One dedicated server and one real graphical client. Both processes are unflagged: the
-        # circuit replacement and the bronze pressure line are permanently installed product
-        # features, so the server publishes their installed recipe maps and its real ejector
-        # pressure witness, and the client receives them only through the normal network sync.
+        # One dedicated server and one real graphical client, both unflagged. The circuit
+        # replacement, the bronze pressure line, and the phenolic recipe/removal contract are
+        # permanent product features, so the server publishes their recipe evidence maps and
+        # its real ejector pressure witness, and the client receives them only through the
+        # normal network sync.
         run_tracking_suite(java, session, server_dir, port)
-    if suite in ("phenolic-tracking", "all"):
-        # The phenolic trial is a second, entirely independent session: its own exchange, world,
-        # logs, results and port, so it can never observe the baseline's leftovers. Only its
-        # dedicated server receives -PphenolicTrial=true; its client stays unflagged.
-        phenolic_session, phenolic_port = allocate_session(
-            results, exclude_ports={p for p in (port,) if p is not None})
-        print(f"Isolated phenolic-tracking run: {phenolic_session}", flush=True)
-        run_tracking_suite(java, phenolic_session, server_dir, phenolic_port, phenolic=True)
-        if session is None:
-            session = phenolic_session
     print(f"PASS: {suite} ({session})")
 
 
@@ -363,7 +315,7 @@ if __name__ == "__main__":
                                           "thermal-ore-coke-restart",
                                           "thermal-evaporation-lava-restart",
                                           "thermal-utility-restart", "tracking",
-                                          "phenolic-tracking", "all"], default="all",
+                                          "phenolic-tracking", "phenolic-restart", "all"], default="all",
                         nargs="?")
     parser.add_argument("--server-dir", type=Path, default=ROOT / "run/dedicatedTestServer",
                         help="dedicated test instance with its own EULA, whitelist and configuration")

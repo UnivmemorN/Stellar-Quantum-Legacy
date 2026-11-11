@@ -38,36 +38,13 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * Dedicated handshake observation of the optional phenolic trial.
- *
- * <p>Both JVMs read their own effective {@link RecipeManager}. The dedicated server publishes one
- * authoritative {@code phenolic-recipes} map containing the mode, the removal state of the stock
- * wood+glue route, and the canonical fingerprint of every fixed phenolic recipe; the server writes
- * PASS only when the unflagged client's independently observed map is equal. The client never
- * receives the production switch, so it proves the state arrived through the normal recipe sync like
- * any other player.</p>
- *
- * <p>The stock route is GTM's {@code gtceu:assembler/phenolic_board}: one wood dust plus 50 mB of
- * glue for one phenolic board. The baseline managers must keep exactly that route and load none of
- * the fixed phenolic recipes. The trial removes the stock route and loads exactly the five fixed
- * recipes listed in {@link #TRIAL_RECIPES}, so a missing, extra or altered page fails instead of
- * passing on a partial set. On both sides the three native HU pages are asserted at their declared
- * duration, HU/t and temperature with no EU input, the two assembler pages at their declared
- * duration and EU/t, the formaldehyde silver catalyst at exactly 16 unconsumed dust, and the MV
- * circuit shortcut gate at exactly one non-consumed ingredient that accepts every registered
- * {@link CustomTags#MV_CIRCUITS} member and rejects LV electronic circuits. Contents are read
- * through the real item/fluid capabilities, respecting sized ingredients and per-content chance, and
- * the unchanged canonical fingerprint of the full inputs and outputs is published by both sides.</p>
+ * Compare every synchronized phenolic recipe, declared machine parameters and catalyst between
+ * the dedicated server and its client. Both managers must also omit the original wood/glue route.
  */
-final class PhenolicTrialTracking {
+final class PhenolicRecipeSync {
 
-    private static final String TRACKING_PROPERTY = "sq.test.phenolicTracking";
-    private static final String TRIAL_PROPERTY = "stellar_quantum_steam.phenolicTrial";
     private static final String MOD_NAMESPACE = "stellar_quantum_steam";
 
-    private static final int STOCK_WOOD_DUST = 1;
-    private static final int STOCK_GLUE_MB = 50;
-    private static final int STOCK_BOARD_OUTPUT = 1;
 
     /** The formaldehyde catalyst: 16 silver dust the route requires but never consumes. */
     private static final int FORMALDEHYDE_SILVER_DUST = 16;
@@ -75,11 +52,11 @@ final class PhenolicTrialTracking {
     private static final int SHORTCUT_WOOD_DUST = 1;
     private static final int SHORTCUT_GLUE_MB = 50;
 
-    /** A wrong mode must fail with its failed conditions instead of waiting for the suite timeout. */
+    /** Limit retries while waiting for initial client recipe synchronization. */
     private static final int MAX_READINESS_CHECKS = 6_000;
     private static int readinessChecks;
 
-    /** The stock GTM wood dust + glue route the phenolic trial replaces (GTM 7.5.3 id). */
+    /** GTM 7.5.3 wood dust and glue shortcut superseded by the gated recipe. */
     static final ResourceLocation STOCK_WOOD_GLUE = gtceu("assembler/phenolic_board");
 
     static final ResourceLocation SUBSTRATE_RECIPE = addon("assembler/phenolic/impregnated_substrate");
@@ -91,11 +68,11 @@ final class PhenolicTrialTracking {
     static final ResourceLocation BOARD_RECIPE = addon("heat_chemical/phenolic/board");
 
     /**
-     * The five fixed trial recipes: the impregnating assembly, the post-first-MV wood shortcut, and
+     * The five fixed phenolic recipes: the impregnating assembly, the post-first-MV wood shortcut, and
      * the three native heat chemical pages. The registered phenolic family must equal exactly this
      * set; a missing or extra page is a failure, never a silent skip.
      */
-    static final List<ResourceLocation> TRIAL_RECIPES = List.of(
+    static final List<ResourceLocation> RECIPES = List.of(
             SUBSTRATE_RECIPE,
             BOARD_FROM_WOOD_RECIPE,
             FORMALDEHYDE_RECIPE,
@@ -117,66 +94,33 @@ final class PhenolicTrialTracking {
             new ElectricExpectation(SUBSTRATE_RECIPE, 100, 30L),
             new ElectricExpectation(BOARD_FROM_WOOD_RECIPE, 60, 30L));
 
-    private PhenolicTrialTracking() {}
-
-    /** The test expectation, deliberately independent of the production switch. */
-    static boolean expected() {
-        return Boolean.getBoolean(TRACKING_PROPERTY);
-    }
-
-    /** The production switch as seen by this JVM; only the dedicated server ever sets it. */
-    static boolean localTrialEnabled() {
-        return "true".equals(System.getProperty(TRIAL_PROPERTY));
-    }
-
-    /**
-     * Asserts the product-switch contract of one side: the phenolic server must match the suite's
-     * expectation and the tracking client must stay completely unflagged. The expectation signal
-     * itself is a test property and never a product property.
-     */
-    static void requireLocalMode(boolean expectedProduction, String side) {
-        if ("server".equals(side)) {
-            String actual = System.getProperty(TRIAL_PROPERTY);
-            boolean matched = expectedProduction ? "true".equals(actual) : actual == null;
-            require(matched, "server production phenolicTrial is '" + actual + "' but the "
-                    + (expectedProduction ? "phenolic" : "baseline") + " tracking scenario expects "
-                    + (expectedProduction ? "-D" + TRIAL_PROPERTY + "=true"
-                            : "the property to be absent")
-                    + " (sq.test.phenolicTracking is the separate expectation signal)");
-            return;
-        }
-        require(System.getProperty(TRIAL_PROPERTY) == null,
-                "The tracking client must stay unflagged, but it carries -D" + TRIAL_PROPERTY
-                        + "=" + System.getProperty(TRIAL_PROPERTY)
-                        + "; the phenolic state must arrive through the recipe sync");
-    }
+    private PhenolicRecipeSync() {}
 
     /**
      * Client readiness probe: false only while the synced manager still holds a mixed state or has
-     * not delivered the trial recipes yet. Every expectation is asserted strictly afterwards, so a
+     * not delivered the phenolic recipes yet. Every expectation is asserted strictly afterwards, so a
      * wrong mode is a failure, never a retry.
      */
-    static PressureTrialTracking.Readiness readiness(Level level, boolean trial) {
+    static PressureTrialTracking.Readiness readiness(Level level) {
         RecipeManager manager = level.getRecipeManager();
         List<String> waiting = new ArrayList<>();
-        for (ResourceLocation id : TRIAL_RECIPES) {
-            if (manager.byKey(id).isPresent() != trial) {
-                waiting.add(id + (trial ? " missing" : " unexpectedly present"));
+        for (ResourceLocation id : RECIPES) {
+            if (!manager.byKey(id).isPresent()) {
+                waiting.add(id + " missing");
             }
         }
         boolean stockPresent = manager.byKey(STOCK_WOOD_GLUE).isPresent();
-        if (stockPresent == trial) {
-            waiting.add(STOCK_WOOD_GLUE + (trial ? " unexpectedly present" : " missing"));
+        if (stockPresent) {
+            waiting.add(STOCK_WOOD_GLUE + " unexpectedly present");
         }
-        int checks = TRIAL_RECIPES.size() + 1;
+        int checks = RECIPES.size() + 1;
         if (waiting.isEmpty()) {
             readinessChecks = 0;
-            return new PressureTrialTracking.Readiness(true, (trial ? "phenolic recipe set ready"
-                    : "baseline recipe set ready"), checks, 0);
+            return new PressureTrialTracking.Readiness(true, "phenolic recipe set ready", checks, 0);
         }
         if (++readinessChecks > MAX_READINESS_CHECKS) {
-            throw new AssertionError("The " + (trial ? "phenolic" : "baseline")
-                    + " client recipe manager did not settle after " + MAX_READINESS_CHECKS
+            throw new AssertionError("The phenolic recipe manager did not settle after "
+                    + MAX_READINESS_CHECKS
                     + " checks (" + waiting.size() + " of " + checks
                     + " failed conditions): " + waiting);
         }
@@ -191,82 +135,52 @@ final class PhenolicTrialTracking {
      * inputs and outputs is returned so the other JVM can compare its network-synced copy. The
      * removal state of the stock route is part of the evidence map.
      */
-    static Map<String, String> observe(Level level, boolean trial, String side) {
+    static Map<String, String> observe(Level level, String side) {
+        require(System.getProperty("stellar_quantum_steam.phenolicTrial") == null,
+                side + " was launched with the retired phenolic switch");
         RecipeManager manager = level.getRecipeManager();
         Map<String, String> values = new LinkedHashMap<>();
-        values.put("mode", trial ? "phenolic" : "baseline");
-
+        values.put("mode", "phenolic");
         boolean stockPresent = manager.byKey(STOCK_WOOD_GLUE).isPresent();
-        if (trial) {
-            require(!stockPresent, side + " phenolic trial still loads the stock wood+glue route "
-                    + STOCK_WOOD_GLUE + "; the trial owns its replacement");
-            values.put("stock." + STOCK_WOOD_GLUE, "absent");
-        } else {
-            GTRecipe stock = requireGt(manager, STOCK_WOOD_GLUE, side);
-            requireStockWoodGlue(stock, side);
-            values.put("stock." + STOCK_WOOD_GLUE,
-                    "present|" + ElectronicRecipeSync.fingerprint(stock));
-        }
+        require(!stockPresent, side + " still loads the stock wood+glue route "
+                + STOCK_WOOD_GLUE + "; the permanent phenolic contract owns its replacement");
+        values.put("stock." + STOCK_WOOD_GLUE, "absent");
 
         Set<ResourceLocation> family = new TreeSet<ResourceLocation>(
                 Comparator.comparing(ResourceLocation::toString));
         for (Recipe<?> recipe : manager.getRecipes()) {
-            if (isOptional(recipe.getId())) {
+            if (isPhenolic(recipe.getId())) {
                 family.add(recipe.getId());
             }
         }
-        Set<ResourceLocation> expected = new LinkedHashSet<>(TRIAL_RECIPES);
+        Set<ResourceLocation> expected = new LinkedHashSet<>(RECIPES);
         Set<ResourceLocation> actual = new LinkedHashSet<>(family);
-        values.put("count.optional", Integer.toString(family.size()));
-        values.put("count.contract", Integer.toString(TRIAL_RECIPES.size()));
-        values.put("count.removed", Integer.toString(trial ? 1 : 0));
+        values.put("count.recipes", Integer.toString(family.size()));
+        values.put("count.contract", Integer.toString(RECIPES.size()));
+        values.put("count.removed", "1");
 
-        if (trial) {
-            List<ResourceLocation> missing = new ArrayList<>(expected);
-            missing.removeAll(actual);
-            List<ResourceLocation> extra = new ArrayList<>(actual);
-            extra.removeAll(expected);
-            require(missing.isEmpty() && extra.isEmpty(), side
-                    + " phenolic trial recipe family must equal exactly the fixed five "
-                    + expected + ", but loaded=" + actual + " missing=" + missing
-                    + " unexpected=" + extra);
-            for (ResourceLocation id : TRIAL_RECIPES) {
-                GTRecipe recipe = requireGt(manager, id, side);
-                requirePhenolicRecipe(recipe, side);
-                values.put("recipe." + id, ElectronicRecipeSync.fingerprint(recipe));
-            }
-        } else {
-            require(family.isEmpty(), side + " baseline must load none of the fixed phenolic "
-                    + "recipes, but loads " + actual + "; only the stock wood+glue route "
-                    + STOCK_WOOD_GLUE + " may remain");
+        List<ResourceLocation> missing = new ArrayList<>(expected);
+        missing.removeAll(actual);
+        List<ResourceLocation> extra = new ArrayList<>(actual);
+        extra.removeAll(expected);
+        require(missing.isEmpty() && extra.isEmpty(), side
+                + " phenolic recipe family must equal exactly the fixed five "
+                + expected + ", but loaded=" + actual + " missing=" + missing
+                + " unexpected=" + extra);
+        for (ResourceLocation id : RECIPES) {
+            GTRecipe recipe = requireGt(manager, id, side);
+            requirePhenolicRecipe(recipe, side);
+            values.put("recipe." + id, ElectronicRecipeSync.fingerprint(recipe));
         }
         return values;
     }
 
     /** The client and server compare the one authoritative evidence map key by key. */
     static void requireMatches(Map<String, String> server, Map<String, String> client) {
-        SurvivalRecipeSync.requireMatches("the phenolic trial recipes", server, client);
+        SurvivalRecipeSync.requireMatches("the phenolic recipes", server, client);
     }
 
-    /** The stock GTM route must really be the one wood dust + 50 mB glue -> one board page. */
-    private static void requireStockWoodGlue(GTRecipe recipe, String side) {
-        require(recipe.getType() == GTRecipeTypes.ASSEMBLER_RECIPES, side + " " + recipe.id
-                + " must stay an assembler recipe, found " + recipe.getType().registryName);
-        Item woodDust = ChemicalHelper.get(TagPrefix.dust, GTMaterials.Wood).getItem();
-        int wood = PressureTrialCatalog.inputItemAmount(recipe, woodDust);
-        require(wood == STOCK_WOOD_DUST, side + " " + recipe.id + " consumes " + wood + " wood dust, "
-                + "expected exactly " + STOCK_WOOD_DUST);
-        int glue = PressureTrialCatalog.fluidAmount(
-                recipe.getInputContents(FluidRecipeCapability.CAP), GTMaterials.Glue.getFluid());
-        require(glue == STOCK_GLUE_MB, side + " " + recipe.id + " consumes " + glue + " mB glue, "
-                + "expected exactly " + STOCK_GLUE_MB);
-        Item board = GTItems.PHENOLIC_BOARD.asStack().getItem();
-        int output = PressureTrialCatalog.outputItemAmount(recipe, board);
-        require(output == STOCK_BOARD_OUTPUT, side + " " + recipe.id + " outputs " + output
-                + " phenolic boards, expected exactly " + STOCK_BOARD_OUTPUT);
-    }
-
-    /** Asserts one fixed trial recipe: its map, timing/heat data and its exact declared gates. */
+    /** Asserts one fixed phenolic recipe: its map, timing/heat data and its exact declared gates. */
     private static void requirePhenolicRecipe(GTRecipe recipe, String side) {
         String context = side + " phenolic recipe " + recipe.id;
         HeatExpectation heat = heatExpectation(recipe.id);
@@ -275,7 +189,7 @@ final class PhenolicTrialTracking {
         } else {
             ElectricExpectation electric = electricExpectation(recipe.id);
             require(electric != null, context + " is not one of the fixed phenolic contract recipes "
-                    + TRIAL_RECIPES);
+                    + RECIPES);
             requireElectricRecipe(recipe, electric, context);
         }
         if (recipe.id.equals(FORMALDEHYDE_RECIPE)) {
@@ -395,8 +309,8 @@ final class PhenolicTrialTracking {
                 + signatures);
     }
 
-    /** Every addon recipe whose path names the phenolic chain belongs to the optional trial. */
-    private static boolean isOptional(ResourceLocation id) {
+    /** Every addon recipe whose path names the phenolic chain belongs to the permanent contract. */
+    private static boolean isPhenolic(ResourceLocation id) {
         return MOD_NAMESPACE.equals(id.getNamespace())
                 && id.getPath().toLowerCase(Locale.ROOT).contains("phenolic");
     }

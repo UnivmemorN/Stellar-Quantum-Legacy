@@ -1002,40 +1002,30 @@ public final class TrackingClient {
         return true;
     }
 
-    /**
-     * Verifies the optional phenolic trial on the recipe manager copy that the real network round
-     * trip delivered to this unflagged client. The baseline manager must keep exactly the stock
-     * wood+glue route and none of the new phenolic recipes; the trial manager must load every new
-     * phenolic recipe and drop the stock route. The independent client map, including every
-     * transmitted parameter fingerprint and removal state, is compared with the server's
-     * authoritative evidence map and persisted for the server's PASS decision.
-     */
+    /** Compare the connected client's synchronized phenolic recipes with the server. */
     private static boolean phenolicRecipesReady(Minecraft minecraft) throws Exception {
         if (!TrackingProtocol.has("phenolic-recipes")) {
             phenolicDiagnostic = "server phenolic recipe observation is not published yet";
             return false;
         }
-        boolean phenolic = PhenolicTrialTracking.expected();
-        PhenolicTrialTracking.requireLocalMode(phenolic, "client");
         PressureTrialTracking.Readiness readiness =
-                PhenolicTrialTracking.readiness(minecraft.level, phenolic);
+                PhenolicRecipeSync.readiness(minecraft.level);
         if (!readiness.ready()) {
             phenolicDiagnostic = readiness.diagnostic();
             return false;
         }
         Map<String, String> server = TrackingProtocol.readProperties("phenolic-recipes");
         Map<String, String> client =
-                PhenolicTrialTracking.observe(minecraft.level, phenolic, "client");
-        PhenolicTrialTracking.requireMatches(server, client);
+                PhenolicRecipeSync.observe(minecraft.level, "client");
+        PhenolicRecipeSync.requireMatches(server, client);
         TrackingProtocol.writeProperties("client-phenolic-recipes", client);
         TrackingProtocol.log("ASSERT connected client phenolic recipe manager matches the server "
                 + "evidence map (" + client.size() + " entries, checks=" + readiness.checks()
-                + ", failed=" + readiness.failed() + "); localPhenolic="
-                + PhenolicTrialTracking.localTrialEnabled() + " mode=" + client.get("mode")
-                + " optional=" + client.get("count.optional") + " contract="
+                + ", failed=" + readiness.failed() + ") mode=" + client.get("mode")
+                + " recipes=" + client.get("count.recipes") + " contract="
                 + client.get("count.contract") + " removed=" + client.get("count.removed")
                 + " stockWoodGlue=" + client.get("stock."
-                + PhenolicTrialTracking.STOCK_WOOD_GLUE));
+                + PhenolicRecipeSync.STOCK_WOOD_GLUE));
         return true;
     }
 
