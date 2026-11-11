@@ -345,7 +345,7 @@ final class CampaignPhenolicSupport {
     }
 
     static BlockPos reactorSourcePos(BlockPos reactor) {
-        return reactorHeatHatchPos(reactor).below();
+        return reactorHeatHatchPos(reactor).below(2);
     }
 
     static HeatSourceMachine reactorSource(GameTestHelper h, BlockPos reactor) {

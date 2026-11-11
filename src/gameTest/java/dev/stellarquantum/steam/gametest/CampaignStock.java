@@ -67,14 +67,16 @@ final class CampaignStock extends CampaignFluids {
     private static final int STEAM_MB = 40_000_000;
     /**
      * Water and lava available at the start of the campaign. The base budget is measured against
-     * the legacy campaign: the two dense lead lava sources of the LV heat stage burn exactly
+     * the two primary ordinary lead lava sources of the LV heat stage receive
      * LAVA_MB, and the real bronze vacuum-chamber glue batches of CampaignPressure spend exactly
      * WATER_MB (one 1000 mB water charge per glue batch against the same number of tube batches).
      */
     private static final int WATER_MB = 64_000;
     private static final int LAVA_MB = 16_000;
+    /** Three supplementary ordinary lead sources are each physically filled from this budget. */
+    private static final int EXTRA_PAIR_LAVA_MB = 3 * 8000;
     /**
-     * The phenolic route adds its own natural budget: four more dense lead lava charges for the
+     * The phenolic route adds its own natural budget: four more ordinary lead lava charges for the
      * real dry-distillation tower and its two extra thermal stages, and water for the sapling
      * biomass/wood-vinegar/methanol route. It never borrows from the legacy budgets.
      */
@@ -397,7 +399,7 @@ final class CampaignStock extends CampaignFluids {
         // those are produced or extracted by the campaign from the ingredients above. The phenolic
         // route consumes extra natural water and lava.
         int waterMb = WATER_MB + CampaignSteam.batches() * CampaignSteam.WATER + PHENOLIC_EXTRA_WATER_MB;
-        int lavaMb = LAVA_MB + PHENOLIC_EXTRA_LAVA_MB;
+        int lavaMb = LAVA_MB + PHENOLIC_EXTRA_LAVA_MB + EXTRA_PAIR_LAVA_MB;
         putFluid(GTMaterials.Steam.getFluid(STEAM_MB));
         putFluid(new FluidStack(Fluids.WATER, waterMb));
         putFluid(new FluidStack(Fluids.LAVA, lavaMb));
@@ -452,6 +454,13 @@ final class CampaignStock extends CampaignFluids {
                         + fluidCount("minecraft:water") + " (expected " + waterMb + ") lava="
                         + fluidCount("minecraft:lava") + " (expected " + lavaMb + ")");
 
+        for (Material material : List.of(GTMaterials.Lead, GTMaterials.Copper, GTMaterials.Bronze,
+                GTMaterials.Steel, GTMaterials.Invar, GTMaterials.Chromium, GTMaterials.Titanium)) {
+            String densePlate = itemName(ChemicalHelper.get(TagPrefix.plateDense, material).getItem());
+            requireAbsent(densePlate, "the steam workshop starts without MV-bent dense plates");
+        }
+        requireAbsent("stellar_quantum_steam:lava_combustor_lead", "ordinary lead sources must be crafted");
+        requireAbsent("stellar_quantum_steam:copper_heat_conductor_single", "copper heat pipes must be crafted");
         requireAbsent("gtceu:glass_tube", "CampaignGlass physically produces the glass tubes");
         requireAbsent("gtceu:silver_dust", "the phenolic catalyst dust is earned by maceration");
         requireAbsent("gtceu:gallium_dust", "CampaignOres earns gallium from sphalerite");

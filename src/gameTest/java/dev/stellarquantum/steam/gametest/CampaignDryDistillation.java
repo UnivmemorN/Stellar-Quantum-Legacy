@@ -58,7 +58,7 @@ import java.util.List;
  * stages, so the bank is not empty here: this stage captures the real pre-donor balance and proves
  * its own 1000 mB as a delta. It first crafts and runs a real steam lava furnace (one cobblestone
  * plus the exact 7200 mB steam its converted 1800-tick recipe consumes) to add that 1000 mB of real
- * lava. A crafted dense lead lava combustor is then fuelled from the bank, preheated to at least
+ * lava. A crafted ordinary lead lava combustor is then fuelled from the bank, preheated to at least
  * 573 K on its own burn, and only afterwards is the crafted LV heat input hatch installed in the
  * tower's bottom centre. That is the same preheat-before-connect order {@link CampaignHeat}
  * documents and proves.</p>
@@ -75,7 +75,7 @@ import java.util.List;
  * itself is a real {@link CampaignStock#make} result; no placed NBT blueprint or block fixture
  * supplies them.</p>
  *
- * <p><b>Ledger.</b> The stage checks the dense lead source's real temperature and the pooled LV
+ * <p><b>Ledger.</b> The stage checks the ordinary lead source's real temperature and the pooled LV
  * hatch temperature, captures the recipe identity while the batch is actually working (GTM clears
  * {@code lastRecipe} when the machine idles), asserts exactly eight coal left the shared bank,
  * drains the two coke and all three fluid fractions out of the real exports into the bank, and then
@@ -150,7 +150,7 @@ public final class CampaignDryDistillation {
         c.exec(rig::bankSteamBatch);
         c.exec(rig::buildTower);
         c.exec(rig::fuelTower);
-        c.waitFor("the dense lead lava source to pass 573 K on its own burn", rig::sourceHot,
+        c.waitFor("the ordinary lead lava source to pass 573 K on its own burn", rig::sourceHot,
                 PREHEAT_TIMEOUT_TICKS);
         c.exec(rig::connectHeatHatch);
         c.waitFor("the tower to form and pool the real LV heat", rig::towerHot,
@@ -303,10 +303,10 @@ public final class CampaignDryDistillation {
             bronzeCasing = craft(itemId(GTBlocks.CASING_BRONZE_BRICKS.get().asItem()),
                     BRONZE_CASINGS, "bronze plated brick casings");
 
-            // The dense lead lava combustor: double lead/copper plates, a wrench and the steel
+            // The ordinary lead lava combustor: lead/copper plates, a wrench and the bronze
             // small boiler from the 1.9 source recipe; it is the same proven craft CampaignHeat uses.
-            lavaSource = craft(ThermalMachines.DENSE_LAVA_COMBUSTOR[0].asStack(), 1,
-                    "dense lead lava combustor");
+            lavaSource = craft(ThermalMachines.LAVA_COMBUSTOR[0].asStack(), 1,
+                    "ordinary lead lava combustor");
 
             GTCEu.LOGGER.info("CampaignDryDistillation crafted its real tower and lava donor, "
                             + "earned tubes {} -> {}, earned LV circuits {} -> {}",
@@ -485,13 +485,13 @@ public final class CampaignDryDistillation {
             assertEmpty(steelFirebox, "steel firebox");
             assertEmpty(towerFluidOut, "tower fluid output hatch");
 
-            // The real dense lead lava source sits directly below the still-air heat position.
-            place(towerCell(1, -1, 1), lavaSource, Direction.NORTH);
-            assertEmpty(lavaSource, "dense lead lava source");
+            // The paired sources join at a pipe below the open heat-hatch position.
+            place(towerCell(1, -2, 1), lavaSource, Direction.NORTH);
+            assertEmpty(lavaSource, "ordinary lead lava source");
             HeatSourceProfile profile = source().getProfile();
-            h.assertTrue(profile.kind() == HeatSourceProfile.Kind.LAVA && profile.dense()
+            h.assertTrue(profile.kind() == HeatSourceProfile.Kind.LAVA && !profile.dense()
                             && profile.maxTemperature() == HeatHatchMachine.MAX_TEMPERATURE,
-                    "The tower must be preheated by the dense lead lava source, found " + profile);
+                    "The tower must be preheated by the ordinary lead lava source, found " + profile);
         }
 
         private void fuelTower() {
@@ -499,12 +499,13 @@ public final class CampaignDryDistillation {
             h.assertTrue(lava.getAmount() == LAVA_MB,
                     "The bank must supply the drained " + LAVA_MB + " mB lava, got " + lava);
             h.assertTrue(source().fuelTank.fillInternal(lava, FluidAction.EXECUTE) == LAVA_MB,
-                    "The dense lead lava source rejected the " + LAVA_MB + " mB lava");
+                    "The ordinary lead lava source rejected the " + LAVA_MB + " mB lava");
             h.assertTrue(s.fluidCount(fluidId(lavaFluid())) == lavaBefore,
                     "The tower fuel must spend exactly the donor's " + LAVA_MB + " mB lava and "
                             + "leave the pre-donor bank untouched at " + lavaBefore + " mB, found "
                             + s.fluidCount(fluidId(lavaFluid())));
 
+            CampaignHeatSupply.install(s, towerCell(1, -2, 1));
             coalBefore = s.count(coalId());
             ItemStack coal = s.take(coalId(), COAL);
             h.assertTrue(coal.getCount() == COAL && coal.is(ChemicalHelper.get(TagPrefix.gem,
@@ -516,9 +517,10 @@ public final class CampaignDryDistillation {
         }
 
         private boolean sourceHot() {
+            CampaignHeatSupply.assertWarm(s, towerCell(1, -2, 1), 573);
             h.assertTrue(source().getHeatContainer().getTemperature() >= 573
                             && source().getHeatContainer().getHeatStored() > 0,
-                    "Waiting for the dense lead lava source to heat itself to 573 K; "
+                    "Waiting for the ordinary lead lava source to heat itself to 573 K; "
                             + describeSource());
             return true;
         }
@@ -573,6 +575,7 @@ public final class CampaignDryDistillation {
                             + filledOutputs + "; " + describeTower());
             h.assertTrue(tower().getHeatBank().getTemperature() >= 573,
                     "The bank must stay above 573 K for the whole batch; " + describeTower());
+            CampaignHeatSupply.assertWarm(s, towerCell(1, -2, 1), 573);
             h.assertTrue(source().getHeatContainer().getTemperature() >= 573,
                     "The lava source must stay above 573 K for the whole batch; " + describeSource());
             return true;
@@ -650,6 +653,7 @@ public final class CampaignDryDistillation {
             h.assertTrue(towerFluidIn().tank.getFluidInTank(0).isEmpty(),
                     "The tower fluid input must stay empty for the item-only dry distillation");
             h.assertTrue(tower().isFormed(), "The tower must stay formed after the batch");
+            CampaignHeatSupply.assertWarm(s, towerCell(1, -2, 1), 573);
             h.assertTrue(source().getHeatContainer().getTemperature() >= 573,
                     "The real source must still be hot after the batch; " + describeSource());
         }
@@ -723,8 +727,8 @@ public final class CampaignDryDistillation {
         }
 
         private LavaCombustorMachine source() {
-            return CoalTestRig.machine(h, towerCell(1, -1, 1), LavaCombustorMachine.class,
-                    "dense lead lava source");
+            return CoalTestRig.machine(h, towerCell(1, -2, 1), LavaCombustorMachine.class,
+                    "ordinary lead lava source");
         }
 
         private SteamLavaFurnaceMachine lavaFurnace() {

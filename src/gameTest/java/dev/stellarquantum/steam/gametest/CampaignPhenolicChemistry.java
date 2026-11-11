@@ -15,7 +15,6 @@ import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
 import com.gregtechceu.gtceu.common.machine.multiblock.part.FluidHatchPartMachine;
 import com.gregtechceu.gtceu.common.machine.multiblock.part.ItemBusPartMachine;
 import dev.stellarquantum.steam.CoalChemistryMaterials;
-import dev.stellarquantum.steam.CoalCombustorMachine;
 import dev.stellarquantum.steam.HeatChemicalReactorMachine;
 import dev.stellarquantum.steam.HeatHatchMachine;
 import dev.stellarquantum.steam.HeatSourceMachine;
@@ -54,14 +53,11 @@ import static dev.stellarquantum.steam.gametest.CampaignPhenolicSupport.itemAmou
  * banked. It then reuses the paid {@link CampaignHeat} heat chemical reactor at {@code (14,3,30)}
  * and adds the second real single-tank fluid input and second real single-tank fluid output the
  * chain needs (crafting and placing the ULV hatches through the shared bank, over free casing
- * cells). CampaignMethanol replaced the reactor's baseline dense-lead lava source with a
- * dense-lead coal source, so this stage recovers that coal source's actual item and contents,
- * takes the paid LV heat hatch off first (preserving its actual item), crafts and places the paid
- * dense-lead lava source, refuels it from natural lava or the tower's earned creosote, waits for
- * it to preheat to 673 K without the hatch and only then reconnects the recovered LV hatch. The
- * LV hatch and the lava source each store 2048 HU at 16 HU/t, pooling to the 4096 HU buffer the
- * batches need; no MV hatch is crafted. No heat, temperature, energy or output is ever set
- * directly.</p>
+ * cells). The ordinary lead lava pair shares the reactor's one paid LV hatch through copper pipes.
+ * This stage disconnects the hatch, saves unused fuel, and lets the primary source cool. Fresh
+ * fuel from the campaign stock brings it back to 673 K before reconnection. The two lava
+ * sources together generate 16 HU/t at this temperature. Their stores and the hatch together
+ * hold 6144 HU.</p>
  *
  * <p>Chain (every value from {@link PhenolicTrial}'s loaded recipes):</p>
  * <ol>
@@ -107,17 +103,12 @@ public final class CampaignPhenolicChemistry {
 
     private static final int LEAD_TEMP = 673;
     /**
-     * The paid dense-lead lava source CampaignHeat's baseline rig uses: 2048 HU of storage at a
-     * steady 16 HU/t at 673 K. Pooled with the paid LV heat hatch (also 2048 HU) it gives the
-     * reactor a 4096 HU buffer, which carries the 300-t/25 HU/t resin (net 2700 HU), 200-t/30 HU/t
-     * board (net 2800 HU) and 100-t/20 HU/t formaldehyde (net 400 HU) batches.
+     * Gross steady output of the two ordinary lead lava sources at 673 K (8 HU/t each).
      */
     private static final long LEAD_SOURCE_RATE = 16L;
     /**
-     * One lava ignition costs 100 mB, and a dense source spends two of its 100 fuel ticks per
-     * 12-tick heating step, so one ignition covers 600 ticks. The refill below always pays for at
-     * least ten ignitions, which outlast the whole epoch (the stone-smelting wait alone is longer
-     * than one ignition).
+     * An ordinary source spends one of its 100 fuel ticks per 12-tick heating step. Each paid
+     * 100 mB ignition therefore covers 1200 ticks.
      */
     private static final int REQUIRED_SOURCE_IGNITIONS = 10;
 
@@ -327,13 +318,14 @@ public final class CampaignPhenolicChemistry {
                             + "found " + fluidOuts.size());
 
             ItemStack[] recoveredHatch = new ItemStack[1];
-            HeatSourceMachine source = restoreLeadLavaSource(s, recoveredHatch);
+            HeatSourceMachine source = disconnectReactorHeat(s, recoveredHatch);
             HeatSourceProfile profile = source.getProfile();
-            h.assertTrue(profile.dense() && profile.kind() == HeatSourceProfile.Kind.LAVA,
-                    "The reactor must carry the paid dense lead lava source, found " + profile);
+            h.assertTrue(!profile.dense() && profile.kind() == HeatSourceProfile.Kind.LAVA,
+                    "The reactor must carry the paid ordinary lead lava source, found " + profile);
             h.assertTrue(profile.maxTemperature() == LEAD_TEMP,
                     "The paid reactor source must reach exactly " + LEAD_TEMP + " K, found " + profile);
-            long sourceRate = CampaignPhenolicSupport.heatSourceRate(profile);
+            long sourceRate = CampaignPhenolicSupport.heatSourceRate(profile)
+                    + CampaignPhenolicSupport.heatSourceRate(CampaignHeatSupply.partner(s, CampaignPhenolicSupport.reactorSourcePos(REACTOR)).getProfile());
             h.assertTrue(sourceRate == LEAD_SOURCE_RATE,
                     "The paid reactor source must generate " + LEAD_SOURCE_RATE + " HU/t, found "
                             + sourceRate + " for " + profile);
@@ -412,15 +404,8 @@ public final class CampaignPhenolicChemistry {
                             + CampaignPhenolicSupport.describe(reactor));
         }
 
-        /**
-         * Restores the paid dense-lead lava source the baseline CampaignHeat rig built under this
-         * reactor. CampaignMethanol replaced it with a dense-lead coal source, so the coal source
-         * item and every real item it still holds are recovered first, the paid LV heat hatch is
-         * taken off next (its actual item is preserved for the reconnect), and only then is the
-         * paid dense-lead lava source crafted, placed and read back. Both paths pay for fuel
-         * when the catalyst is ready, after the vanilla furnace has finished smelting its stone.
-         */
-        private static HeatSourceMachine restoreLeadLavaSource(CampaignStock s,
+        /** Recover the paid LV hatch and drain fuel so the real primary source can cool. */
+        private static LavaCombustorMachine disconnectReactorHeat(CampaignStock s,
                 ItemStack[] recoveredHatch) {
             GameTestHelper h = s.h;
             BlockPos hatchPos = CampaignPhenolicSupport.reactorHeatHatchPos(REACTOR);
@@ -434,75 +419,27 @@ public final class CampaignPhenolicChemistry {
                     "The paid LV heat hatch must hold its real " + HeatHatchMachine.HEAT_CAPACITY
                             + " HU, found " + HeatHatchMachine.capacityForTier(hatch.getTier()));
 
-            HeatSourceMachine existing = CampaignPhenolicSupport.reactorSource(h, REACTOR);
+            LavaCombustorMachine lava = CoalTestRig.machine(h, sourcePos, LavaCombustorMachine.class,
+                    "paid reactor ordinary lead lava source");
             ItemStack hatchItem = new ItemStack(h.getBlockState(hatchPos).getBlock().asItem());
             h.assertTrue(hatchItem.is(ThermalMachines.HEAT_INPUT_HATCH[GTValues.LV].asStack().getItem()),
                     "The reactor heat hatch item must stay the paid LV input hatch, found " + hatchItem);
             h.setBlock(hatchPos, Blocks.AIR.defaultBlockState());
             recoveredHatch[0] = hatchItem;
-            if (existing instanceof LavaCombustorMachine lava) {
-                // Preserve unburned fuel. Reheating from ambient keeps the lead source's
-                // real 10 K increments aligned with its 673 K cap after the earlier long campaign.
-                var unused = lava.fuelTank.drainInternal(Integer.MAX_VALUE, FluidAction.EXECUTE);
-                if (!unused.isEmpty()) s.putFluid(unused);
-                return existing;
-            }
-            h.assertTrue(existing instanceof CoalCombustorMachine,
-                    "The reactor must sit on a paid dense heat source, found "
-                            + CampaignPhenolicSupport.describeSource(existing));
-
-            // Recover the retired coal source's real contents, then its actual machine item.
-            CoalCombustorMachine coal = (CoalCombustorMachine) existing;
-            recoverCoalContents(s, coal);
-            ItemStack coalItem = new ItemStack(h.getBlockState(sourcePos).getBlock().asItem());
-            h.assertTrue(coalItem.is(ThermalMachines.DENSE_COAL_COMBUSTOR[0].asStack().getItem()),
-                    "The retired reactor source must be the paid dense lead coal source, found " + coalItem);
-
-
-            s.put(coalItem);
-            h.setBlock(sourcePos, Blocks.AIR.defaultBlockState());
-
-            // Physically craft, place and read back the paid dense lead lava source.
-            ItemStack lavaItem = CampaignPhenolicSupport.craft(s,
-                    CampaignPhenolicSupport.machineId(ThermalMachines.DENSE_LAVA_COMBUSTOR[0]), 1);
-            CampaignPhenolicSupport.place(h, sourcePos, lavaItem, Direction.NORTH);
-            HeatSourceMachine source = CampaignPhenolicSupport.reactorSource(h, REACTOR);
-            h.assertTrue(source instanceof LavaCombustorMachine,
-                    "The reactor must sit on the paid dense lead lava source, found " + source);
-            HeatSourceProfile profile = source.getProfile();
-            h.assertTrue(profile.kind() == HeatSourceProfile.Kind.LAVA && profile.dense()
-                            && profile.maxTemperature() == LEAD_TEMP
-                            && profile.capacity() == HeatHatchMachine.HEAT_CAPACITY,
-                    "The reactor source must be the paid dense lead lava source (" + LEAD_TEMP
-                            + " K, " + HeatHatchMachine.HEAT_CAPACITY + " HU), found " + profile);
-            GTCEu.LOGGER.info("CampaignPhenolicChemistry recovered the paid coal source {} and replaced it "
-                            + "with the paid dense lead lava source at {}; the recovered LV heat hatch waits "
-                            + "for the {} K preheat", coalItem, sourcePos, LEAD_TEMP);
-            return source;
-        }
-
-        /** Banks every real item a retired coal source still holds; nothing is voided. */
-        private static void recoverCoalContents(CampaignStock s, CoalCombustorMachine coal) {
-            for (int pass = 0; pass < 2; pass++) {
-                var handler = pass == 0 ? coal.importItems : coal.exportItems;
-                for (int slot = 0; slot < handler.getSlots(); slot++) {
-                    ItemStack stack = handler.getStackInSlot(slot);
-                    if (stack.isEmpty()) continue;
-                    ItemStack drained = handler.extractItem(slot, stack.getCount(), false);
-                    if (!drained.isEmpty()) s.put(drained);
-                }
-            }
+            FluidStack unused = lava.fuelTank.drainInternal(Integer.MAX_VALUE, FluidAction.EXECUTE);
+            if (!unused.isEmpty()) s.putFluid(unused);
+            return lava;
         }
 
         /**
          * Refuels the paid reactor lava source only through its real tank, paying from the tower's
          * earned creosote first and then from the campaign's extra natural lava. The lava source
-         * burns 100 mB per ignition and a dense source spreads one ignition over 600 ticks, so the
+         * burns 100 mB of lava per ignition and an ordinary source spreads it over 1200 ticks, so the
          * {@link #REQUIRED_SOURCE_IGNITIONS} refill outlasts the whole epoch.
          */
         private static void ensureSourceFuel(CampaignStock s, HeatSourceMachine source) {
             if (!(source instanceof LavaCombustorMachine lava)) {
-                s.h.fail("The paid reactor heat source must be the dense lead lava combustor, found "
+                s.h.fail("The paid reactor heat source must be the ordinary lead lava combustor, found "
                         + source);
                 return;
             }
@@ -627,7 +564,7 @@ public final class CampaignPhenolicChemistry {
         // ---------------------------------------------------------------------------------------
 
         /**
-         * Waits for the paid dense-lead lava source to preheat to 673 K on its own, exactly as
+         * Waits for the paid ordinary-lead lava source to preheat to 673 K on its own, exactly as
          * CampaignHeat's baseline rig does before it places a heat hatch. The paid LV hatch is
          * still off the reactor here, so this is the source's own real temperature, never a set
          * value.
@@ -664,7 +601,7 @@ public final class CampaignPhenolicChemistry {
                     "The reconnected LV hatch must hold its real " + HeatHatchMachine.HEAT_CAPACITY
                             + " HU, found " + HeatHatchMachine.capacityForTier(hatch.getTier()));
             GTCEu.LOGGER.info("CampaignPhenolicChemistry reconnected the recovered paid LV heat hatch after "
-                    + "the dense lead lava source preheated to {} K", LEAD_TEMP);
+                    + "the ordinary lead lava source preheated to {} K", LEAD_TEMP);
         }
 
         private void reactorHot() {
@@ -693,7 +630,8 @@ public final class CampaignPhenolicChemistry {
 
         private long store() {
             return CampaignPhenolicSupport.heatBank(reactor).getHeatStored()
-                    + source.getHeatContainer().getHeatStored();
+                    + source.getHeatContainer().getHeatStored()
+                    + CampaignHeatSupply.partner(s, CampaignPhenolicSupport.reactorSourcePos(REACTOR)).getHeatContainer().getHeatStored();
         }
 
         private void startFormaldehyde() {

@@ -19,24 +19,24 @@ public final class CampaignMvHeatSource {
         CoalCombustorMachine[] source = new CoalCombustorMachine[1];
 
         q.thenExecute(() -> {
-            h.assertTrue(hatchPos.equals(sourcePos.above()), "hatch must be above source");
+            h.assertTrue(hatchPos.equals(sourcePos.above(2)), "hatch must be above source");
             Block oldHatch = h.getBlockState(hatchPos).getBlock();
             h.assertTrue(oldHatch.equals(ThermalMachines.LV_HEAT_INPUT_HATCH.getBlock()), "expected old LV hatch");
             h.assertTrue(MetaMachine.getMachine(h.getLevel(), h.absolutePos(hatchPos)) instanceof HeatHatchMachine,
                     "old LV hatch machine missing");
             Block oldSource = h.getBlockState(sourcePos).getBlock();
-            h.assertTrue(oldSource.equals(ThermalMachines.DENSE_LAVA_COMBUSTOR[0].getBlock()),
-                    "the processor must be disconnecting its dense lead lava source");
+            h.assertTrue(oldSource.equals(ThermalMachines.LAVA_COMBUSTOR[0].getBlock()),
+                    "the processor must be disconnecting its ordinary lead lava source");
             h.setBlock(hatchPos, Blocks.AIR);
-            h.setBlock(sourcePos, Blocks.AIR);
+            CampaignHeatSupply.remove(s, sourcePos);
             s.put(ThermalMachines.LV_HEAT_INPUT_HATCH.asStack());
         }).thenIdle(1);
 
         q.thenExecute(() -> {
             var controller = s.make("stellar_quantum_steam:coal_combustor_invar", 1);
             h.assertTrue(controller.is(ThermalMachines.COAL_COMBUSTOR[3].asStack().getItem()), "not the Invar controller");
-            h.setBlock(sourcePos, Block.byItem(controller.getItem()));
-            var machine = MetaMachine.getMachine(h.getLevel(), h.absolutePos(sourcePos));
+            h.setBlock(hatchPos.below(), Block.byItem(controller.getItem()));
+            var machine = MetaMachine.getMachine(h.getLevel(), h.absolutePos(hatchPos.below()));
             h.assertTrue(machine instanceof CoalCombustorMachine, "Invar coal combustor did not form");
             source[0] = (CoalCombustorMachine) machine;
             h.assertTrue(source[0].getHeatContainer().getTemperature() == 293, "fresh source must start at 293K");

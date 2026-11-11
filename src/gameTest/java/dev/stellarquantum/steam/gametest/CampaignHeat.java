@@ -11,6 +11,7 @@ import com.gregtechceu.gtceu.common.data.GTMachines;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.machine.multiblock.part.FluidHatchPartMachine;
 import com.gregtechceu.gtceu.common.machine.multiblock.part.ItemBusPartMachine;
+import dev.stellarquantum.steam.CoalCombustorMachine;
 import dev.stellarquantum.steam.HeatChemicalReactorMachine;
 import dev.stellarquantum.steam.HeatElectronicProcessorMachine;
 import dev.stellarquantum.steam.HeatHatchMachine;
@@ -51,7 +52,7 @@ import java.util.List;
 public final class CampaignHeat {
     private static final int LV = GTValues.LV, MV = GTValues.MV;
     private static final int TARGET = 48;
-    /** Dense lava lead generation at 673 K: one 160 HU step per ten ticks. */
+    /** Two ordinary lead lava sources at 673 K each generate 80 HU per ten ticks. */
     private static final long LEAD_RATE = 16L;
     private static final int LEAD_TEMP = 673;
     private record Law(int ticks, long heat) {}
@@ -114,8 +115,8 @@ public final class CampaignHeat {
     private static BlockPos rCell(int c, int row, int aisle) { return PrimitiveThermalRig.chemCell(REACTOR, c, row, aisle); }
     private static BlockPos processorHeat() { return pCell(1, 0, 1); }
     private static BlockPos reactorHeat() { return rCell(1, 0, 1); }
-    private static BlockPos processorSource() { return processorHeat().below(); }
-    private static BlockPos reactorSource() { return reactorHeat().below(); }
+    private static BlockPos processorSource() { return processorHeat().below(2); }
+    private static BlockPos reactorSource() { return reactorHeat().below(2); }
     /** Real machines looked up on demand; the crafted parts and the batch driver live here. */
     private static final class Rig {
         private final CampaignStock s;
@@ -200,12 +201,13 @@ public final class CampaignHeat {
         }
         private void placeLeadSources() {
             for (BlockPos pos : List.of(processorSource(), reactorSource())) {
-                place(pos, craft(ThermalMachines.DENSE_LAVA_COMBUSTOR[0].asStack(), "dense lead lava source"),
+                place(pos, craft(ThermalMachines.LAVA_COMBUSTOR[0].asStack(), "ordinary lead lava source"),
                         Direction.NORTH);
+                CampaignHeatSupply.install(s, pos);
                 LavaCombustorMachine source = source(pos);
                 HeatSourceProfile profile = source.getProfile();
-                h.assertTrue(profile.kind() == HeatSourceProfile.Kind.LAVA && profile.dense()
-                        && profile.maxTemperature() == LEAD_TEMP, "Not the dense lead lava source: " + profile);
+                h.assertTrue(profile.kind() == HeatSourceProfile.Kind.LAVA && !profile.dense()
+                        && profile.maxTemperature() == LEAD_TEMP, "Not the ordinary lead lava source: " + profile);
                 FluidStack lava = s.takeFluid("minecraft:lava", 8_000);
                 h.assertTrue(source.fuelTank.fillInternal(lava, FluidAction.EXECUTE) == 8_000,
                         "The lead source rejected 8000 mB of lava");
@@ -213,6 +215,7 @@ public final class CampaignHeat {
         }
         private void leadSourcesHot() {
             for (BlockPos pos : List.of(processorSource(), reactorSource())) {
+                CampaignHeatSupply.assertWarm(s, pos, LEAD_TEMP);
                 h.assertTrue(source(pos).getHeatContainer().getTemperature() >= LEAD_TEMP
                                 && source(pos).getHeatContainer().getHeatStored() > 0,
                         "Waiting for the lead source at " + pos + "; " + HeatTestRig.describe(source(pos)));
@@ -291,10 +294,15 @@ public final class CampaignHeat {
             }
         }
         private long store(boolean reactor, WorkableMultiblockMachine machine, boolean mv) {
-            long heat = mv
-                    ? CoalTestRig.machine(h, processorSource(), dev.stellarquantum.steam.CoalCombustorMachine.class, "invar heat source").getHeatContainer().getHeatStored()
-                    : source(reactor ? reactorSource() : processorSource()).getHeatContainer().getHeatStored();
-            return bank(machine).getHeatStored() + heat;
+            long hatchStore = bank(machine).getHeatStored();
+            if (mv) {
+                var invar = CoalTestRig.machine(h, processorHeat().below(), CoalCombustorMachine.class,
+                        "invar heat source");
+                return hatchStore + invar.getHeatContainer().getHeatStored();
+            }
+            BlockPos primary = reactor ? reactorSource() : processorSource();
+            return hatchStore + source(primary).getHeatContainer().getHeatStored()
+                    + CampaignHeatSupply.partner(s, primary).getHeatContainer().getHeatStored();
         }
         private void loadBoard() {
             load(reactorInputs(), obtain(ChemicalHelper.get(TagPrefix.foil, GTMaterials.Copper, 4), "copper foil"));

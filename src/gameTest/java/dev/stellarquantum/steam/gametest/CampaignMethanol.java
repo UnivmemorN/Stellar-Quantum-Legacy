@@ -93,18 +93,13 @@ import java.util.List;
  * (170 if the coal stage cannot bank 4,000 mB creosote) and 5 calcite dust; water, coal and steam
  * come from the existing finite campaign allocation.</p>
  *
- * <p>Heat is real and every source stays inside the LV hatch ceiling. The tower keeps the paid
- * dense lead lava source and the original bottom-centre LV hatch that {@code CampaignDryDistillation}
- * preheated; the source outputs 16 HU/t upwards and is refuelled only from the finite lava bank.
- * Two independently paid dense lead solar sources (673 K, like the LV hatch) are placed in clear
- * outside cells with direct sky above, warmed before any hatch is connected, and only then are
- * two paid LV input hatches installed in free controller-layer side casings. Each solar source
- * pushes up to 8 HU/t through its rear face, so three inputs can serve the 25 HU/t fractionation;
- * three 2,048 HU hatches plus three 2,048 HU source stores buffer the 7,200 HU worst-case deficit
- * of an 800-tick batch even while both solar sources are idle. Every 800-tick batch waits for the
- * buffer to be genuinely charged (bounded by real world ticks and natural daylight), and no source
- * or hatch can exceed 673 K, so the legacy overheat explosion cannot start. The reactor keeps its
- * paid dense lead lava source and is refuelled the same way.</p>
+ * <p>The tower keeps its two paid ordinary lead lava sources, real copper heat pipes and
+ * bottom-centre LV hatch. Each source produces 8 HU/t at its 673 K ceiling and spends fuel from
+ * the finite lava bank. Two ordinary lead solar sources preheat in open sky before connection to
+ * separate paid LV hatches in the tower sides. Each solar source can add 4 HU/t. Before each
+ * 800-tick fractionation the fixture waits until the measured stores and continuing lava heat
+ * can supply the full 20,000 HU, allowing for pipe losses and a period without sunlight. The
+ * reactor retains its own pair of ordinary lead lava sources.</p>
  */
 final class CampaignMethanol {
 
@@ -181,7 +176,7 @@ final class CampaignMethanol {
     private static final BlockPos TOWER_SOUTH_HATCH = TOWER.offset(1, 1, 2);
     /**
      * The clear outside cells whose rear faces point at the two hatches. Both have direct sky
-     * above, which the dense lead solar sources need, and both are outside the tower footprint.
+     * above, which the ordinary lead solar sources need, and both are outside the tower footprint.
      */
     private static final BlockPos TOWER_EAST_SOURCE = TOWER.offset(3, 1, 1);
     private static final BlockPos TOWER_SOUTH_SOURCE = TOWER.offset(1, 1, 3);
@@ -206,21 +201,21 @@ final class CampaignMethanol {
     private static final int MIN_CALCIMINE = 1_000;
 
     /**
-     * One dense lead lava source burns 100 mB per ignition and spreads that ignition over 600
+     * One ordinary lead lava source burns 100 mB per ignition and spreads that ignition over 1,200
      * ticks, so a 2,000 mB refill covers the whole dry/fractionation epoch with paid lava only.
      */
     private static final int LAVA_TOPUP_MB = 2_000;
-    /** Lava one dense lead ignition burns; one ignition covers roughly 600 real ticks of heat. */
+    /** Lava one ordinary lead ignition burns; one ignition covers 1,200 real ticks of heat. */
     private static final int LAVA_IGNITION_MB = 100;
     /** The native fractionation batch: 25 HU/t for 800 ticks, i.e. 20,000 HU. */
     private static final long FRACTIONATION_HEAT_PER_TICK = 25L;
     private static final long FRACTIONATION_TICKS = 800L;
     private static final long FRACTIONATION_HEAT = FRACTIONATION_HEAT_PER_TICK * FRACTIONATION_TICKS;
-    /** Dense lead lava generates on the ten-tick offset, so its store covers 80 pulses per batch. */
+    /** Ordinary lead lava generates on the ten-tick offset, so its store covers 80 pulses per batch. */
     private static final long PRIMARY_PULSES_PER_BATCH = FRACTIONATION_TICKS / 10L;
     /** Two extra generation pulses absorb the phase between the batch start and the first pulse. */
     private static final long CHARGE_PULSE_MARGIN = 2L;
-    /** A paid dense lead source has naturally warmed when it is measurably generating. */
+    /** A paid ordinary lead source has naturally warmed when it is measurably generating. */
     private static final int SOURCE_HOT_TEMPERATURE = 640;
 
     private static final int BREW_DEADLINE = 160_000;
@@ -373,7 +368,7 @@ final class CampaignMethanol {
         private BlockPos reactorSourcePos;
         private LavaCombustorMachine towerSource;
         private LavaCombustorMachine reactorSource;
-        /** The two independently paid dense lead solar sources and the hats they feed. */
+        /** The two independently paid ordinary lead solar sources and the hats they feed. */
         private final List<SolarCombustorMachine> towerSolarSources = new ArrayList<>();
         private final List<HeatHatchMachine> towerSideHatches = new ArrayList<>();
 
@@ -726,8 +721,8 @@ final class CampaignMethanol {
             require(HeatHatchMachine.maxTemperatureForTier(reactorHeatHatch.getTier()) >= 573,
                     "The reactor heat hatch cannot reach the 573 K purification");
 
-            towerSourcePos = TOWER.offset(1, -1, 1);
-            reactorSourcePos = PrimitiveThermalRig.chemCell(REACTOR, 1, 0, 1).below();
+            towerSourcePos = TOWER.offset(1, -2, 1);
+            reactorSourcePos = PrimitiveThermalRig.chemCell(REACTOR, 1, 0, 1).below(2);
             GTCEu.LOGGER.info("CampaignMethanol ports formed: tower inputs={} outputs={} heat={}, "
                             + "reactor inputs={} outputs={} heat={}", towerFluidIn != null,
                     towerFluidOuts.size(), towerHeatHatch.getTier(), reactorFluidIns.size(),
@@ -946,7 +941,7 @@ final class CampaignMethanol {
 
         private void towerHeat(Steps c) {
             c.exec(this::prepareTowerSource);
-            c.waitFor("the paid dense lead lava tower pair to stabilise at full 673 K",
+            c.waitFor("the paid ordinary lead lava tower pair to stabilise at full 673 K",
                     HEAT_DEADLINE, () -> {
                         pumpTowerSource();
                         var source = towerSource.getHeatContainer();
@@ -957,14 +952,14 @@ final class CampaignMethanol {
                                         && heat.getTemperature() == HeatHatchMachine.MAX_TEMPERATURE
                                         && heat.getHeatStored() > 0
                                         && tower.getTemperature() >= 598,
-                                "Waiting for the paid dense lead lava tower preheat: source "
+                                "Waiting for the paid ordinary lead lava tower preheat: source "
                                         + source.getHeatStored() + "/" + source.getHeatCapacity()
                                         + " HU at " + source.getTemperature() + " K at "
                                         + towerSource.getPos() + ", centre LV hatch "
                                         + heat.getHeatStored() + "/" + heat.getHeatCapacity()
                                         + " HU at " + heat.getTemperature() + " K at "
                                         + towerHeatHatch.getPos() + " (it must be fed from "
-                                        + towerHeatHatch.getPos().below() + "); "
+                                        + towerHeatHatch.getPos().below(2) + "); "
                                         + describe(tower) + "; " + describe(towerSource));
                     });
             c.exec(() -> logHeatPhase("reconnected at 673 K", describe(tower), towerSourcePos,
@@ -972,27 +967,27 @@ final class CampaignMethanol {
         }
 
         /**
-         * Acquires the original paid dense lead lava source that {@code CampaignDryDistillation}
+         * Acquires the original paid ordinary lead lava source that {@code CampaignDryDistillation}
          * left under the tower's bottom-centre LV heat input hatch. This stage never buys a
          * replacement: a missing or wrong machine fails loudly here, and the acquired machine must
          * physically sit directly under the selected real hatch
-         * ({@code source.getPos().above().equals(hatch.getPos())}), so a mirrored position can
+         * ({@code source.getPos().above(2).equals(hatch.getPos())}), so a mirrored position can
          * never preheat a detached copy again.
          */
         private void prepareTowerSource() {
             MetaMachine below = MetaMachine.getMachine(h.getLevel(), h.absolutePos(towerSourcePos));
             require(below instanceof LavaCombustorMachine,
-                    "The original paid tower dense lead lava source is missing at " + towerSourcePos
+                    "The original paid tower ordinary lead lava source is missing at " + towerSourcePos
                             + " (" + h.absolutePos(towerSourcePos) + "), found " + below
                             + "; CampaignMethanol never buys a replacement source");
             towerSource = (LavaCombustorMachine) below;
-            require(towerSource.getPos().above().equals(towerHeatHatch.getPos()),
+            require(towerSource.getPos().above(2).equals(towerHeatHatch.getPos()),
                     "The paid tower source at " + towerSource.getPos()
                             + " must be the machine directly under the selected centre LV heat "
                             + "hatch at " + towerHeatHatch.getPos());
             require(isSafeLeadLavaSource(towerSource),
                     "The tower source at " + towerSource.getPos()
-                            + " must be the paid dense lead lava source at the LV ceiling, found "
+                            + " must be the paid ordinary lead lava source at the LV ceiling, found "
                             + towerSource.getProfile());
             require(towerSource.getProfile().maxTemperature()
                             <= towerHeatHatch.getHeatContainer().getMaxTemperature(),
@@ -1007,7 +1002,7 @@ final class CampaignMethanol {
             if (!(machine instanceof LavaCombustorMachine lava)) return false;
             HeatSourceProfile profile = lava.getProfile();
             return profile.kind() == HeatSourceProfile.Kind.LAVA
-                    && profile.dense()
+                    && !profile.dense()
                     && profile.maxTemperature() == HeatHatchMachine.MAX_TEMPERATURE;
         }
 
@@ -1037,6 +1032,7 @@ final class CampaignMethanol {
         private void pumpTowerSource() {
             if (towerSource == null) return;
             topUpLava(towerSource, LAVA_TOPUP_MB, "tower");
+            topUpLava(CampaignHeatSupply.partner(s, towerSourcePos), LAVA_TOPUP_MB, "tower supplement");
             bankItems(towerSource.exportItems);
         }
 
@@ -1052,7 +1048,7 @@ final class CampaignMethanol {
             GTCEu.LOGGER.info("CampaignMethanol {} {}: paid source={} (structure {}, above={}) "
                             + "T={}K HU={}/{} fuel={} mB, LV hatch={} T={}K HU={}/{}, finite bank "
                             + "lava={} mB", phase, label, source.getPos(), sourcePos,
-                    source.getPos().above(), sourceHeat.getTemperature(),
+                    source.getPos().above(2), sourceHeat.getTemperature(),
                     sourceHeat.getHeatStored(), sourceHeat.getHeatCapacity(),
                     source.fuelTank.getFluidInTank(0).getAmount(), hatch.getPos(),
                     hatchHeat.getTemperature(), hatchHeat.getHeatStored(),
@@ -1069,18 +1065,18 @@ final class CampaignMethanol {
             int held = source.fuelTank.getFluidInTank(0).getAmount();
             boolean burning = source.getFuelBurnTimeLeft() > 0 || source.getFuelMaxBurnTime() > 0;
             require(burning || held >= LAVA_IGNITION_MB || s.fluidCount(LAVA_ID) >= LAVA_IGNITION_MB,
-                    "The paid " + label + " dense lead lava source at " + source.getPos()
+                    "The paid " + label + " ordinary lead lava source at " + source.getPos()
                             + " cannot sustain its 673 K plateau: burning=" + burning + ", fuel="
                             + held + " mB, finite bank lava=" + s.fluidCount(LAVA_ID) + " mB");
         }
 
         // -----------------------------------------------------------------------------------------
-        // Second and third tower heat inputs: paid dense lead solar sources, warmed first
+        // Second and third tower heat inputs: paid ordinary lead solar sources, warmed first
         // -----------------------------------------------------------------------------------------
 
         private void towerSolar(Steps c) {
             c.exec(this::buildTowerSolar);
-            c.waitFor("the two paid dense lead solar sources to warm before their LV hats",
+            c.waitFor("the two paid ordinary lead solar sources to warm before their LV hats",
                     SOLAR_HEAT_DEADLINE, this::assertSolarSourcesWarm);
             c.exec(this::installSolarHatches);
             c.waitFor("the tower to reform with three LV heat inputs", SOLAR_FORM_DEADLINE,
@@ -1092,9 +1088,9 @@ final class CampaignMethanol {
             assertFreeSideCell(TOWER_EAST_HATCH, TOWER_EAST_SOURCE, "east");
             assertFreeSideCell(TOWER_SOUTH_HATCH, TOWER_SOUTH_SOURCE, "south");
             towerSolarSources.add(placeSolarSource(TOWER_EAST_SOURCE, Direction.EAST,
-                    TOWER_EAST_HATCH, "tower east dense lead solar source"));
+                    TOWER_EAST_HATCH, "tower east ordinary lead solar source"));
             towerSolarSources.add(placeSolarSource(TOWER_SOUTH_SOURCE, Direction.SOUTH,
-                    TOWER_SOUTH_HATCH, "tower south dense lead solar source"));
+                    TOWER_SOUTH_HATCH, "tower south ordinary lead solar source"));
         }
 
         /**
@@ -1117,14 +1113,14 @@ final class CampaignMethanol {
 
         private SolarCombustorMachine placeSolarSource(BlockPos pos, Direction front, BlockPos hatch,
                 String label) {
-            ItemStack stack = craft(itemId(ThermalMachines.DENSE_SOLAR_COMBUSTOR[0].asStack()), 1);
+            ItemStack stack = craft(itemId(ThermalMachines.SOLAR_COMBUSTOR[0].asStack()), 1);
             place(pos, stack, front);
             SolarCombustorMachine source = machine(pos, SolarCombustorMachine.class, label);
             source.setFrontFacing(front);
             HeatSourceProfile profile = source.getProfile();
-            require(profile.kind() == HeatSourceProfile.Kind.SOLAR && profile.dense()
+            require(profile.kind() == HeatSourceProfile.Kind.SOLAR && !profile.dense()
                             && profile.maxTemperature() == HeatHatchMachine.MAX_TEMPERATURE,
-                    "The paid solar source must be dense lead at the LV ceiling, found " + profile);
+                    "The paid solar source must be ordinary lead at the LV ceiling, found " + profile);
             require(source.getFrontFacing() == front,
                     "The paid solar source at " + pos + " must face " + front + ", found "
                             + source.getFrontFacing());
@@ -1139,13 +1135,13 @@ final class CampaignMethanol {
 
         private boolean assertSolarSourcesWarm() {
             require(towerSolarSources.size() == 2,
-                    "Two paid dense lead solar sources must exist, found "
+                    "Two paid ordinary lead solar sources must exist, found "
                             + towerSolarSources.size());
             for (int index = 0; index < towerSolarSources.size(); index++) {
                 var heat = towerSolarSources.get(index).getHeatContainer();
                 h.assertTrue(heat.getTemperature() >= SOURCE_HOT_TEMPERATURE
                                 && heat.getHeatStored() > 0,
-                        "Waiting for paid dense lead solar source " + (index + 1)
+                        "Waiting for paid ordinary lead solar source " + (index + 1)
                                 + " to warm against air before its LV hatch: " + heat.getHeatStored()
                                 + "/" + heat.getHeatCapacity() + " HU at " + heat.getTemperature()
                                 + " K; " + describe(towerSolarSources.get(index)));
@@ -1231,9 +1227,10 @@ final class CampaignMethanol {
             return true;
         }
 
-        /** The real heat the three paid hats and the three paid source stores hold right now. */
+        /** The real heat the three paid hats and the four paid source stores hold right now. */
         private long towerStoredHeat() {
-            long total = tower.getHeatStored() + towerSource.getHeatContainer().getHeatStored();
+            long total = tower.getHeatStored() + towerSource.getHeatContainer().getHeatStored()
+                    + CampaignHeatSupply.partner(s, towerSourcePos).getHeatContainer().getHeatStored();
             for (SolarCombustorMachine source : towerSolarSources) {
                 total += source.getHeatContainer().getHeatStored();
             }
@@ -1302,7 +1299,7 @@ final class CampaignMethanol {
 
         private void reactorHeat(Steps c) {
             c.exec(this::prepareReactorSource);
-            c.waitFor("the paid dense lead lava reactor pair to stabilise at full 673 K",
+            c.waitFor("the paid ordinary lead lava reactor pair to stabilise at full 673 K",
                     HEAT_DEADLINE, () -> {
                         pumpReactorSource();
                         var source = reactorSource.getHeatContainer();
@@ -1314,14 +1311,14 @@ final class CampaignMethanol {
                                         && heat.getHeatStored() > 0
                                         && reactor.getTemperature() == HeatHatchMachine.MAX_TEMPERATURE
                                         && reactor.getHeatStored() > 0,
-                                "Waiting for the paid reactor dense lead lava source and LV hatch: source "
+                                "Waiting for the paid reactor ordinary lead lava source and LV hatch: source "
                                         + source.getHeatStored() + "/" + source.getHeatCapacity()
                                         + " HU at " + source.getTemperature() + " K at "
                                         + reactorSource.getPos() + ", LV hatch "
                                         + heat.getHeatStored() + "/" + heat.getHeatCapacity()
                                         + " HU at " + heat.getTemperature() + " K at "
                                         + reactorHeatHatch.getPos() + " (it must be fed from "
-                                        + reactorHeatHatch.getPos().below() + "); "
+                                        + reactorHeatHatch.getPos().below(2) + "); "
                                         + describe(reactor) + "; " + describe(reactorSource));
                     });
             c.exec(() -> logHeatPhase("reconnected at 673 K", describe(reactor), reactorSourcePos,
@@ -1329,7 +1326,7 @@ final class CampaignMethanol {
         }
 
         /**
-         * Acquires the original paid dense lead lava source that {@code CampaignHeat} left under
+         * Acquires the original paid ordinary lead lava source that {@code CampaignHeat} left under
          * the reactor's centre LV heat input hatch ({@code rCell(1,0,1)} of the paid rig). This
          * stage never buys a replacement: a missing or wrong machine fails loudly here, and the
          * acquired machine must physically sit directly under the selected real hatch.
@@ -1337,17 +1334,17 @@ final class CampaignMethanol {
         private void prepareReactorSource() {
             MetaMachine below = MetaMachine.getMachine(h.getLevel(), h.absolutePos(reactorSourcePos));
             require(below instanceof LavaCombustorMachine,
-                    "The original paid reactor dense lead lava source is missing at "
+                    "The original paid reactor ordinary lead lava source is missing at "
                             + reactorSourcePos + " (" + h.absolutePos(reactorSourcePos) + "), found "
                             + below + "; CampaignMethanol never buys a replacement source");
             reactorSource = (LavaCombustorMachine) below;
-            require(reactorSource.getPos().above().equals(reactorHeatHatch.getPos()),
+            require(reactorSource.getPos().above(2).equals(reactorHeatHatch.getPos()),
                     "The paid reactor source at " + reactorSource.getPos()
-                            + " must be the machine directly under the selected LV heat hatch at "
+                            + " must be two blocks below the selected LV heat hatch at "
                             + reactorHeatHatch.getPos());
             require(isSafeLeadLavaSource(reactorSource),
                     "The reactor source at " + reactorSource.getPos()
-                            + " must be the paid dense lead lava source at the LV ceiling, found "
+                            + " must be the paid ordinary lead lava source at the LV ceiling, found "
                             + reactorSource.getProfile());
             require(reactorSource.getProfile().maxTemperature()
                             <= reactorHeatHatch.getHeatContainer().getMaxTemperature(),
@@ -1362,6 +1359,7 @@ final class CampaignMethanol {
         private void pumpReactorSource() {
             if (reactorSource == null) return;
             topUpLava(reactorSource, LAVA_TOPUP_MB, "reactor");
+            topUpLava(CampaignHeatSupply.partner(s, reactorSourcePos), LAVA_TOPUP_MB, "reactor supplement");
             bankItems(reactorSource.exportItems);
         }
 
@@ -1441,23 +1439,24 @@ final class CampaignMethanol {
                                             + index + "; " + describe(tower));
                             var primary = towerSource.getHeatContainer();
                             h.assertTrue(primary.getTemperature() >= SOURCE_HOT_TEMPERATURE,
-                                    "Waiting for the paid dense lead lava source to stay hot; "
+                                    "Waiting for the paid ordinary lead lava source to stay hot; "
                                             + describe(towerSource));
-                            int perPulse = towerSource.getTotalHeatOutput();
+                            var partner = CampaignHeatSupply.partner(s, towerSourcePos);
+                            int perPulse = towerSource.getTotalHeatOutput() + partner.getTotalHeatOutput();
                             h.assertTrue(perPulse > 0,
-                                    "The paid dense lead lava source must generate at its 673 K "
+                                    "The paid ordinary lead lava source must generate at its 673 K "
                                             + "plateau before a fractionation batch; "
                                             + describe(towerSource));
-                            // Only the primary generation is guaranteed; the solar stores are
+                            // Only the two lava sources provide guaranteed generation. The solar stores are
                             // counted because they really hold heat, never because the sun is up.
-                            long guaranteed = PRIMARY_PULSES_PER_BATCH * perPulse;
+                            long guaranteed = PRIMARY_PULSES_PER_BATCH * (perPulse - 1);
                             long required = Math.max(0L, FRACTIONATION_HEAT - guaranteed)
                                     + CHARGE_PULSE_MARGIN * perPulse;
                             long stored = towerStoredHeat();
                             h.assertTrue(stored >= required,
                                     "Waiting for the tower buffer before fractionation " + index
                                             + ": " + stored + "/" + required + " HU across three "
-                                            + "LV hatches and three paid source stores; "
+                                            + "LV hatches and four paid source stores; "
                                             + describe(tower) + "; " + describe(towerSource));
                         });
                 c.exec(() -> {
